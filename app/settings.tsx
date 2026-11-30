@@ -48,13 +48,22 @@ function EditProfileForm({ me }: { me: User }) {
   const displayUsername = username.trim().toLowerCase();
   const usernameValid = USERNAME_RE.test(displayUsername);
 
+  // The photo saves as soon as it's uploaded, without waiting for Save.
+  const savePhoto = useUpdateProfile({ onError: setError });
+
   const onPickPhoto = async () => {
-    if (!clerkUser) return;
     setError(null);
+    if (!clerkUser) {
+      setError("Could not change your photo right now. Try again in a moment.");
+      return;
+    }
     setIsUploadingPhoto(true);
     try {
       const url = await pickAndUploadAvatar(clerkUser);
-      if (url) setAvatarUrl(url);
+      if (url) {
+        setAvatarUrl(url);
+        savePhoto.mutate({ avatarUrl: url });
+      }
     } catch {
       setError("Could not upload that photo. Try a different one.");
     } finally {

@@ -66,8 +66,11 @@ export default function OnboardingScreen() {
   const taken = !!result && !result.available;
 
   const onPickPhoto = async () => {
-    if (!clerkUser) return;
     setError(null);
+    if (!clerkUser) {
+      setError("Could not add a photo right now. Try again in a moment.");
+      return;
+    }
     setUploadingPhoto(true);
     try {
       const url = await pickAndUploadAvatar(clerkUser);
