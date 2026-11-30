@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Jersey_10, Roboto } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { APP_STORE_URL, SITE_URL } from "@/lib/links";
 import "./globals.css";
 
@@ -67,6 +68,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${jersey.variable} ${roboto.variable}`}>
       <body>
         {children}
+        <SiteAnalytics />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
       </body>
     </html>

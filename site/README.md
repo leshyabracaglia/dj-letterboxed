@@ -45,3 +45,32 @@ It's its own npm project (own `node_modules`, its own React): the root
    works too.
 5. App Store Connect's privacy and support URLs can stay on beatboxd.com
    (they redirect), or be changed to app.beatboxd.com.
+
+## Sticker QR codes and analytics
+
+Each sticker's QR code points at `https://beatboxd.com/?s=<id>`, the id
+being 1–32 lowercase letters, digits and dashes (`goodroom-1`,
+`nowadays-bath-2`). Keep a list of which id went where.
+
+`components/SiteAnalytics.tsx` sends, to the app's PostHog project and with a
+`sticker` property on each (`none` without one):
+
+- `$pageview`: a visit (a scan, for a sticker);
+- `app_store_clicked`: a tap on any App Store link.
+
+In PostHog, a funnel `$pageview` → `app_store_clicked` broken down by
+`sticker` ranks the stickers. It's cookieless (memory persistence), so the
+same person scanning twice counts twice.
+
+Downloads: with `NEXT_PUBLIC_APP_STORE_PROVIDER_TOKEN` set, App Store links
+on a sticker visit carry `ct=sticker-<id>`, and App Store Connect (App
+Analytics, Sources, Campaigns) counts impressions, downloads and sessions per
+sticker. Apple only reports a campaign once it has a handful of downloads.
+
+Vercel environment variables (Production), then redeploy:
+
+- `NEXT_PUBLIC_POSTHOG_KEY`: the app's PostHog project key (the same as
+  `EXPO_PUBLIC_POSTHOG_KEY`);
+- `NEXT_PUBLIC_POSTHOG_HOST`: optional, defaults to `https://us.i.posthog.com`;
+- `NEXT_PUBLIC_APP_STORE_PROVIDER_TOKEN`: the `pt` from App Store Connect
+  (App Analytics, Acquisition, Campaigns, Generate campaign link).

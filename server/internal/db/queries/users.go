@@ -3,6 +3,7 @@ package queries
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -58,15 +59,32 @@ func CreateUser(ctx context.Context, q DBTX, clerkID, username string, displayNa
 	return scanUser(row)
 }
 
+// WelcomeFollowUsername is the account every new user starts out following
+// (the founder's), so a new feed isn't empty. They can unfollow it like any
+// other. Nothing happens where no such user exists (local and e2e databases).
+const WelcomeFollowUsername = "leshya"
+
+// welcomeFollowSQL is a data-modifying CTE body for a statement that has
+// just inserted users into a CTE named "created": each of them follows the
+// user named by the statement's last parameter. Neither insert can see the
+// other's rows, which is fine: the welcome account already exists.
+const welcomeFollowSQL = `
+	INSERT INTO follows (follower_id, following_id)
+	SELECT c.id, w.id FROM created c JOIN users w ON w.username = $%d AND w.id <> c.id
+	ON CONFLICT DO NOTHING`
+
 // CreateUserFallback lazily provisions a user row for a verified Clerk id
 // that hasn't landed via the user.created webhook yet. Race-safe: on a
 // concurrent insert losing the ON CONFLICT race, it re-selects.
 func CreateUserFallback(ctx context.Context, q DBTX, clerkID, fallbackUsername string) (*db.User, error) {
 	row := q.QueryRow(ctx, `
-		INSERT INTO users (clerk_id, username)
-		VALUES ($1, $2)
-		ON CONFLICT (clerk_id) DO NOTHING
-		RETURNING `+userCols, clerkID, fallbackUsername)
+		WITH created AS (
+			INSERT INTO users (clerk_id, username)
+			VALUES ($1, $2)
+			ON CONFLICT (clerk_id) DO NOTHING
+			RETURNING *
+		), welcome AS (`+fmt.Sprintf(welcomeFollowSQL, 3)+`)
+		SELECT `+userCols+` FROM created`, clerkID, fallbackUsername, WelcomeFollowUsername)
 
 	u, err := scanUser(row)
 	if err == nil {
@@ -85,13 +103,18 @@ func CreateUserFallback(ctx context.Context, q DBTX, clerkID, fallbackUsername s
 // their app-side username).
 func UpsertUserFromClerk(ctx context.Context, q DBTX, clerkID, username string, displayName, avatarURL *string) (*db.User, error) {
 	row := q.QueryRow(ctx, `
-		INSERT INTO users (clerk_id, username, display_name, avatar_url)
-		VALUES ($1, $2, $3, $4)
-		ON CONFLICT (clerk_id) DO UPDATE SET
-			display_name = EXCLUDED.display_name,
-			avatar_url = EXCLUDED.avatar_url,
-			updated_at = now()
-		RETURNING `+userCols, clerkID, username, displayName, avatarURL)
+		WITH upserted AS (
+			INSERT INTO users (clerk_id, username, display_name, avatar_url)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (clerk_id) DO UPDATE SET
+				display_name = EXCLUDED.display_name,
+				avatar_url = EXCLUDED.avatar_url,
+				updated_at = now()
+			RETURNING *, (xmax = 0) AS inserted
+		), created AS (
+			SELECT * FROM upserted WHERE inserted
+		), welcome AS (`+fmt.Sprintf(welcomeFollowSQL, 5)+`)
+		SELECT `+userCols+` FROM upserted`, clerkID, username, displayName, avatarURL, WelcomeFollowUsername)
 	return scanUser(row)
 }
 
