@@ -85,7 +85,7 @@ export type PosterSheet = "event" | "date" | "venue";
 
 export function emptyDraft(): ReviewDraft {
   return {
-    seenAt: toDateInputValue(new Date()),
+    seenAt: toDateInputValue(startOfTonight()),
     isDay: false,
     isNight: true,
     tags: [],
@@ -185,6 +185,19 @@ export function nightsLogged(count: number) {
 
 export function startOfToday() {
   const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+// Until this hour the night before is still going: at 2am on Saturday
+// you're out on Friday night.
+export const NIGHT_ROLLOVER_HOUR = 6;
+
+/** The day of the night going on now (midnight on the day it started):
+ * today, or yesterday before NIGHT_ROLLOVER_HOUR. */
+export function startOfTonight(now = new Date()) {
+  const d = new Date(now);
+  if (d.getHours() < NIGHT_ROLLOVER_HOUR) d.setDate(d.getDate() - 1);
   d.setHours(0, 0, 0, 0);
   return d;
 }

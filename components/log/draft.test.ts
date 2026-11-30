@@ -7,6 +7,7 @@ import {
   type DraftLineupEntry,
   type DraftTrack,
   emptyDraft,
+  startOfTonight,
   loggedTracks,
   type ReviewDraft,
   trackInputCount,
@@ -115,5 +116,21 @@ describe("draftFromCheckIn", () => {
 
   it("is the night before for a check-in in the small hours", () => {
     expect(draftFromCheckIn(venue, new Date(2026, 9, 4, 2, 30)).seenAt).toBe("2026-10-03");
+  });
+});
+
+describe("startOfTonight", () => {
+  it("is still the night before until 6am", () => {
+    expect(startOfTonight(new Date(2026, 10, 28, 1, 55))).toEqual(new Date(2026, 10, 27));
+    expect(startOfTonight(new Date(2026, 10, 28, 5, 59))).toEqual(new Date(2026, 10, 27));
+  });
+
+  it("is today from 6am", () => {
+    expect(startOfTonight(new Date(2026, 10, 28, 6, 0))).toEqual(new Date(2026, 10, 28));
+    expect(startOfTonight(new Date(2026, 10, 28, 23, 30))).toEqual(new Date(2026, 10, 28));
+  });
+
+  it("rolls back across a month", () => {
+    expect(startOfTonight(new Date(2026, 11, 1, 3, 0))).toEqual(new Date(2026, 10, 30));
   });
 });

@@ -26,7 +26,7 @@ import { getPreciseFix, type PreciseFixError } from "@/lib/checkInLocation";
 import { getCurrentPlace } from "@/lib/location";
 import { withTimeout } from "@/lib/async";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
-import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfToday } from "./draft";
+import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
 import { FieldLabel, NO_WEB_OUTLINE, SearchField, SheetRow, SheetSkeletonRow } from "./fields";
 import { colors } from "@/lib/colors";
 
@@ -44,9 +44,9 @@ const LOCATE_TIMEOUT_MS = 10_000;
 
 // "Tonight", "Last night", else "Sat 3 Oct".
 function nightLabel(day: string) {
-  const today = toDateInputValue(new Date());
-  if (day === today) return "Tonight";
-  if (day === toDateInputValue(addDays(startOfToday(), -1))) return "Last night";
+  const tonight = startOfTonight();
+  if (day === toDateInputValue(tonight)) return "Tonight";
+  if (day === toDateInputValue(addDays(tonight, -1))) return "Last night";
   const date = parseDateInputValue(day);
   return date ? shortDayLabel(date) : day;
 }
@@ -419,8 +419,11 @@ export function FindTheNight({
   const [areaSheet, setAreaSheet] = useState(false);
   const query = value.trim();
   const range = RANGES[rangeIndex];
-  const to = toDateInputValue(new Date());
-  const from = toDateInputValue(addDays(startOfToday(), -(range.days - 1)));
+  // Counted back from the night going on now, so after midnight the night
+  // you're still out on is "Tonight" and tomorrow's listings stay out.
+  const tonight = startOfTonight();
+  const to = toDateInputValue(tonight);
+  const from = toDateInputValue(addDays(tonight, -(range.days - 1)));
 
   // Where you are, each time the log tab is opened (a fix from the last ten
   // minutes is reused). The OS asks for permission the first time; saying

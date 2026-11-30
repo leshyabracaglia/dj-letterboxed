@@ -3,7 +3,14 @@ import { Animated, Pressable, View } from "react-native";
 import { Poster, POSTER_FRAME, POSTER_RECORD_STYLE } from "@/components/Poster";
 import { FitText, Icon, type IconName, Text } from "@/components/ui";
 import { parseDateInputValue, toDateInputValue } from "@/lib/format";
-import { eventPickName, type ReviewDraft, type PosterSheet, venuePickName, venuePickSubtitle } from "./draft";
+import {
+  eventPickName,
+  type ReviewDraft,
+  type PosterSheet,
+  startOfTonight,
+  venuePickName,
+  venuePickSubtitle,
+} from "./draft";
 
 // Either or both: a day into night party picks both.
 const DAY_NIGHT_OPTIONS: { field: "isDay" | "isNight"; label: string; icon: IconName }[] = [
@@ -50,7 +57,7 @@ export function NightPoster({
   onToggle: (field: "isDay" | "isNight") => void;
 }) {
   const date = parseDateInputValue(draft.seenAt) ?? new Date();
-  const isToday = draft.seenAt === toDateInputValue(new Date());
+  const isToday = draft.seenAt === toDateInputValue(startOfTonight());
   const eventName = eventPickName(draft.eventPick);
   const venueName = draft.venuePick && venuePickName(draft.venuePick);
   // A night with no name is headed by its venue.

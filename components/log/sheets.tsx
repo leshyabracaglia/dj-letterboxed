@@ -16,6 +16,7 @@ import {
   nightsLogged,
   shortDayLabel,
   startOfToday,
+  startOfTonight,
 } from "./draft";
 import {
   CircleIcon,
@@ -108,7 +109,7 @@ const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 // Last night, then the most recent Fri, Sat and Sun before it (when most
 // nights out happen), newest first.
 function quickPicks(): { label: string; date: Date }[] {
-  const yesterday = addDays(startOfToday(), -1);
+  const yesterday = addDays(startOfTonight(), -1);
   const picks = [{ label: "Last night", date: yesterday }];
   for (let back = 1; back <= 7; back++) {
     const date = addDays(yesterday, -back);
