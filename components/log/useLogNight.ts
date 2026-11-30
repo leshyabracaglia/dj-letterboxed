@@ -5,6 +5,7 @@ import { useUploadTrackClip } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { CreateDjInput, CreateReviewInput, Dj, Paginated, Review } from "@/lib/api/types";
 import { track } from "@/lib/analytics";
+import { noteNightLogged } from "@/lib/ratePrompt";
 import { useCurrentUser } from "@/lib/auth";
 import { showAlert } from "@/lib/dialog";
 import { parseDateInputValue } from "@/lib/format";
@@ -122,6 +123,7 @@ export function useLogNight() {
       fromTag: !!sourceReviewId,
       verified: !!post.verified,
     });
+    void noteNightLogged();
     if (clipFailed) {
       showAlert("A clip didn't upload", "Your night's logged. You can record the clip again from its page.");
     }
