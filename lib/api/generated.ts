@@ -1328,15 +1328,6 @@ export interface paths {
                         "application/json": components["schemas"]["RAArea"][];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["errorEnvelope"];
-                    };
-                };
                 /** @description Bad Gateway */
                 502: {
                     headers: {
@@ -1409,15 +1400,6 @@ export interface paths {
                         "application/json": components["schemas"]["errorEnvelope"];
                     };
                 };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["errorEnvelope"];
-                    };
-                };
                 /** @description Bad Gateway */
                 502: {
                     headers: {
@@ -1467,15 +1449,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["RAEventMatchResponse"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["errorEnvelope"];
                     };
                 };
                 /** @description Not Found */
@@ -3563,15 +3536,6 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PlaceSuggestion"][];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["errorEnvelope"];
                     };
                 };
                 /** @description Service Unavailable */

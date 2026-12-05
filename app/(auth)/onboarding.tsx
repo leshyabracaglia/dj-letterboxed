@@ -1,7 +1,7 @@
 import { useUser } from "@clerk/expo";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, Keyboard, Pressable, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -27,6 +27,16 @@ export default function OnboardingScreen() {
   const signOut = useSignOut();
 
   const { me } = useCurrentUser();
+
+  // Once per visit, and only for someone who still has to set up (anyone
+  // already set up is sent on below).
+  const startTracked = useRef(false);
+  const settingUp = !!me && needsOnboarding(me.username);
+  useEffect(() => {
+    if (!settingUp || startTracked.current) return;
+    startTracked.current = true;
+    track("onboarding_started");
+  }, [settingUp]);
 
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");

@@ -1,6 +1,8 @@
+import Constants from "expo-constants";
 import { useSegments } from "expo-router";
 import PostHog from "posthog-react-native";
 import { useEffect, useRef } from "react";
+import { Platform } from "react-native";
 
 import { useCurrentUser } from "./auth";
 
@@ -18,10 +20,18 @@ const client =
       })
     : undefined;
 
+const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
+
 /** What someone did, as `object_verb`. Add new ones here so the names stay
  * consistent across screens. */
 export type AnalyticsEvent =
+  | "signup_completed"
+  | "signed_in"
+  | "onboarding_started"
   | "onboarding_completed"
+  | "log_started"
+  | "log_failed"
+  | "log_signup_prompted"
   | "night_logged"
   | "checked_in"
   | "user_followed"
@@ -29,7 +39,12 @@ export type AnalyticsEvent =
   | "comment_posted"
   | "id_suggested"
   | "id_accepted"
-  | "list_created";
+  | "story_shared"
+  | "list_created"
+  | "list_item_added"
+  | "rating_prompt_requested"
+  | "report_sent"
+  | "user_blocked";
 
 export function track(event: AnalyticsEvent, properties?: Record<string, string | number | boolean>) {
   client?.capture(event, properties);
@@ -54,7 +69,7 @@ function useIdentify() {
   useEffect(() => {
     if (!client) return;
     if (me) {
-      client.identify(me.id, { username: me.username });
+      client.identify(me.id, { username: me.username, platform: Platform.OS, appVersion: APP_VERSION });
       identified.current = me.id;
     } else if (isLoaded && !isSignedIn && identified.current) {
       client.reset();

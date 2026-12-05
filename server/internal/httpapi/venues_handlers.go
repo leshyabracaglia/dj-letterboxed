@@ -40,9 +40,7 @@ func (h *Handlers) SearchVenues(w http.ResponseWriter, r *http.Request) {
 //	@Param		q				query	string	true	"search query"
 //	@Param		sessionToken	query	string	false	"Places autocomplete session token"
 //	@Success	200				{array}	domain.PlaceSuggestion
-//	@Failure	401				{object}	errorEnvelope
 //	@Failure	503				{object}	errorEnvelope
-//	@Security	BearerAuth
 //	@Router		/api/venues/places-search [get]
 func (h *Handlers) SearchPlaces(w http.ResponseWriter, r *http.Request) {
 	q, ok := requireQueryParam(w, r, "q")

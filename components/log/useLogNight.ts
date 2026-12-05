@@ -9,7 +9,15 @@ import { noteNightLogged } from "@/lib/ratePrompt";
 import { useCurrentUser } from "@/lib/auth";
 import { showAlert } from "@/lib/dialog";
 import { parseDateInputValue } from "@/lib/format";
-import { type DraftLineupEntry, type EventPick, loggedTracks, type ReviewDraft, type VenuePick } from "./draft";
+import {
+  type DraftLineupEntry,
+  type EventPick,
+  loggedTracks,
+  type LogSource,
+  nightLoggedProps,
+  type ReviewDraft,
+  type VenuePick,
+} from "./draft";
 
 type WhereAndWhen = Omit<CreateReviewInput, "reviewText" | "lineup" | "tracks" | "tags" | "taggedUserIds">;
 
@@ -67,10 +75,13 @@ export function useLogNight() {
     caught: DraftLineupEntry[],
     {
       sourceReviewId,
+      source,
       onDjSaved,
     }: {
       // The night it was filled in from, which stops prompting you to log it.
       sourceReviewId?: string;
+      // Where this log started, for analytics.
+      source?: LogSource;
       // A new artist was saved: swap it into the lineup, so a retry after a
       // failed log doesn't create it twice.
       onDjSaved: (key: string, dj: Dj) => void;
@@ -118,6 +129,7 @@ export function useLogNight() {
       }
     }
     track("night_logged", {
+      ...nightLoggedProps(draft, caught, source),
       djs: post.lineup.length,
       tracks: post.tracks.length,
       fromTag: !!sourceReviewId,

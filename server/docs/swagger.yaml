@@ -2283,16 +2283,10 @@ paths:
             items:
               $ref: '#/definitions/RAArea'
             type: array
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errorEnvelope'
         "502":
           description: Bad Gateway
           schema:
             $ref: '#/definitions/errorEnvelope'
-      security:
-      - BearerAuth: []
       summary: Search Resident Advisor's areas (cities and regions) by name
       tags:
       - ra
@@ -2346,16 +2340,10 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/errorEnvelope'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errorEnvelope'
         "502":
           description: Bad Gateway
           schema:
             $ref: '#/definitions/errorEnvelope'
-      security:
-      - BearerAuth: []
       summary: List Resident Advisor nights in an area over a few days, most attended
         first
       tags:
@@ -2378,10 +2366,6 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/RAEventMatchResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errorEnvelope'
         "404":
           description: Not Found
           schema:
@@ -2390,8 +2374,6 @@ paths:
           description: Bad Gateway
           schema:
             $ref: '#/definitions/errorEnvelope'
-      security:
-      - BearerAuth: []
       summary: Turn a Resident Advisor night into a log to fill in
       tags:
       - ra
@@ -3566,16 +3548,10 @@ paths:
             items:
               $ref: '#/definitions/PlaceSuggestion'
             type: array
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/errorEnvelope'
         "503":
           description: Service Unavailable
           schema:
             $ref: '#/definitions/errorEnvelope'
-      security:
-      - BearerAuth: []
       summary: Search Google Places for venues not yet saved
       tags:
       - venues

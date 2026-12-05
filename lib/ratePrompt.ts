@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as StoreReview from "expo-store-review";
 
+import { track } from "./analytics";
 import { isIos } from "./platform";
 
 // Asking for an App Store rating with Apple's own pop-up (App Review
@@ -25,6 +26,8 @@ export async function noteNightLogged() {
     await AsyncStorage.setItem(STORAGE_KEY, String(logged));
     if (logged < FIRST_ASK || (logged - FIRST_ASK) % ASK_EVERY) return;
     if (!(await StoreReview.hasAction())) return;
+    // Asked for, not necessarily shown: iOS doesn't say.
+    track("rating_prompt_requested", { nights: logged });
     setTimeout(() => StoreReview.requestReview().catch(() => {}), ASK_DELAY_MS);
   } catch {
     // No ask this time.

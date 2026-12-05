@@ -1086,11 +1086,6 @@ const docTemplate = `{
         },
         "/api/ra/areas": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "produces": [
                     "application/json"
                 ],
@@ -1117,12 +1112,6 @@ const docTemplate = `{
                             }
                         }
                     },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/errorEnvelope"
-                        }
-                    },
                     "502": {
                         "description": "Bad Gateway",
                         "schema": {
@@ -1134,11 +1123,6 @@ const docTemplate = `{
         },
         "/api/ra/events": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, within the last two weeks.",
                 "produces": [
                     "application/json"
@@ -1206,12 +1190,6 @@ const docTemplate = `{
                             "$ref": "#/definitions/errorEnvelope"
                         }
                     },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/errorEnvelope"
-                        }
-                    },
                     "502": {
                         "description": "Bad Gateway",
                         "schema": {
@@ -1223,11 +1201,6 @@ const docTemplate = `{
         },
         "/api/ra/events/{id}/match": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "Matches the lineup to Beatboxd DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.",
                 "produces": [
                     "application/json"
@@ -1250,12 +1223,6 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/RAEventMatchResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/errorEnvelope"
                         }
                     },
                     "404": {
@@ -3016,11 +2983,6 @@ const docTemplate = `{
         },
         "/api/venues/places-search": {
             "get": {
-                "security": [
-                    {
-                        "BearerAuth": []
-                    }
-                ],
                 "description": "Pass the same client-generated sessionToken on every keystroke of one search and on the POST /api/logs that saves the picked place, so Google bills them as one session.",
                 "produces": [
                     "application/json"
@@ -3052,12 +3014,6 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/PlaceSuggestion"
                             }
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "$ref": "#/definitions/errorEnvelope"
                         }
                     },
                     "503": {

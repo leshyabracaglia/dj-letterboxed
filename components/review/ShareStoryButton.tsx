@@ -3,6 +3,7 @@ import { ActivityIndicator, Image, Modal, Pressable, useWindowDimensions, View, 
 
 import { Button, Icon, type Paper, Text, TornEdge, CARD_COLORS, WallBackground } from "@/components/ui";
 import { NightStamp } from "@/components/NightStamp";
+import { track } from "@/lib/analytics";
 import { errorMessage } from "@/lib/api/client";
 import type { ReviewDetail } from "@/lib/api/types";
 import { colors } from "@/lib/colors";
@@ -266,6 +267,7 @@ function ShareStorySheet({ review, paper, onClose }: { review: ReviewDetail; pap
     try {
       const story = prepared.current ?? (await captureStory(cardRef, filename));
       const result = await shareStory(story, link);
+      if (result !== "cancelled") track("story_shared", { result });
       if (result === "downloaded") {
         setNotice("Image downloaded — post it to your story from your phone. Your review link is copied.");
       } else if (result === "shared") {

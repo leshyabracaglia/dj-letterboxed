@@ -9,6 +9,7 @@ import {
   emptyDraft,
   startOfTonight,
   loggedTracks,
+  nightLoggedProps,
   type ReviewDraft,
   trackInputCount,
   trackInputs,
@@ -27,7 +28,7 @@ describe("draftProblem", () => {
   it("passes a complete draft, with nothing written", () => expect(draftProblem(aDraft())).toBeUndefined());
 
   it("flags a missing venue on the poster rather than with a message", () => {
-    expect(draftProblem(aDraft({ venuePick: undefined }))).toEqual({ field: "venue" });
+    expect(draftProblem(aDraft({ venuePick: undefined }))).toEqual({ code: "venue", field: "venue" });
   });
 
   it("refuses a night that hasn't happened yet", () => {
@@ -132,5 +133,36 @@ describe("startOfTonight", () => {
 
   it("rolls back across a month", () => {
     expect(startOfTonight(new Date(2026, 11, 1, 3, 0))).toEqual(new Date(2026, 10, 30));
+  });
+});
+
+describe("nightLoggedProps", () => {
+  const entry = (reviewText: string): DraftLineupEntry => ({
+    key: reviewText || "quiet",
+    pick: { type: "existing", dj: aDj() },
+    reviewText,
+    reviewing: false,
+    caught: true,
+  });
+
+  it("counts what was filled in, never the text itself", () => {
+    const props = nightLoggedProps(
+      aDraft({ reviewText: "  so good  ", tags: ["packed", "groovy"], isDay: true, isNight: true }),
+      [entry("great closing set"), entry("   ")],
+      "ra",
+    );
+    expect(props).toEqual({
+      source: "ra",
+      wroteNight: true,
+      setsWritten: 1,
+      tags: 2,
+      friendsTagged: 0,
+      dayNight: "both",
+    });
+  });
+
+  it("says when nothing was written and the source isn't known", () => {
+    const props = nightLoggedProps(aDraft({ reviewText: " ", isDay: true, isNight: false }), [], undefined);
+    expect(props).toMatchObject({ source: "unknown", wroteNight: false, setsWritten: 0, dayNight: "day" });
   });
 });

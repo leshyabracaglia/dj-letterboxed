@@ -26,6 +26,8 @@ import { DraftTrackList, TrackSheet } from "@/components/log/TrackSheet";
 import { TagPicker } from "@/components/log/TagPicker";
 import { useLogForm } from "@/components/log/useLogForm";
 import { useLogNight } from "@/components/log/useLogNight";
+import { savePendingLog, takePendingLog } from "@/components/log/pendingLog";
+import { SignInPromptModal } from "@/components/SignInPromptModal";
 import { TagFriendsPicker } from "@/components/TagFriendsPicker";
 import {
   Button,
@@ -37,12 +39,14 @@ import {
   TORN_CARD_GAP,
   usePageContentStyle,
 } from "@/components/ui";
-import { errorMessage, useApi, unwrap } from "@/lib/api/client";
+import { track } from "@/lib/analytics";
+import { ApiError, errorMessage, useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { RAEvent } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
 import { isWeb } from "@/lib/platform";
+import { needsOnboarding } from "@/lib/user";
 
 // The log tab: find the night, then fill in its poster, the sets and tracks
 // you caught, and what you thought of it. The
@@ -55,7 +59,10 @@ export default function CreateReviewScreen() {
   const djInputRef = useRef<TextInputInstance>(null);
   const [shake] = useState(() => new Animated.Value(0));
 
-  const { me } = useCurrentUser();
+  const { me, isSignedIn } = useCurrentUser();
+  // Signed out and tried to post: asked to make an account, with the night
+  // kept for after (see pendingLog).
+  const [askToSignUp, setAskToSignUp] = useState(false);
   const { logNight, pending } = useLogNight();
   const { state, dispatch, caught, listedLineup, editingEntry, editingTrack } = useLogForm();
   const { draft, lineup } = state;
@@ -106,7 +113,8 @@ export default function CreateReviewScreen() {
         queryFn: () => unwrap(api.GET("/api/ra/events/{id}/match", { params: { path: { id: event.id } } })),
         staleTime: 5 * 60 * 1000,
       }),
-    onSuccess: (match) => dispatch({ type: "openForm", ...draftFromRA(match), filledFrom: "Resident Advisor" }),
+    onSuccess: (match) =>
+      dispatch({ type: "openForm", ...draftFromRA(match), filledFrom: "Resident Advisor", source: "ra" }),
     // Still get them logging: a poster seeded with what RA listed.
     onError: (err, event) =>
       dispatch({
@@ -116,6 +124,7 @@ export default function CreateReviewScreen() {
           venuePick: event.venue.name ? { type: "typed", name: event.venue.name, city: event.venue.area } : undefined,
         },
         error: `Couldn't fill this in from Resident Advisor (${errorMessage(err, "try again")}). Fill in the rest below.`,
+        source: "ra",
       }),
   });
   const matchingId = matchRAEvent.isPending ? matchRAEvent.variables.id : undefined;
@@ -142,6 +151,7 @@ export default function CreateReviewScreen() {
         ...filled,
         filledFrom: review.user ? `@${review.user.username}'s log` : "their log",
         sourceReviewId: review.id,
+        source: "tag",
       }),
     onError: (err) =>
       dispatch({ type: "setError", error: `Couldn't fill in that night (${errorMessage(err, "try again")}).` }),
@@ -164,7 +174,7 @@ export default function CreateReviewScreen() {
       });
       return draftFromCheckIn(venue.venue, new Date(at));
     },
-    onSuccess: (draft) => dispatch({ type: "openForm", draft, filledFrom: "your check-in" }),
+    onSuccess: (draft) => dispatch({ type: "openForm", draft, filledFrom: "your check-in", source: "check_in" }),
     onError: (err) =>
       dispatch({ type: "setError", error: `Couldn't fill in that night (${errorMessage(err, "try again")}).` }),
   });
@@ -175,6 +185,35 @@ export default function CreateReviewScreen() {
     prefillFromCheckIn({ venueId: fromCheckInVenue, at: fromCheckInAt });
   }, [fromCheckInVenue, fromCheckInAt, prefillFromCheckIn]);
 
+  // Each time the poster form opens, wherever it was started from (not when
+  // a night kept through sign-up comes back).
+  const { stage, source } = state;
+  const resuming = useRef(false);
+  useEffect(() => {
+    if (stage !== "form" || !source) return;
+    if (resuming.current) return;
+    track("log_started", { source });
+  }, [stage, source]);
+
+  // Back from signing up with a night filled in before: put it back on the
+  // form and post it, as they'd already asked. If posting fails, it stays
+  // on the form with the error, to fix and retry.
+  const readyToPost = !!me && !needsOnboarding(me.username);
+  const postWhenOpen = useRef(false);
+  useEffect(() => {
+    if (!readyToPost) return;
+    let cancelled = false;
+    void takePendingLog().then((log) => {
+      if (cancelled || !log) return;
+      resuming.current = true;
+      postWhenOpen.current = true;
+      dispatch({ type: "openForm", draft: log.draft, lineup: log.lineup, source: log.source });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [readyToPost, dispatch]);
+
   const startBlank = (seed?: BlankSeed, eventPick?: EventPick) => {
     dispatch({
       type: "openForm",
@@ -182,6 +221,7 @@ export default function CreateReviewScreen() {
         ...emptyDraft(),
         eventPick: eventPick ?? (seed?.type === "event" ? { type: "new", name: seed.text } : undefined),
       },
+      source: eventPick?.type === "existing" ? "party" : "blank",
     });
     if (seed?.type === "dj") startAddingDj(seed.text);
     else if (seed?.type === "venue") dispatch({ type: "openSheet", sheet: "venue", venueQuery: seed.text });
@@ -192,11 +232,21 @@ export default function CreateReviewScreen() {
     dispatch({ type: "setError", error: problem?.message });
     if (problem?.field) dispatch({ type: "flagMissing", field: problem.field });
     if (problem?.field === "venue") shakeVenue();
-    if (problem) return;
+    if (problem) {
+      track("log_failed", { reason: "invalid", problem: problem.code });
+      return;
+    }
+    if (!isSignedIn) {
+      await savePendingLog({ draft, lineup, source: state.source });
+      track("log_signup_prompted");
+      setAskToSignUp(true);
+      return;
+    }
 
     try {
       const reviewId = await logNight(draft, caught, {
         sourceReviewId: state.sourceReviewId,
+        source: state.source,
         onDjSaved: (key, dj) => updateEntry(key, { pick: { type: "existing", dj } }),
       });
       // The tab stays mounted behind the review page, so clear it for the
@@ -204,9 +254,19 @@ export default function CreateReviewScreen() {
       dispatch({ type: "reset" });
       router.push(ROUTES.REVIEW_DETAIL(reviewId, { justLogged: true }));
     } catch (err) {
+      track("log_failed", { reason: "server", status: err instanceof ApiError ? err.status : 0 });
       dispatch({ type: "setError", error: errorMessage(err, "Could not save your review") });
     }
   };
+
+  // onSubmit from this render, so it posts the restored draft.
+  useEffect(() => {
+    if (!postWhenOpen.current || stage !== "form") return;
+    postWhenOpen.current = false;
+    resuming.current = false;
+    void onSubmit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the restored draft is on the form
+  }, [stage, draft]);
 
   if (prefill.isPending) {
     return (
@@ -368,16 +428,19 @@ export default function CreateReviewScreen() {
                 lines={5}
               />
             </View>
-            <View className="gap-2">
-              <FieldLabel>Who you went with</FieldLabel>
-              <TagFriendsPicker
-                taggedUsers={draft.taggedUsers}
-                onAdd={(user) => updateDraft({ taggedUsers: [...draft.taggedUsers, user] })}
-                onRemoveTaggedUser={(userId) =>
-                  updateDraft({ taggedUsers: draft.taggedUsers.filter((u) => u.id !== userId) })
-                }
-              />
-            </View>
+            {/* Friends come with an account; they can be tagged after posting. */}
+            {isSignedIn && (
+              <View className="gap-2">
+                <FieldLabel>Who you went with</FieldLabel>
+                <TagFriendsPicker
+                  taggedUsers={draft.taggedUsers}
+                  onAdd={(user) => updateDraft({ taggedUsers: [...draft.taggedUsers, user] })}
+                  onRemoveTaggedUser={(userId) =>
+                    updateDraft({ taggedUsers: draft.taggedUsers.filter((u) => u.id !== userId) })
+                  }
+                />
+              </View>
+            )}
           </Card>
         </View>
 
@@ -439,6 +502,12 @@ export default function CreateReviewScreen() {
           onSave={(input) => dispatch({ type: "saveArtist", input })}
         />
       )}
+      <SignInPromptModal
+        visible={askToSignUp}
+        onClose={() => setAskToSignUp(false)}
+        title="Make an account to post it"
+        message="Your night's saved. It'll go up as soon as you're in."
+      />
     </Page>
   );
 }

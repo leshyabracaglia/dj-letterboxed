@@ -4,9 +4,11 @@ import { type ReactNode, useState } from "react";
 import { Image, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { AuthButton, AuthField, FieldLabel, LOGO } from "@/components/auth/parts";
 import { Checkbox, FormMessage, KeyboardScrollView, Text, WallView } from "@/components/ui";
 
+import { track } from "@/lib/analytics";
 import { clerkErrorMessage } from "@/lib/clerk";
 import { ROUTES } from "@/lib/routes";
 
@@ -21,6 +23,7 @@ export default function SignUpScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const navigateAfterAuth = async () => {
+    track("signup_completed");
     await signUp.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;
@@ -100,6 +103,7 @@ export default function SignUpScreen() {
       <Text variant="display" className="pr-24 text-[28px] uppercase leading-7 text-paper">
         Create your account
       </Text>
+      <AppleSignIn buttonStyle="white" />
       <AuthField
         label="Email"
         variant="outlined"

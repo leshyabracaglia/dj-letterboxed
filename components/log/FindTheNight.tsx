@@ -16,6 +16,7 @@ import {
   usePageContentStyle,
 } from "@/components/ui";
 import { track } from "@/lib/analytics";
+import { useCurrentUser } from "@/lib/auth";
 import { ApiError, useApi, unwrap } from "@/lib/api/client";
 import { useEventSearch } from "@/lib/api/hooks";
 import { invalidateReviewLists } from "@/lib/api/cache";
@@ -409,6 +410,7 @@ export function FindTheNight({
   onStartBlank: (seed?: BlankSeed) => void;
 }) {
   const api = useApi();
+  const { isSignedIn } = useCurrentUser();
   const queryClient = useQueryClient();
   const contentStyle = usePageContentStyle();
   const [value, setValue] = useState("");
@@ -502,7 +504,8 @@ export function FindTheNight({
             onPress={() => setRangeIndex((i) => (i + 1) % RANGES.length)}
           />
         </View>
-        {!query && (
+        {/* Checking in needs an account (it's kept against it). */}
+        {!query && isSignedIn && (
           <>
             <View className="mt-4" />
             <CheckInStrip />

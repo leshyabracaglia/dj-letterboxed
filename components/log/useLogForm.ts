@@ -7,6 +7,7 @@ import {
   type DraftLineupEntry,
   type DraftTrack,
   emptyDraft,
+  type LogSource,
   type PosterSheet,
   type ReviewDraft,
 } from "./draft";
@@ -25,6 +26,8 @@ export type LogFormState = {
   filledFrom?: string;
   // The review it was filled in from (ROUTES.REVIEW_FROM), until it's logged.
   sourceReviewId?: string;
+  // Where this log started, for analytics.
+  source?: LogSource;
   error?: string;
   // Required fields the last submit found missing, outlined on the form.
   venueMissing: boolean;
@@ -50,6 +53,7 @@ export type LogFormAction =
       lineup?: DraftLineupEntry[];
       filledFrom?: string;
       sourceReviewId?: string;
+      source?: LogSource;
       error?: string;
     }
   | { type: "updateDraft"; changes: Partial<ReviewDraft> }
@@ -108,6 +112,7 @@ export function logFormReducer(state: LogFormState, action: LogFormAction): LogF
         lineup: action.lineup ?? [],
         filledFrom: action.filledFrom,
         sourceReviewId: action.sourceReviewId,
+        source: action.source,
         error: action.error,
       };
     case "updateDraft": {

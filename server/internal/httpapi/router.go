@@ -87,6 +87,27 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Get("/lists/{id}", h.GetList)
 			r.Get("/tracks/{id}/clip", h.GetTrackClip)
 			r.Get("/feed/popular", h.GetPopular)
+
+			// The log tab's lookups, open signed out so someone can fill in
+			// a night before making an account (posting it still needs one).
+			// Limited per user, or per IP when signed out; every Google call
+			// also counts against PlacesClient's app-wide daily budget.
+			r.Group(func(r chi.Router) {
+				// These can call Google too (geocoding, matching a venue),
+				// cached, but still capped by the day.
+				r.Use(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour))
+				r.Get("/ra/areas", h.SearchRAAreas)
+				r.Get("/ra/events", h.ListRAEvents)
+				r.Get("/ra/events/{id}/match", h.MatchRAEvent)
+			})
+			// Every call is billed, so capped by the day as well.
+			r.With(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour)).Get("/venues/places-search", h.SearchPlaces)
+			// Calls out to Spotify/SoundCloud/Apple/Shazam (cached).
+			r.Group(func(r chi.Router) {
+				r.Use(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour))
+				r.Get("/tracks/search", h.SearchTracks)
+				r.Get("/tracks/resolve", h.ResolveTrackLink)
+			})
 		})
 
 		// Protected (auth required)
@@ -99,24 +120,6 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			// saved yet), so capped by the day as well.
 			r.With(limitByUser(20, time.Hour), limitByUser(50, 24*time.Hour)).Get("/check-ins/nearby", h.NearbyVenues)
 			r.With(limitByUser(30, time.Hour), limitByUser(50, 24*time.Hour)).Post("/check-ins", h.CheckIn)
-			r.Group(func(r chi.Router) {
-				// These can call Google too (geocoding, matching a venue),
-				// cached, but still capped by the day.
-				r.Use(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour))
-				r.Get("/ra/areas", h.SearchRAAreas)
-				r.Get("/ra/events", h.ListRAEvents)
-				r.Get("/ra/events/{id}/match", h.MatchRAEvent)
-			})
-			// Auth-only (unlike Spotify search) since every call is billed;
-			// the daily cap bounds what one account can cost.
-			r.With(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour)).Get("/venues/places-search", h.SearchPlaces)
-			// Calls out to Spotify/SoundCloud/Apple/Shazam (cached), so
-			// signed in and capped by the day like the others.
-			r.Group(func(r chi.Router) {
-				r.Use(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour))
-				r.Get("/tracks/search", h.SearchTracks)
-				r.Get("/tracks/resolve", h.ResolveTrackLink)
-			})
 			r.With(limitByUser(60, time.Hour)).Post("/tracks/{id}/suggestions", h.SuggestTrackID)
 			r.Post("/track-suggestions/{id}/accept", h.AcceptTrackSuggestion)
 			r.Delete("/track-suggestions/{id}", h.DeleteTrackSuggestion)

@@ -37,9 +37,7 @@ func writeRAError(w http.ResponseWriter, err error) {
 //	@Produce	json
 //	@Param		q	query		string	true	"area name"
 //	@Success	200	{array}		domain.RAArea
-//	@Failure	401	{object}	errorEnvelope
 //	@Failure	502	{object}	errorEnvelope
-//	@Security	BearerAuth
 //	@Router		/api/ra/areas [get]
 func (h *Handlers) SearchRAAreas(w http.ResponseWriter, r *http.Request) {
 	q, ok := requireQueryParam(w, r, "q")
@@ -76,15 +74,9 @@ type RAEventsResponse struct {
 //	@Param			to		query		string	true	"last day, YYYY-MM-DD"
 //	@Success		200		{object}	RAEventsResponse
 //	@Failure		400		{object}	errorEnvelope
-//	@Failure		401		{object}	errorEnvelope
 //	@Failure		502		{object}	errorEnvelope
-//	@Security		BearerAuth
 //	@Router			/api/ra/events [get]
 func (h *Handlers) ListRAEvents(w http.ResponseWriter, r *http.Request) {
-	user, ok := mustUser(w, r)
-	if !ok {
-		return
-	}
 	ctx := r.Context()
 	from, to := r.URL.Query().Get("from"), r.URL.Query().Get("to")
 	fromDay, err1 := time.Parse(time.DateOnly, from)
@@ -110,7 +102,7 @@ func (h *Handlers) ListRAEvents(w http.ResponseWriter, r *http.Request) {
 		area = &domain.RAArea{ID: areaID}
 	} else {
 		var err error
-		area, err = h.findRAArea(ctx, r, user.ID)
+		area, err = h.findRAArea(ctx, r, optionalUserID(r))
 		if err != nil {
 			writeRAError(w, err)
 			return
@@ -135,8 +127,9 @@ func (h *Handlers) ListRAEvents(w http.ResponseWriter, r *http.Request) {
 
 // findRAArea finds the RA area for where the caller is: the first of their
 // city, their region, the city at their lat/lng, and (only if none of those
-// is an RA area) the city of their latest night out. Nil if none.
-func (h *Handlers) findRAArea(ctx context.Context, r *http.Request, userID string) (*domain.RAArea, error) {
+// is an RA area) the city of their latest night out, when signed in. Nil if
+// none.
+func (h *Handlers) findRAArea(ctx context.Context, r *http.Request, userID *string) (*domain.RAArea, error) {
 	q := r.URL.Query()
 	var places []string
 	for _, p := range []string{q.Get("city"), q.Get("region")} {
@@ -187,7 +180,10 @@ func (h *Handlers) findRAArea(ctx context.Context, r *http.Request, userID strin
 		return area, nil
 	}
 
-	city, err := queries.LatestReviewCity(ctx, h.Pool, userID)
+	if userID == nil {
+		return nil, searchErr
+	}
+	city, err := queries.LatestReviewCity(ctx, h.Pool, *userID)
 	if err != nil {
 		return nil, err
 	}
@@ -239,10 +235,8 @@ type RAEventMatchResponse struct {
 //	@Produce		json
 //	@Param			id	path		string	true	"RA event id"
 //	@Success		200	{object}	RAEventMatchResponse
-//	@Failure		401	{object}	errorEnvelope
 //	@Failure		404	{object}	errorEnvelope
 //	@Failure		502	{object}	errorEnvelope
-//	@Security		BearerAuth
 //	@Router			/api/ra/events/{id}/match [get]
 func (h *Handlers) MatchRAEvent(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")

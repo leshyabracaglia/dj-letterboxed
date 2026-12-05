@@ -311,16 +311,41 @@ export function draftFromReview(
   };
 }
 
-// What stops the draft being logged, if anything. A missing venue is flagged
-// on the form itself (`field`); the rest is a message.
-export function draftProblem(draft: ReviewDraft): { field?: "venue"; message?: string } | undefined {
-  if (!draft.venuePick) return { field: "venue" };
-  if (!parseDateInputValue(draft.seenAt)) return { message: "Pick the date you went" };
+// What stops the draft being logged, if anything: `code` names it (for
+// analytics), a missing venue is flagged on the form itself (`field`), the
+// rest is a message.
+export type DraftProblem = {
+  code: "venue" | "date" | "future_date" | "day_night";
+  field?: "venue";
+  message?: string;
+};
+
+export function draftProblem(draft: ReviewDraft): DraftProblem | undefined {
+  if (!draft.venuePick) return { code: "venue", field: "venue" };
+  if (!parseDateInputValue(draft.seenAt)) return { code: "date", message: "Pick the date you went" };
   // The calendar disables future days; this is a backstop. YYYY-MM-DD
   // strings compare correctly as plain strings.
-  if (draft.seenAt > toDateInputValue(new Date())) return { message: "You can't log a set that hasn't happened yet" };
-  if (!draft.isDay && !draft.isNight) return { message: "Pick day, night, or both" };
+  if (draft.seenAt > toDateInputValue(new Date()))
+    return { code: "future_date", message: "You can't log a set that hasn't happened yet" };
+  if (!draft.isDay && !draft.isNight) return { code: "day_night", message: "Pick day, night, or both" };
   return undefined;
+}
+
+// Where a log started: a Resident Advisor night, a party already on
+// Beatboxd, a blank poster, a night someone tagged you in, or a check-in.
+export type LogSource = "ra" | "party" | "blank" | "tag" | "check_in";
+
+// The night_logged analytics event's view of a draft: counts and yes/no
+// only, never what anyone wrote.
+export function nightLoggedProps(draft: ReviewDraft, caught: DraftLineupEntry[], source: LogSource | undefined) {
+  return {
+    source: source ?? "unknown",
+    wroteNight: !!draft.reviewText.trim(),
+    setsWritten: caught.filter((e) => !!e.reviewText.trim()).length,
+    tags: draft.tags.length,
+    friendsTagged: draft.taggedUsers.length,
+    dayNight: draft.isDay && draft.isNight ? "both" : draft.isDay ? "day" : "night",
+  };
 }
 
 // The poster's starting point for a night you checked in at but haven't

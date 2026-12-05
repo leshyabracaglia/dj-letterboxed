@@ -2,9 +2,11 @@ import { useSignIn } from "@clerk/expo";
 import { Link, router } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { AuthBrand, AuthButton, AuthField, AuthTitle, WallPanelScreen } from "@/components/auth/parts";
 import { FormMessage, Text } from "@/components/ui";
 
+import { track } from "@/lib/analytics";
 import { clerkErrorMessage } from "@/lib/clerk";
 import { ROUTES } from "@/lib/routes";
 
@@ -24,6 +26,7 @@ export default function SignInScreen() {
   const busy = fetchStatus === "fetching";
 
   const navigateAfterAuth = async () => {
+    track("signed_in");
     await signIn.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;
@@ -135,6 +138,7 @@ export default function SignInScreen() {
     <WallPanelScreen>
       <AuthBrand />
       <AuthTitle className="text-[52px] leading-[48px]">Welcome back</AuthTitle>
+      <AppleSignIn buttonStyle="black" />
       <AuthField
         label="Email"
         labelClassName="text-zine-purple-ink"

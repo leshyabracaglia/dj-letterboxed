@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { Icon, type IconName, Sheet, Text } from "./ui";
+import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { useBlockedUsers, useSetBlocked } from "@/lib/api/hooks";
 import type { CreateReportInput, ReportReason, User } from "@/lib/api/types";
@@ -12,6 +13,14 @@ import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
 
 type ReportTarget = { reviewId: string } | { commentId: string } | { trackId: string } | { userId: string };
+
+// What kind of thing was reported, for analytics (never its id).
+function reportTargetKind(target: ReportTarget) {
+  if ("reviewId" in target) return "review";
+  if ("commentId" in target) return "comment";
+  if ("trackId" in target) return "track";
+  return "user";
+}
 
 const REPORT_REASONS: { reason: ReportReason; label: string }[] = [
   { reason: "spam", label: "Spam" },
@@ -72,10 +81,19 @@ function ModerationSheet({ user, target, onClose }: { user: User; target: Report
   const report = useMutation({
     mutationFn: (reason: ReportReason) =>
       unwrap(api.POST("/api/reports", { body: { ...target, reason } satisfies CreateReportInput })),
-    onSuccess: () => setModerationStep(MODERATION_STEPS.REPORTED),
+    onSuccess: (_, reason) => {
+      track("report_sent", { reason, target: reportTargetKind(target) });
+      setModerationStep(MODERATION_STEPS.REPORTED);
+    },
   });
 
-  const block = () => setBlocked.mutate(true, { onSuccess: () => setModerationStep(MODERATION_STEPS.BLOCKED) });
+  const block = () =>
+    setBlocked.mutate(true, {
+      onSuccess: () => {
+        track("user_blocked");
+        setModerationStep(MODERATION_STEPS.BLOCKED);
+      },
+    });
   const blockRow = !isBlocked && (
     <Row icon="ban-outline" title={`Block @${user.username}`} pending={setBlocked.isPending} onPress={block} />
   );

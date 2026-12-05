@@ -1,8 +1,9 @@
-import { Redirect, useSegments } from "expo-router";
+import { Redirect, router, useSegments } from "expo-router";
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
+import { hasPendingLog } from "@/components/log/pendingLog";
 import { SignInPromptModal } from "@/components/SignInPromptModal";
 import { GlowBar, Icon, Text, useIsDesktopWeb, WallView } from "@/components/ui";
 import { WebNav } from "@/components/WebNav";
@@ -76,15 +77,16 @@ export default function TabsLayout() {
   const { me, isSignedIn, isLoaded } = useCurrentUser();
   const segments = useSegments();
   const isDesktopWeb = useIsDesktopWeb();
-  // Browse (DJ search) and Feed (falls back to Popular without a following
-  // graph) work without an account; Review and Profile redirect to sign-in.
+  // Browse (DJ search), Feed (falls back to Popular without a following
+  // graph) and the log tab (filled in signed out, an account asked for on
+  // posting) work without an account; Profile redirects to sign-in.
   // This layout stays mounted under screens pushed over the tabs (a review,
   // a DJ page), so only gate while a tab is the current route — otherwise
   // opening /review/[id] signed out would swap the tabs for sign-in
   // underneath it, and back would land there instead of the feed.
   const onTab = segments[0] === "(tabs)";
   const activeTab = segments[segments.length - 1];
-  const isPublicTab = !onTab || activeTab === "browse" || activeTab === "feed";
+  const isPublicTab = !onTab || activeTab === "browse" || activeTab === "feed" || activeTab === "review";
   const [showSignInPrompt, setShowSignInPrompt] = useState(false);
 
   const gatedTabListeners = isSignedIn
@@ -95,6 +97,14 @@ export default function TabsLayout() {
           setShowSignInPrompt(true);
         },
       };
+
+  // Just signed up (and picked a username) with a night filled in before:
+  // back to the log tab, which posts it.
+  const readyToPost = !!me && !needsOnboarding(me.username);
+  useEffect(() => {
+    if (!readyToPost) return;
+    void hasPendingLog().then((pending) => pending && router.navigate(ROUTES.REVIEW));
+  }, [readyToPost]);
 
   // Still finding out who's signed in (behind the splash screen on the
   // phone apps): the bare wall, so nothing flashes black.
@@ -133,7 +143,6 @@ export default function TabsLayout() {
         />
         <Tabs.Screen
           name="review"
-          listeners={gatedTabListeners}
           options={{
             title: "Review a Set",
           }}

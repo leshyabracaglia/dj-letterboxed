@@ -6,6 +6,7 @@ import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { FieldLabel, INPUT_CLASS, SheetRow } from "@/components/log/fields";
 import { ListFormSheet } from "@/components/ListFormSheet";
 import { Icon, KEYBOARD_DISMISS_PROPS, Sheet, Text } from "@/components/ui";
+import { track } from "@/lib/analytics";
 import { errorMessage, unwrap, useApi } from "@/lib/api/client";
 import { useUserLists } from "@/lib/api/hooks";
 import type { Review } from "@/lib/api/types";
@@ -55,6 +56,7 @@ function AddToListSheet({ review, onClose }: { review: Review; onClose: () => vo
         }),
       ),
     onSuccess: (_, listId) => {
+      track("list_item_added", { set: !!djId });
       void queryClient.invalidateQueries({ queryKey: ["lists"] });
       onClose();
       router.push(ROUTES.LIST(listId));

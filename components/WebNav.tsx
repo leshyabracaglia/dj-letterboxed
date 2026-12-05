@@ -25,7 +25,7 @@ function HomeLink() {
 const NAV_ITEMS = [
   { href: ROUTES.FEED, path: "/feed", label: "Feed", gated: false, isLog: false },
   { href: ROUTES.BROWSE, path: "/browse", label: "Browse", gated: false, isLog: false },
-  { href: ROUTES.REVIEW, path: "/review", label: "Log +", gated: true, isLog: true },
+  { href: ROUTES.REVIEW, path: "/review", label: "Log +", gated: false, isLog: true },
   { href: ROUTES.PROFILE, path: "/profile", label: "Profile", gated: true, isLog: false },
 ] as const;
 
