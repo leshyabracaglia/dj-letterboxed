@@ -2495,6 +2495,47 @@
                 }
             }
         },
+        "/api/users/me/suggested": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "People followed by people the caller follows, most shared connections first",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "max results, 1-50, default 20",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/SuggestedUser"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/search": {
             "get": {
                 "produces": [
@@ -4433,6 +4474,30 @@
             "properties": {
                 "success": {
                     "type": "boolean"
+                }
+            }
+        },
+        "SuggestedUser": {
+            "type": "object",
+            "required": [
+                "followedBy",
+                "followedByCount",
+                "user"
+            ],
+            "properties": {
+                "followedBy": {
+                    "description": "Up to two of those people, most-followed first, to name on the card\n(\"Followed by @a and @b\").",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "followedByCount": {
+                    "description": "How many people the caller follows also follow them.",
+                    "type": "integer"
+                },
+                "user": {
+                    "$ref": "#/definitions/User"
                 }
             }
         },

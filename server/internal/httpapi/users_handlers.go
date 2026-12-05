@@ -59,6 +59,29 @@ func (h *Handlers) SearchUsers(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, orEmpty(users))
 }
 
+// SuggestedUsers godoc
+//
+//	@Summary	People followed by people the caller follows, most shared connections first
+//	@Tags		users
+//	@Produce	json
+//	@Param		limit	query	int		false	"max results, 1-50, default 20"
+//	@Success	200		{array}	queries.SuggestedUser
+//	@Failure	401		{object}	errorEnvelope
+//	@Security	BearerAuth
+//	@Router		/api/users/me/suggested [get]
+func (h *Handlers) SuggestedUsers(w http.ResponseWriter, r *http.Request) {
+	user, ok := mustUser(w, r)
+	if !ok {
+		return
+	}
+	users, err := queries.SuggestedUsers(r.Context(), h.Pool, user.ID, queryLimit(r, 20, 50))
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, orEmpty(users))
+}
+
 // GetUserByUsername godoc
 //
 //	@Summary	Get a user's profile by username, with follow/review counts

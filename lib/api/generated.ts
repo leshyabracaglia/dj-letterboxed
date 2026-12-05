@@ -2901,6 +2901,54 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/users/me/suggested": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** People followed by people the caller follows, most shared connections first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description max results, 1-50, default 20 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuggestedUser"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/search": {
         parameters: {
             query?: never;
@@ -4009,6 +4057,16 @@ export interface components {
         };
         SuccessResponse: {
             success: boolean;
+        };
+        SuggestedUser: {
+            /**
+             * @description Up to two of those people, most-followed first, to name on the card
+             *     ("Followed by @a and @b").
+             */
+            followedBy: string[];
+            /** @description How many people the caller follows also follow them. */
+            followedByCount: number;
+            user: components["schemas"]["User"];
         };
         TagCount: {
             count: number;

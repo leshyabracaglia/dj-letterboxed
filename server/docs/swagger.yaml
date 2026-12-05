@@ -976,6 +976,25 @@ definitions:
     required:
     - success
     type: object
+  SuggestedUser:
+    properties:
+      followedBy:
+        description: |-
+          Up to two of those people, most-followed first, to name on the card
+          ("Followed by @a and @b").
+        items:
+          type: string
+        type: array
+      followedByCount:
+        description: How many people the caller follows also follow them.
+        type: integer
+      user:
+        $ref: '#/definitions/User'
+    required:
+    - followedBy
+    - followedByCount
+    - user
+    type: object
   TagCount:
     properties:
       count:
@@ -3424,6 +3443,32 @@ paths:
       security:
       - BearerAuth: []
       summary: Change the caller's own settings; omitted ones stay as they are
+      tags:
+      - users
+  /api/users/me/suggested:
+    get:
+      parameters:
+      - description: max results, 1-50, default 20
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/SuggestedUser'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: People followed by people the caller follows, most shared connections
+        first
       tags:
       - users
   /api/users/search:

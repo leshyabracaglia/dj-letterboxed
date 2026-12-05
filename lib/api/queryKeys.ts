@@ -44,6 +44,7 @@ export const queryKeys = {
     blocks: () => ["users", "me", "blocks"] as const,
     settings: () => ["users", "me", "settings"] as const,
     search: (q: string) => ["users", "search", q] as const,
+    suggested: () => ["users", "me", "suggested"] as const,
     byUsername: (username: string) => ["users", username] as const,
     stats: (username: string) => ["users", username, "stats"] as const,
     followers: (userId: string) => ["users", userId, "followers"] as const,

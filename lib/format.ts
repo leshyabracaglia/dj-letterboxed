@@ -77,3 +77,13 @@ export function formatTimeAgo(iso: string): string {
   if (days < 35) return `${Math.floor(days / 7)}w`;
   return formatDate(iso);
 }
+
+/** Who of the people you follow also follows someone, for a suggestion:
+ * "Followed by @a", "Followed by @a and @b", "Followed by @a, @b and 3 more". */
+export function formatFollowedBy(names: string[], count: number): string {
+  const [first, second] = names.map((n) => `@${n}`);
+  if (!first) return "";
+  const rest = count - names.length;
+  if (!second) return rest > 0 ? `Followed by ${first} and ${rest} more` : `Followed by ${first}`;
+  return rest > 0 ? `Followed by ${first}, ${second} and ${rest} more` : `Followed by ${first} and ${second}`;
+}

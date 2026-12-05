@@ -14,6 +14,9 @@ import type { components } from "./generated";
 type Schemas = components["schemas"];
 
 export type User = Schemas["User"];
+/** Someone followed by people the caller follows, with how many of them
+ * and up to two of their usernames. */
+export type SuggestedUser = Schemas["SuggestedUser"];
 export type Dj = Schemas["Dj"];
 /** A named party ("Innervisions NY"): it can happen at many venues on many
  * dates, and collects every review of it. */

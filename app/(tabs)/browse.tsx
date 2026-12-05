@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
 
@@ -22,9 +23,11 @@ import {
 } from "@/components/ui";
 import { FollowButton } from "@/components/FollowButton";
 import { useDjSearch, useEventSearch, useUserSearch, useVenueSearch } from "@/lib/api/hooks";
+import { useApi, unwrap } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/queryKeys";
 import type { Dj, EventSummary, User, VenueSummary } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
-import { plural } from "@/lib/format";
+import { formatFollowedBy, plural } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
@@ -88,7 +91,7 @@ function EventCard({ event }: { event: EventSummary }) {
 
 // Not a Card href: the follow button sits inside, and a pressable nested in
 // a Link would trigger both. Only the avatar/name side navigates.
-function UserCard({ user, isSelf }: { user: User; isSelf: boolean }) {
+function UserCard({ user, isSelf, followedBy }: { user: User; isSelf: boolean; followedBy?: string }) {
   return (
     <Card>
       <View className="flex-row items-center gap-3">
@@ -99,6 +102,11 @@ function UserCard({ user, isSelf }: { user: User; isSelf: boolean }) {
               <Text variant="display" className="text-2xl text-paper">
                 @{user.username}
               </Text>
+              {!!followedBy && (
+                <Text className="text-sm text-paper/60" numberOfLines={1}>
+                  {followedBy}
+                </Text>
+              )}
             </View>
           </Pressable>
         </Link>
@@ -166,6 +174,35 @@ const BROWSE_TABS_COPY = {
   },
 } as const satisfies Record<BrowseTab, { label: string; title: string; placeholder: string; suggestions: string }>;
 
+type PersonRow = { user: User; followedBy?: string };
+
+// With nothing typed, a signed-in person's suggestions start with friends of
+// friends (people followed by those they follow, most shared connections
+// first, each saying who), then the most-followed people they don't already
+// see above. A search shows just the matches.
+function useSuggestedPeople(
+  users: User[] | undefined,
+  suggesting: boolean,
+  meId: string | undefined,
+): PersonRow[] | undefined {
+  const api = useApi();
+  const { data: network, isError } = useQuery({
+    queryKey: queryKeys.users.suggested(),
+    queryFn: suggesting && meId ? () => unwrap(api.GET("/api/users/me/suggested", {})) : skipToken,
+  });
+  return useMemo(() => {
+    // Wait for both, so the list doesn't reorder under someone's thumb.
+    if (!users || (suggesting && meId && !network && !isError)) return undefined;
+    const rows: PersonRow[] = users.map((user) => ({ user }));
+    if (!suggesting || !network?.length) return rows;
+    const seen = new Set(network.map((s) => s.user.id));
+    return [
+      ...network.map((s) => ({ user: s.user, followedBy: formatFollowedBy(s.followedBy, s.followedByCount) })),
+      ...rows.filter((r) => !seen.has(r.user.id) && r.user.id !== meId),
+    ];
+  }, [users, network, isError, suggesting, meId]);
+}
+
 export default function BrowseScreen() {
   const [tab, setTab] = useState<BrowseTab>(BROWSE_TABS.DJS);
   const [query, setQuery] = useState("");
@@ -179,6 +216,7 @@ export default function BrowseScreen() {
   // Lists every event until a search is typed - this tab doubles as the index.
   const { data: events } = useEventSearch(trimmed, tab === BROWSE_TABS.EVENTS);
   const { data: users } = useUserSearch(trimmed, { enabled: tab === BROWSE_TABS.PEOPLE, suggest: true });
+  const people = useSuggestedPeople(users, !trimmed.length && tab === BROWSE_TABS.PEOPLE, me?.id);
   const { data: venues } = useVenueSearch(trimmed, { enabled: tab === BROWSE_TABS.VENUES, suggest: true });
 
   const suggestionsHeader = (hasRows: boolean) =>
@@ -253,13 +291,15 @@ export default function BrowseScreen() {
         <FlatList
           {...KEYBOARD_DISMISS_PROPS}
           contentContainerStyle={contentStyle}
-          data={users ?? []}
-          keyExtractor={(item) => item.id}
+          data={people ?? []}
+          keyExtractor={(item) => item.user.id}
           ItemSeparatorComponent={CardSeparator}
-          renderItem={({ item }) => <UserCard user={item} isSelf={item.id === me?.id} />}
-          ListHeaderComponent={suggestionsHeader(!!users?.length)}
+          renderItem={({ item }) => (
+            <UserCard user={item.user} isSelf={item.user.id === me?.id} followedBy={item.followedBy} />
+          )}
+          ListHeaderComponent={suggestionsHeader(!!people?.length)}
           ListEmptyComponent={
-            !users ? (
+            !people ? (
               <BrowseCardSkeleton tint="neutral" />
             ) : trimmed.length ? (
               <View className="mt-10">

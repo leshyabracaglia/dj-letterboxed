@@ -130,18 +130,11 @@ function CardTags({ review, expanded }: { review: Review; expanded: boolean }) {
   );
 }
 
-const NOTCH = 14;
-
-// A ticket's perforation across the whole card, notched at both edges, that
-// the stub tears off along.
-function Perforation() {
-  return (
-    <View className="-mx-4 mt-3 flex-row items-center">
-      <View className="rounded-full bg-ink" style={{ width: NOTCH, height: NOTCH, marginLeft: -NOTCH / 2 }} />
-      <View className="flex-1 border-t-2 border-dashed border-paper/40" />
-      <View className="rounded-full bg-ink" style={{ width: NOTCH, height: NOTCH, marginRight: -NOTCH / 2 }} />
-    </View>
-  );
+// The line the stub sits below: a plain hairline across the card's content.
+// (React Native draws a one-sided dashed border unevenly, and the old notched
+// perforation's black discs never matched the wall behind the card.)
+function StubRule() {
+  return <View className="mt-3 h-px bg-paper/25" />;
 }
 
 // The stub along the bottom of either card: who wrote it (and whether they
@@ -150,7 +143,7 @@ function Perforation() {
 function Stub({ review, expanded }: { review: Review; expanded: boolean }) {
   return (
     <View>
-      <Perforation />
+      <StubRule />
       <View className="mt-2.5 flex-row items-center justify-between gap-3">
         {review.user && <Reviewer user={review.user} verified={review.verified} tagged={review.taggedUsers} />}
         {!expanded && <EngagementCounts review={review} />}
@@ -574,8 +567,8 @@ export function ReviewCardSkeleton({ count = 1, paper }: { count?: number; paper
               <Skeleton tone={tone} className="h-6 w-16" />
               <Skeleton tone={tone} className="h-6 w-14" />
             </View>
-            {/* The stub: perforation, then the reviewer. */}
-            <View className="mt-4 border-t-2 border-dashed border-paper/20" />
+            {/* The stub: a rule, then the reviewer. */}
+            <View className="mt-4 h-px bg-paper/20" />
             <View className="mt-3 flex-row items-center gap-2">
               <Skeleton tone={tone} className="h-[30px] w-[30px] rounded-full" />
               <Skeleton tone={tone} className="h-4 w-28" />

@@ -141,6 +141,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			// roomier cap than writes; enumerating usernames gets nothing
 			// that /users/{username} doesn't already give away.
 			r.With(limitByUser(120, time.Minute)).Get("/users/username-check", h.CheckUsername)
+			r.Get("/users/me/suggested", h.SuggestedUsers)
 			r.Get("/users/me/blocks", h.ListBlockedUsers)
 			r.Post("/users/{userId}/block", h.BlockUser)
 			r.Delete("/users/{userId}/block", h.UnblockUser)

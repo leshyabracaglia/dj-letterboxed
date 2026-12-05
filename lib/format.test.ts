@@ -1,4 +1,5 @@
 import {
+  formatFollowedBy,
   formatDayNight,
   formatStampDate,
   formatTimeAgo,
@@ -66,5 +67,15 @@ describe("formatTimeAgo", () => {
   it("falls back to the date after five weeks", () => {
     const iso = ago(40 * 24 * 60 * MINUTE);
     expect(formatTimeAgo(iso)).toBe(new Date(iso).toLocaleDateString());
+  });
+});
+
+describe("formatFollowedBy", () => {
+  it("names one, two, or two and a count", () => {
+    expect(formatFollowedBy(["a"], 1)).toBe("Followed by @a");
+    expect(formatFollowedBy(["a"], 3)).toBe("Followed by @a and 2 more");
+    expect(formatFollowedBy(["a", "b"], 2)).toBe("Followed by @a and @b");
+    expect(formatFollowedBy(["a", "b"], 5)).toBe("Followed by @a, @b and 3 more");
+    expect(formatFollowedBy([], 0)).toBe("");
   });
 });
