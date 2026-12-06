@@ -10,7 +10,7 @@ const PARENT_IMPORT = {
   message: 'Import across folders through the "@/" alias, not "../".',
 };
 const RAW_ICONS = {
-  name: "@expo/vector-icons",
+  group: ["@expo/vector-icons", "@expo/vector-icons/*", "phosphor-react-native", "phosphor-react-native/*"],
   message: "Use Icon from components/ui (it takes a className color).",
 };
 const RAW_CLERK_AUTH = {
@@ -38,7 +38,7 @@ module.exports = defineConfig([
   },
   {
     rules: {
-      "no-restricted-imports": ["error", { paths: [RAW_ICONS, RAW_CLERK_AUTH], patterns: [PARENT_IMPORT] }],
+      "no-restricted-imports": ["error", { paths: [RAW_CLERK_AUTH], patterns: [PARENT_IMPORT, RAW_ICONS] }],
     },
   },
   // Unused imports and variables fail lint rather than piling up as
@@ -60,6 +60,6 @@ module.exports = defineConfig([
   },
   {
     files: ["lib/**"],
-    rules: { "no-restricted-imports": ["error", { paths: [RAW_ICONS], patterns: [PARENT_IMPORT] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: [PARENT_IMPORT, RAW_ICONS] }] },
   },
 ]);
