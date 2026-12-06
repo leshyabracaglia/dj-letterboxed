@@ -578,6 +578,23 @@ definitions:
     - placeId
     - secondaryText
     type: object
+  PopularDj:
+    properties:
+      dj:
+        $ref: '#/definitions/Dj'
+      recentCount:
+        type: integer
+      seenCount:
+        type: integer
+      topVenue:
+        type: string
+        x-nullable: true
+    required:
+    - dj
+    - recentCount
+    - seenCount
+    - topVenue
+    type: object
   PopularResponse:
     properties:
       items:
@@ -1781,6 +1798,26 @@ paths:
             $ref: '#/definitions/errorEnvelope'
       summary: Get a DJ by slug, with how often they were seen, the tracks people
         loved from their sets, how people describe them, and recent reviews
+      tags:
+      - djs
+  /api/djs/popular:
+    get:
+      parameters:
+      - description: max results, 1-20, default 7
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/PopularDj'
+            type: array
+      summary: The DJs people logged most in the last 30 days (then all time), with
+        how often each was seen and where most
       tags:
       - djs
   /api/djs/search:

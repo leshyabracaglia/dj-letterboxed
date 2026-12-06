@@ -505,8 +505,8 @@ export default function CreateReviewScreen() {
       <SignInPromptModal
         visible={askToSignUp}
         onClose={() => setAskToSignUp(false)}
-        title="Make an account to post it"
-        message="Your night's saved. It'll go up as soon as you're in."
+        title="Your night's ready to go up"
+        message="Make an account and it posts straight away, with the club stamped in your passport. It's saved till then."
       />
     </Page>
   );

@@ -128,11 +128,9 @@ export default function FeedScreen() {
           ListHeaderComponent={
             noFollowing ? (
               <>
-                <Text className="text-center text-paper/60">
-                  {isSignedIn
-                    ? "Follow some people to see their reviews here."
-                    : "Sign up to follow people and see their reviews here."}
-                </Text>
+                {isSignedIn && (
+                  <Text className="text-center text-paper/60">Follow some people to see their reviews here.</Text>
+                )}
                 {/* Clears the paper clip that pokes up above the first card. */}
                 <View className="h-10" />
               </>

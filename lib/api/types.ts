@@ -18,6 +18,7 @@ export type User = Schemas["User"];
  * and up to two of their usernames. */
 export type SuggestedUser = Schemas["SuggestedUser"];
 export type Dj = Schemas["Dj"];
+export type PopularDj = Schemas["PopularDj"];
 /** A named party ("Innervisions NY"): it can happen at many venues on many
  * dates, and collects every review of it. */
 export type Event = Schemas["Event"];

@@ -38,6 +38,23 @@ func (h *Handlers) SearchDjs(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, orEmpty(djs))
 }
 
+// PopularDjs godoc
+//
+//	@Summary	The DJs people logged most in the last 30 days (then all time), with how often each was seen and where most
+//	@Tags		djs
+//	@Produce	json
+//	@Param		limit	query	int	false	"max results, 1-20, default 7"
+//	@Success	200		{array}	queries.PopularDj
+//	@Router		/api/djs/popular [get]
+func (h *Handlers) PopularDjs(w http.ResponseWriter, r *http.Request) {
+	djs, err := queries.PopularDjs(r.Context(), h.Pool, queryLimit(r, 7, 20))
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, orEmpty(djs))
+}
+
 // GetDjBySlug godoc
 //
 //	@Summary	Get a DJ by slug, with how often they were seen, the tracks people loved from their sets, how people describe them, and recent reviews

@@ -14,13 +14,15 @@ import { ROUTES } from "@/lib/routes";
  * make an account (which then picks a username in onboarding like any
  * other). Signing up this way skips the sign-up form's checkboxes, so the
  * line under the button says what continuing agrees to. Renders nothing
- * elsewhere. Followed by an "or" above the email form. */
-export function AppleSignIn({ buttonStyle }: { buttonStyle: "white" | "black" }) {
+ * elsewhere. Followed by an "or" above the email form. Signing in heads to
+ * the feed, or with `onDone` (from the sign-up prompt) calls that instead,
+ * leaving them where they were. */
+export function AppleSignIn({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
   if (!isIos) return null;
-  return <AppleSignInButton buttonStyle={buttonStyle} />;
+  return <AppleSignInButton buttonStyle={buttonStyle} onDone={onDone} />;
 }
 
-function AppleSignInButton({ buttonStyle }: { buttonStyle: "white" | "black" }) {
+function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
   const { startAppleAuthenticationFlow } = useSignInWithApple();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,8 @@ function AppleSignInButton({ buttonStyle }: { buttonStyle: "white" | "black" }) 
       // from the sign-in it was handed to.
       track(signUp?.createdSessionId === createdSessionId ? "signup_completed" : "signed_in");
       await setActive({ session: createdSessionId });
-      router.dismissTo(ROUTES.FEED);
+      if (onDone) onDone();
+      else router.dismissTo(ROUTES.FEED);
     } catch (err) {
       setError(clerkErrorMessage(err, "Couldn't sign in with Apple. Try again."));
     } finally {

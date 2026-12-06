@@ -245,6 +245,36 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/djs/popular": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "djs"
+                ],
+                "summary": "The DJs people logged most in the last 30 days (then all time), with how often each was seen and where most",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "max results, 1-20, default 7",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/PopularDj"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/djs/search": {
             "get": {
                 "produces": [
@@ -3896,6 +3926,30 @@ const docTemplate = `{
                 "secondaryText": {
                     "description": "SecondaryText is the rest of the place's description, usually its\nstreet address and city.",
                     "type": "string"
+                }
+            }
+        },
+        "PopularDj": {
+            "type": "object",
+            "required": [
+                "dj",
+                "recentCount",
+                "seenCount",
+                "topVenue"
+            ],
+            "properties": {
+                "dj": {
+                    "$ref": "#/definitions/Dj"
+                },
+                "recentCount": {
+                    "type": "integer"
+                },
+                "seenCount": {
+                    "type": "integer"
+                },
+                "topVenue": {
+                    "type": "string",
+                    "x-nullable": true
                 }
             }
         },

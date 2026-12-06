@@ -59,6 +59,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Get("/app-version", h.GetAppVersion)
 			r.Get("/djs/search", h.SearchDjs)
+			r.Get("/djs/popular", h.PopularDjs)
 			r.With(limitByIP(60, time.Minute)).Get("/djs/spotify-search", h.SearchSpotify)
 			r.Get("/events", h.ListEvents)
 			r.Get("/venues/search", h.SearchVenues)

@@ -230,7 +230,9 @@ export default function OnboardingScreen() {
               </View>
             </View>
 
-            <View className="min-h-12 flex-grow" />
+            <StampsPage />
+
+            <View className="min-h-8 flex-grow" />
             <FormMessage>{error}</FormMessage>
             <AuthButton
               label={submit.isPending ? "Stamping…" : "Stamp it"}
@@ -250,6 +252,31 @@ export default function OnboardingScreen() {
         </KeyboardScrollView>
       </SafeAreaView>
     </WallView>
+  );
+}
+
+// The passport's blank stamp page under it: what the account is for. Kept
+// clear of the joined stamp hanging off the passport's corner.
+function StampsPage() {
+  return (
+    <View className="mt-4 gap-2.5 pr-24">
+      <FieldLabel className="text-paper/60">Your stamps go here</FieldLabel>
+      <View className="flex-row gap-2.5">
+        {["Club", "Club", "Club", "City"].map((slot, i) => (
+          <View
+            key={i}
+            className="h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-paper/25"
+          >
+            <Text variant="display" className="text-xs text-paper/45">
+              {slot}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Text className="text-sm leading-5 text-paper/70">
+        Log a night and the club gets stamped. Check in when you get there and see which friends are in the room.
+      </Text>
+    </View>
   );
 }
 

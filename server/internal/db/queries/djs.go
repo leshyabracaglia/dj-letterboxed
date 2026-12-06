@@ -33,6 +33,50 @@ func SearchDjs(ctx context.Context, q DBTX, query string, limit int) ([]db.Dj, e
 	return collect(rows, err, rowsOf(scanDj))
 }
 
+// PopularDj is a DJ with how many nights people logged them on (ever, and
+// in the last 30 days) and the club they were logged at most (nil only if
+// none of those nights has a venue).
+type PopularDj struct {
+	Dj          db.Dj   `json:"dj"`
+	SeenCount   int64   `json:"seenCount"`
+	RecentCount int64   `json:"recentCount"`
+	TopVenue    *string `json:"topVenue" extensions:"x-nullable"`
+}
+
+// PopularDjs ranks DJs by nights logged in the last 30 days, then by every
+// night ever, so the list isn't empty in a quiet month. DJs nobody's logged
+// are left out.
+func PopularDjs(ctx context.Context, q DBTX, limit int) ([]PopularDj, error) {
+	rows, err := q.Query(ctx, `
+		WITH counts AS (
+			SELECT rl.dj_id,
+				COUNT(*) AS seen,
+				COUNT(*) FILTER (WHERE r.seen_at >= now() - interval '30 days') AS recent
+			FROM review_lineup rl
+			JOIN reviews r ON r.id = rl.review_id
+			GROUP BY rl.dj_id
+		)
+		SELECT `+djCols+`, c.seen, c.recent, (
+			SELECT v.name
+			FROM review_lineup rl2
+			JOIN reviews r2 ON r2.id = rl2.review_id
+			JOIN venues v ON v.id = r2.venue_id
+			WHERE rl2.dj_id = djs.id
+			GROUP BY v.id, v.name
+			ORDER BY COUNT(*) DESC, v.name
+			LIMIT 1)
+		FROM counts c
+		JOIN djs ON djs.id = c.dj_id
+		ORDER BY c.recent DESC, c.seen DESC, lower(djs.name)
+		LIMIT $1`, limit)
+	return collect(rows, err, func(row pgx.CollectableRow) (PopularDj, error) {
+		var p PopularDj
+		d := &p.Dj
+		err := row.Scan(&d.ID, &d.Name, &d.Slug, &d.Bio, &d.Genres, &d.ImageURL, &d.SpotifyID, &d.CreatedByUserID, &d.CreatedAt, &d.UpdatedAt, &p.SeenCount, &p.RecentCount, &p.TopVenue)
+		return p, err
+	})
+}
+
 func GetDjBySlug(ctx context.Context, q DBTX, slug string) (*db.Dj, error) {
 	return scanDj(q.QueryRow(ctx, "SELECT "+djCols+" FROM djs WHERE slug = $1", slug))
 }

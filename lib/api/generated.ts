@@ -298,6 +298,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/djs/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The DJs people logged most in the last 30 days (then all time), with how often each was seen and where most */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description max results, 1-20, default 7 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PopularDj"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/djs/search": {
         parameters: {
             query?: never;
@@ -3862,6 +3901,12 @@ export interface components {
              *     street address and city.
              */
             secondaryText: string;
+        };
+        PopularDj: {
+            dj: components["schemas"]["Dj"];
+            recentCount: number;
+            seenCount: number;
+            topVenue: string | null;
         };
         PopularResponse: {
             items: components["schemas"]["ReviewDTO"][];
