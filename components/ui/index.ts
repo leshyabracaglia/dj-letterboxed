@@ -25,4 +25,4 @@ export { Sheet } from "./Sheet";
 export { LoadingFade, Skeleton } from "./Skeleton";
 export { Tape, TornEdge } from "./TornEdge";
 export { Text } from "./Text";
-export { TextField } from "./TextField";
+export { FIELD_CLASS, TextField } from "./TextField";

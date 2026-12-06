@@ -1,13 +1,12 @@
 import { type ReactNode, useEffect, useRef } from "react";
 import { Pressable, TextInput, View, type TextInputInstance } from "react-native";
 
-import { Icon, type IconName, Skeleton, Text } from "@/components/ui";
+import { FIELD_CLASS, Icon, type IconName, Skeleton, Text } from "@/components/ui";
 import { isWeb } from "@/lib/platform";
 
 // Small form and sheet pieces shared across the log screen.
 
-export const INPUT_CLASS =
-  "rounded-md border-2 border-white/15 bg-zine-panel/90 focus:border-paper px-4 py-3 text-paper placeholder:text-muted";
+export const INPUT_CLASS = FIELD_CLASS;
 
 // Inputs drawn inside their own frame (search boxes, ruled paper) drop the
 // browser's focus ring.

@@ -263,20 +263,20 @@ function SuggestionsLabel({ label }: { label: string }) {
 
 const BROWSE_TABS = {
   DJS: "djs",
-  EVENTS: "events",
-  VENUES: "venues",
   PEOPLE: "people",
+  VENUES: "venues",
+  EVENTS: "events",
 } as const;
 
 type BrowseTab = (typeof BROWSE_TABS)[keyof typeof BROWSE_TABS];
 
 const BROWSE_TABS_COPY = {
   [BROWSE_TABS.DJS]: { label: "DJs", title: "Browse", placeholder: "Search DJs...", suggestions: "Popular DJs" },
-  [BROWSE_TABS.EVENTS]: {
-    label: "Events",
+  [BROWSE_TABS.PEOPLE]: {
+    label: "People",
     title: "Browse",
-    placeholder: "Search events like Innervisions...",
-    suggestions: "Popular events",
+    placeholder: "Search by name or username...",
+    suggestions: "Suggested people",
   },
   [BROWSE_TABS.VENUES]: {
     label: "Venues",
@@ -284,11 +284,11 @@ const BROWSE_TABS_COPY = {
     placeholder: "Search venues...",
     suggestions: "Popular venues",
   },
-  [BROWSE_TABS.PEOPLE]: {
-    label: "People",
+  [BROWSE_TABS.EVENTS]: {
+    label: "Events",
     title: "Browse",
-    placeholder: "Search by name or username...",
-    suggestions: "Suggested people",
+    placeholder: "Search events like Innervisions...",
+    suggestions: "Popular events",
   },
 } as const satisfies Record<BrowseTab, { label: string; title: string; placeholder: string; suggestions: string }>;
 
@@ -333,7 +333,7 @@ export default function BrowseScreen() {
   const api = useApi();
   const { data: djs } = useDjSearch(trimmed, { enabled: tab === BROWSE_TABS.DJS });
   // With nothing typed, the DJs tab is a chart of who people saw most.
-  const { data: popular } = useQuery({
+  const { data: popular, isError: popularFailed } = useQuery({
     queryKey: queryKeys.djs.popular(),
     queryFn: tab === BROWSE_TABS.DJS && !trimmed.length ? () => unwrap(api.GET("/api/djs/popular", {})) : skipToken,
   });
@@ -362,7 +362,12 @@ export default function BrowseScreen() {
             value={tab}
             onChange={setTab}
           />
-          <TextField placeholder={BROWSE_TABS_COPY[tab].placeholder} value={query} onChangeText={setQuery} />
+          <TextField
+            icon="search"
+            placeholder={BROWSE_TABS_COPY[tab].placeholder}
+            value={query}
+            onChangeText={setQuery}
+          />
         </>
       }
     >
@@ -386,7 +391,11 @@ export default function BrowseScreen() {
             )
           }
           ListEmptyComponent={
-            !popular ? (
+            popularFailed ? (
+              <View className="mt-10">
+                <EmptyState message="Couldn't load popular DJs. Search for one above." />
+              </View>
+            ) : !popular ? (
               <CrateSkeleton />
             ) : !popular.length ? (
               <View className="mt-10">

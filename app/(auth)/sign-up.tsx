@@ -134,12 +134,12 @@ export default function SignUpScreen() {
         >
           <Text className="text-sm text-paper">
             I agree to the{" "}
-            <Link href={ROUTES.TERMS} className="text-primary-dark underline">
-              Terms
+            <Link href={ROUTES.TERMS} asChild>
+              <Text className="text-sm text-primary-dark underline">Terms</Text>
             </Link>{" "}
             and{" "}
-            <Link href={ROUTES.PRIVACY} className="text-primary-dark underline">
-              Privacy Policy
+            <Link href={ROUTES.PRIVACY} asChild>
+              <Text className="text-sm text-primary-dark underline">Privacy Policy</Text>
             </Link>
             , including the zero-tolerance rules for abusive content
           </Text>
@@ -155,22 +155,18 @@ export default function SignUpScreen() {
   );
 }
 
-const NOTCH = 26;
+const PERFORATION_DASHES = Array.from({ length: 48 }, (_, i) => i);
 
-// The perforation across a ticket: a dashed line between two half-circle
-// bites out of its edges.
+// The perforation across a ticket: a row of short dashes. Drawn as views
+// rather than a dashed border, which iOS renders as a row of dots when only
+// one side has a width; and with no half-circle bites at the ends, which
+// showed as black dots on the wall since they can't be cut out of it.
 function Perforation() {
   return (
-    <View className="h-0 justify-center">
-      <View className="mx-[18px] border-t-2 border-dashed border-paper/35" />
-      <View
-        className="absolute rounded-full bg-ink"
-        style={{ left: -NOTCH / 2, width: NOTCH, height: NOTCH, top: -NOTCH / 2 }}
-      />
-      <View
-        className="absolute rounded-full bg-ink"
-        style={{ right: -NOTCH / 2, width: NOTCH, height: NOTCH, top: -NOTCH / 2 }}
-      />
+    <View className="h-0.5 flex-row gap-1.5 overflow-hidden bg-zine-panel px-[18px]">
+      {PERFORATION_DASHES.map((i) => (
+        <View key={i} className="h-0.5 w-2 bg-paper/35" />
+      ))}
     </View>
   );
 }

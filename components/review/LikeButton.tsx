@@ -20,8 +20,6 @@ export function LikeButton({
   reviewId: string;
   likeCount: number;
   isLiked: boolean;
-  // While the screen shows a list's copy of the review, there's no detail
-  // query entry yet for the optimistic update to write to.
   disabled?: boolean;
 }) {
   const { isSignedIn } = useCurrentUser();
