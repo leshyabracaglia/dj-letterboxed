@@ -1,8 +1,17 @@
 import { useState, type ReactNode } from "react";
-import { Image, Pressable, TextInput, type TextInputProps, useWindowDimensions, View } from "react-native";
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  TextInput,
+  type TextInputProps,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Icon, KeyboardScrollView, Stamp, Tape, Text, TornEdge, CARD_COLORS, WallView } from "@/components/ui";
+import { colors } from "@/lib/colors";
 
 const PLACEHOLDER_COLOR = "rgba(246,246,249,0.4)";
 export const LOGO = require("@/assets/logo-mark.png");
@@ -46,6 +55,7 @@ export function AuthField({
       >
         <TextInput
           placeholderTextColor={PLACEHOLDER_COLOR}
+          accessibilityLabel={label}
           {...props}
           onFocus={(e) => {
             setFocused(true);
@@ -75,15 +85,31 @@ export function AuthField({
 }
 
 /** The one big white key on an auth screen ("SIGN IN", "STAMP IT"). */
-export function AuthButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+/** The big white button at the bottom of an auth form. `loading` shows a
+ * spinner beside the label and holds the button while a request runs, so a
+ * slow one doesn't look like a dead tap. */
+export function AuthButton({
+  label,
+  onPress,
+  disabled,
+  loading = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  const inactive = disabled || loading;
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={inactive}
       accessibilityRole="button"
-      className={`h-[50px] items-center justify-center bg-paper active:opacity-80 ${disabled ? "opacity-60" : ""}`}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      className={`h-[50px] flex-row items-center justify-center gap-2.5 bg-paper active:opacity-80 ${inactive ? "opacity-60" : ""}`}
       style={{ boxShadow: "0 0 16px 1px rgba(246,246,249,0.35)" }}
     >
+      {loading && <ActivityIndicator size="small" color={colors.ink} />}
       <Text variant="display" className="text-2xl uppercase text-ink">
         {label}
       </Text>

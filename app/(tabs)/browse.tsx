@@ -2,15 +2,15 @@ import { useMemo, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link } from "expo-router";
-import { FlatList, Pressable, View } from "react-native";
+import { FlatList, Image, Pressable, View } from "react-native";
 
 import {
-  Avatar,
   Card,
   CardSeparator,
   type CardTint,
   EmptyState,
   GenreTags,
+  Icon,
   KEYBOARD_DISMISS_PROPS,
   Page,
   Photo,
@@ -203,31 +203,69 @@ function EventCard({ event }: { event: EventSummary }) {
   );
 }
 
-// Not a Card href: the follow button sits inside, and a pressable nested in
-// a Link would trigger both. Only the avatar/name side navigates.
-function UserCard({ user, isSelf, followedBy }: { user: User; isSelf: boolean; followedBy?: string }) {
+const ROW_PHOTO = 62;
+
+// A person as a row straight on the wall (the list splits rows with
+// hairlines): their photo, their name with where they're based beside it, a
+// line of their bio and, for a suggestion, who you know that follows them.
+// Not one Link around the row: a pressable (the follow button) nested in a
+// Link would trigger both, so only the photo/name side navigates.
+function UserRow({ user, isSelf, followedBy }: { user: User; isSelf: boolean; followedBy?: string }) {
   return (
-    <Card>
-      <View className="flex-row items-center gap-3">
-        <Link href={ROUTES.USER(user.username)} asChild>
-          <Pressable className="flex-1 flex-row items-center gap-3 active:opacity-80">
-            <Avatar uri={user.avatarUrl} name={user.username} size={48} />
-            <View className="flex-1">
-              <Text variant="display" className="text-2xl text-paper">
+    <View className="flex-row items-center gap-3 py-3.5">
+      <Link href={ROUTES.USER(user.username)} asChild>
+        <Pressable className="flex-1 flex-row items-center gap-3.5 active:opacity-80">
+          {/* Framed like the photo on their profile: square, white border,
+              their initial in pixel type when there's no picture. */}
+          <View className="border-[3px] border-paper bg-zine-panel shadow-md shadow-black/50">
+            {user.avatarUrl ? (
+              <Image
+                source={{ uri: user.avatarUrl }}
+                style={{ width: ROW_PHOTO, height: ROW_PHOTO }}
+                resizeMode="cover"
+              />
+            ) : (
+              <View className="items-center justify-center" style={{ width: ROW_PHOTO, height: ROW_PHOTO }}>
+                <Text variant="display" className="text-4xl uppercase text-paper/70">
+                  {user.username.slice(0, 1)}
+                </Text>
+              </View>
+            )}
+          </View>
+          <View className="flex-1 gap-1">
+            <View className="flex-row items-baseline gap-2">
+              <Text variant="display" className="shrink text-[22px] leading-[22px] text-paper" numberOfLines={1}>
                 @{user.username}
               </Text>
-              {!!followedBy && (
-                <Text className="text-sm text-paper/60" numberOfLines={1}>
-                  {followedBy}
-                </Text>
+              {!!user.city && (
+                <View className="shrink-0 flex-row items-center gap-0.5">
+                  <Icon name="location-sharp" size={11} className="text-primary-dark" />
+                  <Text variant="display" className="text-base leading-4 text-primary-dark" numberOfLines={1}>
+                    {user.city}
+                  </Text>
+                </View>
               )}
             </View>
-          </Pressable>
-        </Link>
-        {!isSelf && <FollowButton userId={user.id} />}
-      </View>
-    </Card>
+            {!!user.bio && (
+              <Text className="text-[13px] leading-[18px] text-paper/80" numberOfLines={1}>
+                {user.bio}
+              </Text>
+            )}
+            {!!followedBy && (
+              <Text className="text-xs text-paper/55" numberOfLines={1}>
+                {followedBy}
+              </Text>
+            )}
+          </View>
+        </Pressable>
+      </Link>
+      {!isSelf && <FollowButton userId={user.id} />}
+    </View>
   );
+}
+
+function Hairline() {
+  return <View className="h-px bg-paper/[0.12]" />;
 }
 
 function BrowseCardSkeleton({ tint }: { tint: CardTint }) {
@@ -451,9 +489,9 @@ export default function BrowseScreen() {
           contentContainerStyle={contentStyle}
           data={people ?? []}
           keyExtractor={(item) => item.user.id}
-          ItemSeparatorComponent={CardSeparator}
+          ItemSeparatorComponent={Hairline}
           renderItem={({ item }) => (
-            <UserCard user={item.user} isSelf={item.user.id === me?.id} followedBy={item.followedBy} />
+            <UserRow user={item.user} isSelf={item.user.id === me?.id} followedBy={item.followedBy} />
           )}
           ListHeaderComponent={suggestionsHeader(!!people?.length)}
           ListEmptyComponent={

@@ -21,6 +21,10 @@ export default function SignUpScreen() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Held from the tap until the request finishes: creating the account and
+  // sending the email code can take a while, and Clerk's fetchStatus doesn't
+  // cover all of it.
+  const [submitting, setSubmitting] = useState(false);
 
   const navigateAfterAuth = async () => {
     track("signup_completed");
@@ -40,27 +44,37 @@ export default function SignUpScreen() {
       setError("To sign up, confirm you're 16 or older and agree to the Terms of Service and Privacy Policy.");
       return;
     }
-    // legalAccepted records the agreement (legal_accepted_at) on the Clerk user.
-    const { error: submitError } = await signUp.password({
-      emailAddress: email,
-      password,
-      legalAccepted: true,
-    });
-    if (submitError) return;
+    setSubmitting(true);
+    try {
+      // legalAccepted records the agreement (legal_accepted_at) on the Clerk user.
+      const { error: submitError } = await signUp.password({
+        emailAddress: email,
+        password,
+        legalAccepted: true,
+      });
+      if (submitError) return;
 
-    await signUp.verifications.sendEmailCode();
-    setPendingVerification(true);
+      await signUp.verifications.sendEmailCode();
+      setPendingVerification(true);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const onVerify = async () => {
     setError(null);
-    const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code });
-    if (verifyError) {
-      setError(clerkErrorMessage(verifyError));
-      return;
-    }
-    if (signUp.status === "complete") {
-      await navigateAfterAuth();
+    setSubmitting(true);
+    try {
+      const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code });
+      if (verifyError) {
+        setError(clerkErrorMessage(verifyError));
+        return;
+      }
+      if (signUp.status === "complete") {
+        await navigateAfterAuth();
+      }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -80,7 +94,7 @@ export default function SignUpScreen() {
           onChangeText={setCode}
         />
         <FormMessage>{error}</FormMessage>
-        <AuthButton label="Verify" onPress={onVerify} disabled={fetchStatus === "fetching"} />
+        <AuthButton label="Verify" onPress={onVerify} loading={submitting || fetchStatus === "fetching"} />
       </TicketScreen>
     );
   }
@@ -150,7 +164,7 @@ export default function SignUpScreen() {
       <FormMessage>{errors.fields.legalAccepted?.message}</FormMessage>
       <FormMessage>{error}</FormMessage>
       <View nativeID="clerk-captcha" />
-      <AuthButton label="Get stamped in" onPress={onSubmit} disabled={fetchStatus === "fetching"} />
+      <AuthButton label="Get stamped in" onPress={onSubmit} loading={submitting || fetchStatus === "fetching"} />
     </TicketScreen>
   );
 }

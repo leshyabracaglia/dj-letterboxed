@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end tests against the Expo web build, signed out, on a freshly
+// End-to-end tests against the Expo web build, signed out (bar the sign-up
+// test, which makes a throwaway Clerk account), on a freshly
 // seeded database. Runs its own API (:8090, beatboxd_e2e DB — see
 // scripts/e2e-api.sh) and Metro (:8091) so it never touches the dev stack on
 // :8080/:8081 or its data. Needs Docker (for the compose Postgres) and Go.
@@ -9,6 +10,8 @@ const WEB_PORT = 8091;
 
 export default defineConfig({
   testDir: "e2e",
+  // Fetches a Clerk testing token for the sign-up test (e2e/signup.spec.ts).
+  globalSetup: "./e2e/global-setup.ts",
   // First load waits on Metro bundling the whole app.
   timeout: 120_000,
   expect: { timeout: 15_000 },

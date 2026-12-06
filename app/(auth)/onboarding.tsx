@@ -22,6 +22,26 @@ import { needsOnboarding } from "@/lib/user";
 
 const USERNAME_RE = /^[a-z0-9_]{3,32}$/;
 
+const randomDigits = (n: number) => String(Math.floor(Math.random() * 10 ** n)).padStart(n, "0");
+
+// A username to start them off with, so they can tap Stamp it and go: their
+// name, else the front of their email (not an Apple relay address, which is
+// random letters), else "raver" and four digits. They can change it here or
+// later in Settings.
+function suggestUsername(user: ReturnType<typeof useUser>["user"]): string {
+  const clean = (s: string | null | undefined) =>
+    (s ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "")
+      .slice(0, 20);
+  const fromName = clean(`${user?.firstName ?? ""}${user?.lastName ?? ""}`);
+  if (fromName.length >= 3) return fromName;
+  const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const fromEmail = email.endsWith("privaterelay.appleid.com") ? "" : clean(email.split("@")[0]);
+  if (fromEmail.length >= 3) return fromEmail;
+  return `raver${randomDigits(4)}`;
+}
+
 export default function OnboardingScreen() {
   const { user: clerkUser } = useUser();
   const signOut = useSignOut();
@@ -39,6 +59,14 @@ export default function OnboardingScreen() {
   }, [settingUp]);
 
   const [username, setUsername] = useState("");
+  // Whether they've typed their own; until then the field holds a suggestion.
+  const [edited, setEdited] = useState(false);
+  const suggested = useRef<string | null>(null);
+  useEffect(() => {
+    if (!clerkUser || suggested.current) return;
+    suggested.current = suggestUsername(clerkUser);
+    setUsername(suggested.current);
+  }, [clerkUser]);
   const [bio, setBio] = useState("");
   const [city, setCity] = useState("");
   const [locating, setLocating] = useState(false);
@@ -73,7 +101,18 @@ export default function OnboardingScreen() {
     staleTime: 30_000,
   });
   const result = check.data?.username === displayUsername ? check.data : undefined;
-  const taken = !!result && !result.available;
+  // Stamp it waits for the check to say this exact username is free.
+  const usernameFree = usernameValid && !!result?.valid && result.available;
+
+  // A suggestion someone already has (or that isn't allowed) gets digits on
+  // the end, once; past that they can pick their own.
+  const retried = useRef(false);
+  useEffect(() => {
+    if (edited || retried.current || !result || (result.valid && result.available)) return;
+    retried.current = true;
+    const base = (suggested.current ?? "raver").slice(0, 16);
+    setUsername(`${result.valid ? base : "raver"}${randomDigits(4)}`);
+  }, [edited, result]);
 
   const onPickPhoto = async () => {
     setError(null);
@@ -104,6 +143,7 @@ export default function OnboardingScreen() {
       setError("Username must be 3-32 characters: lowercase letters, numbers, underscores.");
       return;
     }
+    if (!usernameFree) return;
     submit.mutate({
       username: displayUsername,
       bio: bio.trim() || undefined,
@@ -129,7 +169,7 @@ export default function OnboardingScreen() {
               <FieldLabel className="text-paper/60">Last step</FieldLabel>
               <AuthTitle className="text-[46px] leading-[44px]">Issue your passport</AuthTitle>
               <Text className="text-sm leading-5 text-paper/70">
-                Pick a username so friends can find you. Every club you log gets stamped in here.
+                We picked you a username. Keep it, or change it here or later in Settings.
               </Text>
             </View>
 
@@ -155,7 +195,10 @@ export default function OnboardingScreen() {
                         placeholder={me?.username ?? "you"}
                         placeholderTextColor="rgba(246,246,249,0.3)"
                         value={username}
-                        onChangeText={setUsername}
+                        onChangeText={(text) => {
+                          setEdited(true);
+                          setUsername(text);
+                        }}
                         returnKeyType="done"
                         onSubmitEditing={() => Keyboard.dismiss()}
                         accessibilityLabel="Username"
@@ -230,14 +273,13 @@ export default function OnboardingScreen() {
               </View>
             </View>
 
-            <StampsPage />
-
             <View className="min-h-8 flex-grow" />
             <FormMessage>{error}</FormMessage>
             <AuthButton
               label={submit.isPending ? "Stamping…" : "Stamp it"}
               onPress={onSubmit}
-              disabled={submit.isPending || !usernameValid || taken}
+              loading={submit.isPending}
+              disabled={!usernameFree}
             />
             <Pressable
               onPress={async () => {
@@ -252,31 +294,6 @@ export default function OnboardingScreen() {
         </KeyboardScrollView>
       </SafeAreaView>
     </WallView>
-  );
-}
-
-// The passport's blank stamp page under it: what the account is for. Kept
-// clear of the joined stamp hanging off the passport's corner.
-function StampsPage() {
-  return (
-    <View className="mt-4 gap-2.5 pr-24">
-      <FieldLabel className="text-paper/60">Your stamps go here</FieldLabel>
-      <View className="flex-row gap-2.5">
-        {["Club", "Club", "Club", "City"].map((slot, i) => (
-          <View
-            key={i}
-            className="h-12 w-12 items-center justify-center rounded-full border-2 border-dashed border-paper/25"
-          >
-            <Text variant="display" className="text-xs text-paper/45">
-              {slot}
-            </Text>
-          </View>
-        ))}
-      </View>
-      <Text className="text-sm leading-5 text-paper/70">
-        Log a night and the club gets stamped. Check in when you get there and see which friends are in the room.
-      </Text>
-    </View>
   );
 }
 

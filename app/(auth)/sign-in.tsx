@@ -114,7 +114,7 @@ export default function SignInScreen() {
           onChangeText={setCode}
         />
         <FormMessage>{error}</FormMessage>
-        <AuthButton label={isSignInCode ? "Sign in" : "Verify"} onPress={onVerify} disabled={busy} />
+        <AuthButton label={isSignInCode ? "Sign in" : "Verify"} onPress={onVerify} loading={busy} />
         {isSignInCode && (
           <View className="items-center gap-4 pt-2">
             <Pressable onPress={sendSignInCode} disabled={busy}>
@@ -167,7 +167,7 @@ export default function SignInScreen() {
       <FormMessage>{errors.fields.password?.message}</FormMessage>
       <FormMessage>{error}</FormMessage>
       <View className="pt-1">
-        <AuthButton label="Sign in" onPress={onSubmit} disabled={busy} />
+        <AuthButton label="Sign in" onPress={onSubmit} loading={busy} />
       </View>
       <Pressable onPress={sendSignInCode} disabled={busy} className="items-center py-1">
         <Text className="text-sm text-paper">Email me a sign-in code instead</Text>

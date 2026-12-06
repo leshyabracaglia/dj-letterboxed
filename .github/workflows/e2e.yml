@@ -1,0 +1,66 @@
+name: e2e
+
+# The Playwright suite (e2e/, see playwright.config.ts) on every push to dev
+# and on pull requests, so a broken screen shows up before it reaches main.
+# It starts its own Postgres (docker compose), Go API and Expo web server.
+#
+# The sign-up test makes (and then deletes) a throwaway account on the Clerk
+# development instance, so this needs that instance's keys as repo secrets:
+# CLERK_PUBLISHABLE_KEY (the app's pk_test_ key), CLERK_SECRET_KEY (its
+# sk_test_ key), CLERK_JWKS_URL and CLERK_ISSUER (as in server/.env). Never
+# the production instance's: Clerk's testing tokens refuse a live key anyway.
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playwright:
+    name: Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The app (Expo reads EXPO_PUBLIC_* at bundle time) and the test's Clerk
+      # setup (e2e/global-setup.ts).
+      EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
+      # The API (scripts/e2e-api.sh). It refuses to start without a webhook
+      # secret, but no webhook reaches it in CI, so any value does.
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      CLERK_JWKS_URL: ${{ secrets.CLERK_JWKS_URL }}
+      CLERK_ISSUER: ${{ secrets.CLERK_ISSUER }}
+      CLERK_WEBHOOK_SIGNING_SECRET: whsec_unused_in_e2e
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run the suite
+        run: npm run test:e2e
+
+      - name: Keep traces and screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 7
