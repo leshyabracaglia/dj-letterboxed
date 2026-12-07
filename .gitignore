@@ -80,3 +80,20 @@ server/bin/
 /test-results/
 /playwright-report/
 /playwright/.cache/
+
+# Kept local, never pushed (the repo is public): strategy docs, design
+# exports, screenshots and marketing assets.
+/brand_identity.md
+/launch_strategy.md
+/Landing page@1x.png
+/Screenshot *.png
+/app/Home page*.png
+/assets/Home page*.png
+/assets/Landing page@1x.png
+/assets/Screenshot *.png
+/assets/Search results*.png
+/assets/app_store_header_image
+/assets/app_store_header_image.png
+/assets/beatboxd-*-artwork-only.pdf
+/assets/app-store-screenshots/
+/assets/instagram_content/
