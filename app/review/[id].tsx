@@ -175,7 +175,7 @@ function ReviewDetailBody({
       ) : (
         <View className="w-full max-w-xl self-center">
           {card}
-          {/* Clear of the torn edge and passport stamp hanging off the card. */}
+          {/* Clear of the passport stamp hanging off the card. */}
           <View className="mt-10" />
           {side}
         </View>

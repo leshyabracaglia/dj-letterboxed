@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
 
-import { EmptyState, Icon, Page, TornCardSeparator, usePageContentStyle } from "@/components/ui";
+import { EmptyState, Icon, Page, PaperCardSeparator, usePageContentStyle } from "@/components/ui";
 import { ProfileHeader } from "@/components/ProfileHeader";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { CheckInCard } from "@/components/CheckInCard";
@@ -54,7 +54,7 @@ export default function ProfileScreen() {
             <CheckInCard checkIn={item.checkIn} />
           )
         }
-        ItemSeparatorComponent={TornCardSeparator}
+        ItemSeparatorComponent={PaperCardSeparator}
         ListEmptyComponent={
           data ? (
             <View className="mt-10">

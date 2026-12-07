@@ -9,7 +9,7 @@ import { Tape } from "./ui";
 export const POSTER_FRAME = "bg-[#E9E2D0]";
 const POSTER_PRINT = "bg-[#0B090A]";
 
-// Red and purple in turn, centred on the record.
+// Violet and pale violet in turn, centred on the record.
 const RING_RADII = [62, 80, 100, 124, 150, 180, 214, 252];
 const RECORD_SIZE = 96;
 const RECORD_TOP = 40;

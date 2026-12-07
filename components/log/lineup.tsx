@@ -249,7 +249,7 @@ function PhotoLightbox({ uri, name, onClose }: { uri: string; name: string; onCl
   );
 }
 
-// A DJ in the lineup, on purple or red paper: their name and photo (tap to
+// A DJ in the lineup, on violet or near-black paper: their name and photo (tap to
 // enlarge), a box for a review of their set, and the tracks of theirs you
 // highlighted (`tracks`, edited through `trackActions`).
 export function LineupCard({
@@ -278,7 +278,7 @@ export function LineupCard({
   const [photoOpen, setPhotoOpen] = useState(false);
 
   return (
-    <Card tint={paper.tint} torn className="pb-5">
+    <Card tint={paper.tint}>
       <View className="flex-row gap-3">
         <View className="flex-1">
           <View className="flex-row items-center gap-3">

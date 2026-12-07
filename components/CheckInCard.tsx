@@ -18,7 +18,7 @@ export function CheckInCard({ checkIn }: { checkIn: CheckInPost }) {
   const mine = me?.id === user.id;
   const month = night.toLocaleDateString(undefined, { month: "short" }).toUpperCase();
   return (
-    <Card tint="neutral" torn className="pb-5">
+    <Card tint="neutral">
       <View className="flex-row gap-3 pr-20">
         <Pressable
           hitSlop={4}

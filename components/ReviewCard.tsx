@@ -8,6 +8,7 @@ import {
   FitText,
   Icon,
   paperAt,
+  PAPER_CARD_GAP,
   type Paper,
   Photo,
   Skeleton,
@@ -270,7 +271,7 @@ function Polaroid({ uri, paper }: { uri?: string | null; paper: Paper }) {
 function DjReviewCard({ review, set, paper, expanded, trackExtra }: CardProps & { set: LineupEntry }) {
   const subject = reviewSubject(review, set);
   return (
-    <Card href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint} torn>
+    <Card href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
       <View className="flex-row gap-3">
         <View className="flex-1">
           <View className="flex-row flex-wrap items-center gap-2">
@@ -385,7 +386,7 @@ function SetReviews({
   );
 }
 
-// A whole night out (purple or red paper): the night's name (or, with no
+// A whole night out (violet or near-black paper): the night's name (or, with no
 // event name, its lineup), its passport stamp, review and tracks from the
 // night, then each DJ reviewed on it - or, with none, its lineup as a row of
 // photos.
@@ -409,13 +410,7 @@ function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
   );
 
   return (
-    <Card
-      href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })}
-      tint={paper.tint}
-      torn
-
-      className="pb-5"
-    >
+    <Card href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
       <View className="pr-20">
         <View className="flex-row flex-wrap items-center gap-2">
           <Text variant="display" className={`text-sm ${paper.inkClassName}`}>
@@ -543,13 +538,13 @@ const SKELETON_WIDTHS = [
 // than a half-rendered card. Pass `count` to fill a list.
 export function ReviewCardSkeleton({ count = 1, paper }: { count?: number; paper?: Paper }) {
   return (
-    <View className="gap-10">
+    <View className={PAPER_CARD_GAP}>
       {Array.from({ length: count }).map((_, i) => {
         const w = SKELETON_WIDTHS[i % SKELETON_WIDTHS.length];
         const tint = (paper ?? paperAt(i)).tint;
         const tone = skeletonTone(tint);
         return (
-          <Card key={i} blank tint={tint} torn className="pb-6">
+          <Card key={i} blank tint={tint}>
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <Skeleton tone={tone} className={`h-4 ${w.label}`} />

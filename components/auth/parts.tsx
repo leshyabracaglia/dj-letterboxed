@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Icon, KeyboardScrollView, Stamp, Tape, Text, TornEdge, CARD_COLORS, WallView } from "@/components/ui";
+import { Icon, KeyboardScrollView, Stamp, Tape, Text, WallView } from "@/components/ui";
 import { colors } from "@/lib/colors";
 
 const PLACEHOLDER_COLOR = "rgba(246,246,249,0.4)";
@@ -183,7 +183,7 @@ function NightsCollage() {
 }
 
 /** Sign in's screen: nights stuck up on the wall, and the form on a sheet of
- * violet paper torn along its top, filling the rest of the screen. */
+ * violet paper filling the rest of the screen. */
 export function WallPanelScreen({ children }: { children: ReactNode }) {
   return (
     <WallView>
@@ -192,7 +192,6 @@ export function WallPanelScreen({ children }: { children: ReactNode }) {
           <View className="pt-4" />
           <NightsCollage />
           <View className="flex-grow bg-zine-purple px-6 pb-10 pt-6">
-            <TornEdge color={CARD_COLORS.primary} side="top" height={10} />
             <View className="w-full max-w-md gap-3 self-center">{children}</View>
           </View>
         </KeyboardScrollView>

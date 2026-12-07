@@ -9,7 +9,7 @@ import {
   PageHeader,
   SegmentedTabs,
   Text,
-  TornCardSeparator,
+  PaperCardSeparator,
   useIsDesktopWeb,
   usePageContentStyle,
 } from "@/components/ui";
@@ -56,7 +56,7 @@ const FEED_TAB_OPTIONS: { value: FeedTab; label: string }[] = [
 export default function FeedScreen() {
   const { isSignedIn } = useCurrentUser();
   const [tab, setTab] = useState<FeedTab>(FEED_TABS.FOLLOWING);
-  const contentStyle = usePageContentStyle("roomy");
+  const contentStyle = usePageContentStyle();
   const isDesktopWeb = useIsDesktopWeb();
 
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useFeed(!!isSignedIn);
@@ -98,9 +98,6 @@ export default function FeedScreen() {
   // With nobody followed there's only Popular to show, so the switcher is
   // hidden entirely (also while loading, so it doesn't flash in and out).
   const showTabs = !!isSignedIn && !isLoading && !!followingCount;
-  // The first card's paper clip pokes up above it, so it needs more room under
-  // the tabs than under the plain header.
-  const listStyle = showTabs ? [contentStyle, { paddingTop: 40 }] : contentStyle;
   const tabs = showTabs && <SegmentedTabs tabs={FEED_TAB_OPTIONS} value={effectiveTab} onChange={setTab} />;
 
   return (
@@ -119,20 +116,19 @@ export default function FeedScreen() {
       )}
       {effectiveTab === FEED_TABS.POPULAR ? (
         <FlatList
-          contentContainerStyle={listStyle}
+          contentContainerStyle={contentStyle}
           data={popularData?.items ?? []}
           keyExtractor={(item) => item.id}
           refreshControl={popularRefresh}
           renderItem={({ item, index }) => <ReviewCard review={item} index={index} />}
-          ItemSeparatorComponent={TornCardSeparator}
+          ItemSeparatorComponent={PaperCardSeparator}
           ListHeaderComponent={
             noFollowing ? (
               <>
                 {isSignedIn && (
                   <Text className="text-center text-paper/60">Follow some people to see their reviews here.</Text>
                 )}
-                {/* Clears the paper clip that pokes up above the first card. */}
-                <View className="h-10" />
+                <View className="h-4" />
               </>
             ) : undefined
           }
@@ -148,7 +144,7 @@ export default function FeedScreen() {
         />
       ) : (
         <FlatList
-          contentContainerStyle={listStyle}
+          contentContainerStyle={contentStyle}
           data={items}
           keyExtractor={nightListKey}
           refreshControl={followingRefresh}
@@ -159,7 +155,7 @@ export default function FeedScreen() {
               <CheckInCard checkIn={item.checkIn} />
             )
           }
-          ItemSeparatorComponent={TornCardSeparator}
+          ItemSeparatorComponent={PaperCardSeparator}
           onEndReachedThreshold={0.5}
           onEndReached={() => {
             if (hasNextPage && !isFetchingNextPage) {
@@ -169,7 +165,7 @@ export default function FeedScreen() {
           ListFooterComponent={
             isFetchingNextPage ? (
               <>
-                <View className="mt-10" />
+                <PaperCardSeparator />
                 <ReviewCardSkeleton count={2} />
               </>
             ) : undefined

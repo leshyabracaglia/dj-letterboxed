@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, useWindowDimensions, View, type ViewInstance } from "react-native";
 
-import { Button, Icon, type Paper, Text, TornEdge, CARD_COLORS, WallBackground } from "@/components/ui";
+import { Button, Icon, type Paper, Text, CARD_COLORS, WallBackground } from "@/components/ui";
 import { NightStamp } from "@/components/NightStamp";
 import { track } from "@/lib/analytics";
 import { errorMessage } from "@/lib/api/client";
@@ -28,8 +28,8 @@ function storyPhoto(review: ReviewDetail) {
   );
 }
 
-// The 9:16 Instagram story image, in the app's zine look: a torn, taped
-// paper card (the same purple/red the review was opened on) pinned to the
+// The 9:16 Instagram story image, in the app's zine look: a taped
+// paper card (the same violet or near-black the review was opened on) pinned to the
 // concrete wall, with a framed snapshot and the night's passport stamp. Laid out on a
 // 360-wide design grid and scaled by `width` so the on-screen preview and the
 // 1080×1920 capture are the same drawing. Key content stays clear of the top
@@ -112,8 +112,6 @@ function StoryCard({
           }}
         >
           <View style={{ backgroundColor: paperColor, padding: u(16), paddingBottom: u(20) }}>
-            <TornEdge color={paperColor} height={u(10)} />
-
             <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
               <View
                 style={{

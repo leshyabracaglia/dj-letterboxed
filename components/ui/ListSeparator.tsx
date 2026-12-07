@@ -1,13 +1,13 @@
 import { View } from "react-native";
 
-// Space between stacked torn cards in a plain View (a `gap` class, for
-// laying them out without a FlatList): room for their ragged edges and the
-// stamps hanging off them.
-export const TORN_CARD_GAP = "gap-10";
+// Space between stacked paper cards in a plain View (a `gap` class, for
+// laying them out without a FlatList): room for the night stamp hanging 20px
+// off a card's bottom corner.
+export const PAPER_CARD_GAP = "gap-7";
 
 // Space between a FlatList's items, as its ItemSeparatorComponent (a
 // FlatList's content can't take a gap: it would also space out the header,
-// footer and virtualized blanks). Torn card ones match TORN_CARD_GAP.
+// footer and virtualized blanks). Paper card ones match PAPER_CARD_GAP.
 
 export function RowSeparator() {
   return <View className="h-2" />;
@@ -17,6 +17,6 @@ export function CardSeparator() {
   return <View className="h-4" />;
 }
 
-export function TornCardSeparator() {
-  return <View className="h-10" />;
+export function PaperCardSeparator() {
+  return <View className="h-7" />;
 }

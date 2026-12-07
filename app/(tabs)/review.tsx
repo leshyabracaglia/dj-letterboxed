@@ -36,7 +36,7 @@ import {
   KeyboardScrollView,
   Page,
   Text,
-  TORN_CARD_GAP,
+  PAPER_CARD_GAP,
   usePageContentStyle,
 } from "@/components/ui";
 import { track } from "@/lib/analytics";
@@ -347,7 +347,7 @@ export default function CreateReviewScreen() {
             title={caught.length === 1 ? "The set" : "The sets"}
             numberClassName="text-primary-dark"
           />
-          <View className={TORN_CARD_GAP}>
+          <View className={PAPER_CARD_GAP}>
             {caught.map((entry, index) => (
               <LineupCard
                 key={entry.key}
@@ -395,7 +395,7 @@ export default function CreateReviewScreen() {
             numberClassName="text-primary-dark"
             aside={trackCount ? `${trackCount} of ${MAX_TRACKS}` : undefined}
           />
-          <Card tint="accent" torn className="gap-3 pb-5">
+          <Card tint="accent" className="gap-3">
             <Text className="text-zine-red-ink">
               The ones that stuck with you, Shazamed or still an ID. Say who played them, or leave them as the
               night&apos;s.

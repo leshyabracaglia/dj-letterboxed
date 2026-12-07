@@ -3,9 +3,8 @@ import { Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
-import { colors } from "@/lib/colors";
 import { ROUTES } from "@/lib/routes";
-import { Button, Icon, type IconName, Text, TornEdge } from "./ui";
+import { Button, Icon, type IconName, Text } from "./ui";
 
 const REASONS: { icon: IconName; title: string; body: string }[] = [
   {
@@ -55,7 +54,6 @@ export function SignInPromptModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable onPress={onClose} className="flex-1 bg-ink/60" accessibilityLabel="Close" />
       <View className="max-h-[90%] w-full max-w-[520px] self-center bg-zine-panel pt-3">
-        <TornEdge color={colors.zine.panel} side="top" height={12} />
         <View className="h-1 w-10 self-center rounded-full bg-paper/25" />
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 16 + bottom, gap: 18 }}>
           <View className="flex-row gap-2.5">

@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
 import { LoadingFade } from "./Skeleton";
-import { TornEdge } from "./TornEdge";
 import { colors } from "@/lib/colors";
 
 // Paper panels: square-cornered, flat on the wall. `neutral` is the
@@ -18,15 +17,15 @@ const TINTS = {
 
 // Loading placeholders: the same papers, faded to unprinted stock.
 const BLANK_TINTS = {
-  neutral: { className: "bg-zine-panel/40 border border-white/5", color: "rgba(14,11,12,0.4)" },
-  primary: { className: "bg-zine-purple/30", color: "rgba(91,61,245,0.3)" },
-  accent: { className: "bg-zine-red/50 border border-white/5", color: "rgba(14,11,12,0.5)" },
+  neutral: "bg-zine-panel/40 border border-white/5",
+  primary: "bg-zine-purple/30",
+  accent: "bg-zine-red/50 border border-white/5",
 } as const;
 
 export type CardTint = keyof typeof TINTS;
 
-/** Each card tint's paper color, for what's drawn to match it (a torn edge,
- * the share image). */
+/** Each card tint's paper color, for what's drawn to match it (the share
+ * image). */
 export const CARD_COLORS: Record<CardTint, string> = {
   primary: TINTS.primary.color,
   accent: TINTS.accent.color,
@@ -73,7 +72,6 @@ export function paperFor(tint: string | undefined): Paper {
 export function Card({
   href,
   tint = "neutral",
-  torn = false,
   blank = false,
   className = "",
   children,
@@ -81,8 +79,6 @@ export function Card({
   // Omit for a non-interactive card (e.g. a loading skeleton in the same frame).
   href?: Href;
   tint?: CardTint;
-  // Ragged bottom edge, as if torn out of a magazine.
-  torn?: boolean;
   // Faded, unprinted paper for a loading skeleton: no shadow, held back and
   // faded in like Skeleton. Put `tone="paper"` Skeletons on it.
   blank?: boolean;
@@ -90,14 +86,9 @@ export function Card({
   className?: string;
   children: ReactNode;
 }) {
-  const { className: tintClass, color } = (blank ? BLANK_TINTS : TINTS)[tint];
+  const tintClass = blank ? BLANK_TINTS[tint] : TINTS[tint].className;
 
-  const paper = (
-    <View className={`p-4 ${tintClass} ${className}`}>
-      {torn && <TornEdge color={color} />}
-      {children}
-    </View>
-  );
+  const paper = <View className={`p-4 ${tintClass} ${className}`}>{children}</View>;
 
   if (blank) return <LoadingFade>{paper}</LoadingFade>;
 

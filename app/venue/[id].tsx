@@ -10,7 +10,7 @@ import {
   SectionTitle,
   Skeleton,
   Text,
-  TornCardSeparator,
+  PaperCardSeparator,
   usePageContentStyle,
 } from "@/components/ui";
 import { DetailPage } from "@/components/DetailPage";
@@ -109,7 +109,7 @@ function VenueDetailList({ data }: { data: VenueDetail }) {
       data={data.recentReviews}
       keyExtractor={(item) => item.id}
       renderItem={({ item, index }) => <ReviewCard review={item} index={index} />}
-      ItemSeparatorComponent={TornCardSeparator}
+      ItemSeparatorComponent={PaperCardSeparator}
       ListHeaderComponent={
         <View>
           <FadeInView>

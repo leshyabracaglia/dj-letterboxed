@@ -19,8 +19,6 @@ import {
   Skeleton,
   Stamp,
   Text,
-  TornEdge,
-  CARD_COLORS,
   useIsDesktopWeb,
   usePageContentStyle,
   usePageGutter,
@@ -142,7 +140,6 @@ function NameBand({ data }: { data: DjDetail }) {
         </>
       )}
       {!!data.dj.spotifyId && <SpotifyLink spotifyId={data.dj.spotifyId} />}
-      <TornEdge color={CARD_COLORS.accent} height={12} />
       <View className="absolute -bottom-12" style={{ right: gutter - 8 }}>
         <Stamp
           label={String(data.timesSeen)}

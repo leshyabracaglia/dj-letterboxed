@@ -12,7 +12,7 @@ import {
   FitText,
   Skeleton,
   Text,
-  TornCardSeparator,
+  PaperCardSeparator,
   usePageContentStyle,
 } from "@/components/ui";
 import { errorMessage, unwrap, useApi } from "@/lib/api/client";
@@ -120,7 +120,7 @@ function ListBody({ list }: { list: ListDetail }) {
             </FadeInView>
           );
         }}
-        ItemSeparatorComponent={TornCardSeparator}
+        ItemSeparatorComponent={PaperCardSeparator}
         ListHeaderComponent={
           <View>
             <FadeInView>

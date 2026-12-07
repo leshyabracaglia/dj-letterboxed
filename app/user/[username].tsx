@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { FlatList, View } from "react-native";
-import { Button, EmptyState, Text, TornCardSeparator, usePageContentStyle } from "@/components/ui";
+import { Button, EmptyState, Text, PaperCardSeparator, usePageContentStyle } from "@/components/ui";
 
 import { DetailPage } from "@/components/DetailPage";
 import { FollowButton } from "@/components/FollowButton";
@@ -81,7 +81,7 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
           <CheckInCard checkIn={item.checkIn} />
         )
       }
-      ItemSeparatorComponent={TornCardSeparator}
+      ItemSeparatorComponent={PaperCardSeparator}
       ListEmptyComponent={
         isBlocked ? (
           <View className="items-center gap-3 py-8">
