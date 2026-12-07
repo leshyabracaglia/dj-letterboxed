@@ -1,6 +1,6 @@
 import { useUser } from "@clerk/expo";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { Redirect, router } from "expo-router";
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Image, Keyboard, Pressable, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -155,10 +155,15 @@ export default function OnboardingScreen() {
   // Leave once the saved username has reached `me`, rather than from the
   // mutation's onSuccess: navigating there raced the cache update, and the
   // tabs' onboarding gate, still seeing the fallback username, sent people
-  // straight back here. This also moves on anyone who lands here already set up.
-  if (me && !needsOnboarding(me.username)) {
-    return <Redirect href={ROUTES.FEED} />;
-  }
+  // straight back here. This also moves on anyone who lands here already set
+  // up. A plain effect, not <Redirect>: Redirect only navigates when the
+  // screen counts as focused, and on the phone apps this screen (opened by
+  // the tabs' own redirect as they mount) didn't, so Stamp it saved and then
+  // sat here.
+  const doneSettingUp = !!me && !needsOnboarding(me.username);
+  useEffect(() => {
+    if (doneSettingUp) router.replace(ROUTES.FEED);
+  }, [doneSettingUp]);
 
   return (
     <WallView>
