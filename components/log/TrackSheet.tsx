@@ -295,12 +295,14 @@ function PlayedByChip({ label, selected, onPress }: { label: string; selected: b
   );
 }
 
-// The tracks on a DJ's card (or the night's), each tappable to edit, and a
-// dashed button to add another while there's room.
+// The night's tracks, each tappable to edit and saying who played it
+// (`playedBy`, from a track's DJ), and a dashed button to add another while
+// there's room.
 export function DraftTrackList({
   tracks,
   canAdd,
   addLabel,
+  playedBy,
   onAdd,
   onEdit,
   onRemove,
@@ -308,6 +310,7 @@ export function DraftTrackList({
   tracks: DraftTrack[];
   canAdd: boolean;
   addLabel: string;
+  playedBy?: (djKey: string) => string | undefined;
   onAdd: () => void;
   onEdit: (key: string) => void;
   onRemove: (key: string) => void;
@@ -336,6 +339,11 @@ export function DraftTrackList({
               </Pressable>
             }
           />
+          {!!track.djKey && !!playedBy?.(track.djKey) && (
+            <Text variant="display" className="mt-1.5 text-sm text-zine-red-ink">
+              Played by {playedBy(track.djKey)}
+            </Text>
+          )}
         </Pressable>
       ))}
       {canAdd && (

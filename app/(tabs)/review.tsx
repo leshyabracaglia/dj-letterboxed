@@ -19,7 +19,7 @@ import {
 } from "@/components/log/draft";
 import { FieldLabel, LinedInput, SectionHeading } from "@/components/log/fields";
 import { FindTheNight } from "@/components/log/FindTheNight";
-import { ArtistSearchInput, CaughtChecklist, CreateArtistSheet, LineupCard } from "@/components/log/lineup";
+import { ArtistSearchInput, CaughtList, CreateArtistSheet } from "@/components/log/lineup";
 import { NightPoster, PosterCaption } from "@/components/log/NightPoster";
 import { DateSheet, EventSheet, VenueSheet } from "@/components/log/sheets";
 import { DraftTrackList, TrackSheet } from "@/components/log/TrackSheet";
@@ -29,16 +29,7 @@ import { useLogNight } from "@/components/log/useLogNight";
 import { savePendingLog, usePendingLogResume } from "@/components/log/pendingLog";
 import { SignInPromptModal } from "@/components/SignInPromptModal";
 import { TagFriendsPicker } from "@/components/TagFriendsPicker";
-import {
-  Button,
-  Card,
-  Icon,
-  KeyboardScrollView,
-  Page,
-  Text,
-  PAPER_CARD_GAP,
-  usePageContentStyle,
-} from "@/components/ui";
+import { Button, Card, Icon, KeyboardScrollView, Page, Text, usePageContentStyle } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { ApiError, errorMessage, useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
@@ -305,74 +296,53 @@ export default function CreateReviewScreen() {
           <PosterCaption draft={draft} username={me?.username} filledFrom={state.filledFrom} />
         </View>
 
-        {!!listedLineup.length && (
-          <View className="mt-8 gap-4">
-            <SectionHeading
-              number="01"
-              title="Who did you catch?"
-              numberClassName="text-stamp-red"
-              aside={`${listedLineup.filter((e) => e.caught).length} of ${listedLineup.length}`}
-            />
-            <CaughtChecklist
-              lineup={listedLineup}
-              onToggle={(key) => {
-                const entry = lineup.find((e) => e.key === key);
-                if (entry) updateEntry(key, { caught: !entry.caught });
-              }}
-            />
-          </View>
-        )}
-
         <View className="mt-8 gap-4">
           <SectionHeading
-            number={listedLineup.length ? "02" : "01"}
-            title={caught.length === 1 ? "The set" : "The sets"}
-            numberClassName="text-primary-dark"
+            number="01"
+            title="Who did you catch?"
+            numberClassName="text-stamp-red"
+            aside={listedLineup.length ? `${caught.length} of ${lineup.length}` : undefined}
           />
-          <View className={PAPER_CARD_GAP}>
-            {caught.map((entry, index) => (
-              <LineupCard
-                key={entry.key}
-                entry={entry}
-                index={index}
-                onChange={(changes) => updateEntry(entry.key, changes)}
-                // Only hand-made artists (not yet saved, not from Spotify) are editable.
-                onEdit={
-                  entry.pick.type === "new" && !entry.pick.input.spotifyId
-                    ? () => dispatch({ type: "openArtistSheet", editingKey: entry.key })
-                    : undefined
-                }
-                onRemove={() => dispatch({ type: "removeEntry", key: entry.key })}
-                tracks={draft.tracks.filter((t) => t.djKey === entry.key)}
-                trackActions={trackActions(entry.key)}
-              />
-            ))}
-            {state.addingDj ? (
-              <ArtistSearchInput
-                inputRef={djInputRef}
-                value={state.djQuery}
-                onChangeText={(query) => dispatch({ type: "setDjQuery", query })}
-                onSelect={(pick) => dispatch({ type: "addToLineup", pick })}
-                onCreate={() => dispatch({ type: "openArtistSheet", editingKey: null })}
-                onCancel={() => dispatch({ type: "cancelAddingDj" })}
-              />
-            ) : (
-              <Pressable
-                onPress={() => startAddingDj()}
-                className="flex-row items-center gap-2 border border-dashed border-paper/50 bg-black/30 px-4 py-3 active:opacity-70"
-              >
-                <Icon name="add" size={18} className="text-paper/80" />
-                <Text variant="display" className="text-xl text-paper/80">
-                  Add a DJ: search Spotify
-                </Text>
-              </Pressable>
-            )}
-          </View>
+          <CaughtList
+            lineup={lineup}
+            onToggle={(entry) =>
+              entry.listed
+                ? updateEntry(entry.key, { caught: !entry.caught })
+                : dispatch({ type: "removeEntry", key: entry.key })
+            }
+            onChange={updateEntry}
+            // Only hand-made artists (not yet saved, not from Spotify) are editable.
+            onEdit={(entry) =>
+              entry.pick.type === "new" && !entry.pick.input.spotifyId
+                ? () => dispatch({ type: "openArtistSheet", editingKey: entry.key })
+                : undefined
+            }
+          />
+          {state.addingDj ? (
+            <ArtistSearchInput
+              inputRef={djInputRef}
+              value={state.djQuery}
+              onChangeText={(query) => dispatch({ type: "setDjQuery", query })}
+              onSelect={(pick) => dispatch({ type: "addToLineup", pick })}
+              onCreate={() => dispatch({ type: "openArtistSheet", editingKey: null })}
+              onCancel={() => dispatch({ type: "cancelAddingDj" })}
+            />
+          ) : (
+            <Pressable
+              onPress={() => startAddingDj()}
+              className="flex-row items-center gap-2 border border-dashed border-paper/50 bg-black/30 px-4 py-3 active:opacity-70"
+            >
+              <Icon name="add" size={18} className="text-paper/80" />
+              <Text variant="display" className="text-xl text-paper/80">
+                {lineup.length ? "Add another DJ you saw" : "Add a DJ you saw"}
+              </Text>
+            </Pressable>
+          )}
         </View>
 
         <View className="mt-8 gap-4">
           <SectionHeading
-            number={listedLineup.length ? "03" : "02"}
+            number="02"
             title="The tracks"
             numberClassName="text-primary-dark"
             aside={trackCount ? `${trackCount} of ${MAX_TRACKS}` : undefined}
@@ -382,16 +352,20 @@ export default function CreateReviewScreen() {
               The ones that stuck with you, Shazamed or still an ID. Say who played them, or leave them as the
               night&apos;s.
             </Text>
-            <DraftTrackList tracks={draft.tracks.filter((t) => !t.djKey)} addLabel="Add a track" {...trackActions()} />
+            <DraftTrackList
+              tracks={draft.tracks}
+              addLabel="Add a track"
+              playedBy={(djKey) => {
+                const entry = caught.find((e) => e.key === djKey);
+                return entry && artistPickName(entry.pick);
+              }}
+              {...trackActions()}
+            />
           </Card>
         </View>
 
         <View className="mt-8 gap-4">
-          <SectionHeading
-            number={listedLineup.length ? "04" : "03"}
-            title="The night overall"
-            numberClassName="text-stamp-red"
-          />
+          <SectionHeading number="03" title="The night overall" numberClassName="text-stamp-red" />
           <Card tint="neutral" className="gap-5 pb-5">
             <View className="gap-2">
               <FieldLabel>What was it like</FieldLabel>

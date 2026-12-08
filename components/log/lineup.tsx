@@ -1,74 +1,102 @@
 import { useQuery } from "@tanstack/react-query";
-import { type ComponentProps, type Ref, useState } from "react";
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  TextInput,
-  useWindowDimensions,
-  View,
-  type TextInputInstance,
-} from "react-native";
+import { type Ref, useState } from "react";
+import { Pressable, ScrollView, TextInput, View, type TextInputInstance } from "react-native";
 
-import {
-  Avatar,
-  Button,
-  Card,
-  DashedButton,
-  FitText,
-  Icon,
-  KEYBOARD_DISMISS_PROPS,
-  paperAt,
-  Photo,
-  Sheet,
-  Skeleton,
-  Text,
-} from "@/components/ui";
+import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, Sheet, Skeleton, Text } from "@/components/ui";
 import { useApi, unwrap } from "@/lib/api/client";
 import { useDjSearch } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { CreateDjInput, Dj } from "@/lib/api/types";
-import { artistPickName, type ArtistPick, type DraftLineupEntry, type DraftTrack } from "./draft";
-import { DraftTrackList } from "./TrackSheet";
+import { artistPickName, type ArtistPick, type DraftLineupEntry } from "./draft";
 import { CircleIcon, FieldLabel, INPUT_CLASS, LinedInput, NO_WEB_OUTLINE, SheetRow } from "./fields";
 
-// The night's DJs: ticking off a listed lineup, adding artists, and writing
-// about each set.
+// The night's DJs: ticking off who you caught, adding artists, and a few
+// words about each set.
 
 // Fixed row height so the dropdown can cap itself at exactly five rows.
 const RESULT_ROW_HEIGHT = 64;
 const VISIBLE_RESULT_ROWS = 5;
 
-// "Who did you catch?": the listed lineup as checkboxes. Ticked DJs go on the
-// log and get a card below to write about their set.
-export function CaughtChecklist({ lineup, onToggle }: { lineup: DraftLineupEntry[]; onToggle: (key: string) => void }) {
+// "Who did you catch?": every DJ on the log as a checklist. Listed DJs (from
+// the night's lineup) tick on and off; unticking one you added takes them
+// off. A ticked DJ can have a few words about their set, and a hand-made
+// artist can be edited.
+export function CaughtList({
+  lineup,
+  onToggle,
+  onChange,
+  onEdit,
+}: {
+  lineup: DraftLineupEntry[];
+  onToggle: (entry: DraftLineupEntry) => void;
+  onChange: (key: string, changes: Partial<DraftLineupEntry>) => void;
+  onEdit: (entry: DraftLineupEntry) => (() => void) | undefined;
+}) {
+  if (!lineup.length) return null;
   return (
     <View className="border border-white/10 bg-zine-panel/90">
-      {lineup.map((entry) => (
-        <Pressable
-          key={entry.key}
-          onPress={() => onToggle(entry.key)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: entry.caught }}
-          className="flex-row items-center gap-3 border-b border-white/10 px-3 py-3 active:bg-zine-purple/20"
-        >
-          <View
-            className={`h-6 w-6 items-center justify-center border-2 ${
-              entry.caught ? "border-primary-dark bg-zine-purple" : "border-paper/50"
-            }`}
-          >
-            {entry.caught && <Icon name="checkmark" size={16} className="text-paper" />}
+      {lineup.map((entry) => {
+        const name = artistPickName(entry.pick);
+        const edit = onEdit(entry);
+        const writing = entry.reviewing || !!entry.reviewText;
+        return (
+          <View key={entry.key} className="border-b border-white/10 px-3 py-3">
+            <View className="flex-row items-center gap-3">
+              <Pressable
+                onPress={() => onToggle(entry)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: entry.caught }}
+                accessibilityLabel={name}
+                className="flex-1 flex-row items-center gap-3 active:opacity-70"
+              >
+                <View
+                  className={`h-6 w-6 items-center justify-center border-2 ${
+                    entry.caught ? "border-primary-dark bg-zine-purple" : "border-paper/50"
+                  }`}
+                >
+                  {entry.caught && <Icon name="checkmark" size={16} className="text-paper" />}
+                </View>
+                <Text numberOfLines={1} variant="display" className="flex-1 text-xl leading-6 text-paper">
+                  {name}
+                </Text>
+              </Pressable>
+              {!!edit && (
+                <Pressable onPress={edit} hitSlop={8}>
+                  <Text variant="display" className="text-sm text-primary-dark underline">
+                    Edit
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+            {entry.caught &&
+              (writing ? (
+                <View className="ml-9 mt-2">
+                  <LinedInput
+                    value={entry.reviewText}
+                    onChangeText={(reviewText) => onChange(entry.key, { reviewText })}
+                    placeholder={`How was ${name}'s set?`}
+                    lines={2}
+                    autoFocus={entry.reviewing && !entry.reviewText}
+                  />
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => onChange(entry.key, { reviewing: true })}
+                  hitSlop={6}
+                  className="ml-9 mt-1.5 flex-row items-center gap-1.5 self-start active:opacity-70"
+                >
+                  <Icon name="pencil" size={13} className="text-paper/60" />
+                  <Text className="text-sm text-paper/60">Say something about their set</Text>
+                </Pressable>
+              ))}
           </View>
-          <Text numberOfLines={1} variant="display" className="flex-1 text-xl leading-6 text-paper">
-            {artistPickName(entry.pick)}
-          </Text>
-        </Pressable>
-      ))}
+        );
+      })}
     </View>
   );
 }
 
-// ---- The sets ----------------------------------------------------------
+// ---- Adding a DJ -------------------------------------------------------
 
 const COMMUNITY_ADDED_LABEL = "Added by the community";
 
@@ -225,132 +253,6 @@ export function ArtistSearchInput({
         </View>
       )}
     </View>
-  );
-}
-
-// A DJ's photo full size over the page, to put a face to the name while
-// writing about them. Tap anywhere to close.
-function PhotoLightbox({ uri, name, onClose }: { uri: string; name: string; onClose: () => void }) {
-  const { width, height } = useWindowDimensions();
-  const size = Math.min(width - 48, height * 0.6, 480);
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        onPress={onClose}
-        accessibilityLabel="Close photo"
-        className="flex-1 items-center justify-center bg-ink/90"
-      >
-        <Photo uri={uri} width={size} height={size} framed rotate={-2} />
-        <Text variant="display" className="mt-6 px-6 text-center text-4xl text-paper">
-          {name}
-        </Text>
-      </Pressable>
-    </Modal>
-  );
-}
-
-// A DJ in the lineup, on violet or near-black paper: their name and photo (tap to
-// enlarge), a box for a review of their set, and the tracks of theirs you
-// highlighted (`tracks`, edited through `trackActions`).
-export function LineupCard({
-  entry,
-  index,
-  onChange,
-  onEdit,
-  onRemove,
-  tracks,
-  trackActions,
-}: {
-  entry: DraftLineupEntry;
-  index: number;
-  onChange: (changes: Partial<DraftLineupEntry>) => void;
-  onEdit?: () => void;
-  onRemove: () => void;
-  tracks: DraftTrack[];
-  trackActions: Omit<ComponentProps<typeof DraftTrackList>, "tracks" | "addLabel">;
-}) {
-  const { pick } = entry;
-  const paper = paperAt(index);
-  const name = artistPickName(pick);
-  const imageUrl = pick.type === "existing" ? pick.dj.imageUrl : pick.input.imageUrl;
-  const genres = (pick.type === "existing" ? pick.dj.genres : pick.input.genres) ?? [];
-  const number = String(index + 1).padStart(2, "0");
-  const [photoOpen, setPhotoOpen] = useState(false);
-
-  return (
-    <Card tint={paper.tint}>
-      <View className="flex-row gap-3">
-        <View className="flex-1">
-          <View className="flex-row items-center gap-3">
-            <Text variant="display" className={`text-sm ${paper.inkClassName}`}>
-              DJ {number}
-            </Text>
-            {onEdit && (
-              <Pressable onPress={onEdit} hitSlop={8}>
-                <Text variant="display" className={`text-sm underline ${paper.inkClassName}`}>
-                  Edit
-                </Text>
-              </Pressable>
-            )}
-            <Pressable onPress={onRemove} hitSlop={8} accessibilityLabel={`Remove ${name}`} className="ml-auto">
-              <Icon name="close" size={18} className="text-paper/80" />
-            </Pressable>
-          </View>
-          <View className="mt-2">
-            <FitText fontSize={40} numberOfLines={2} className="text-paper">
-              {name}
-            </FitText>
-          </View>
-          {!!genres.length && (
-            <Text numberOfLines={1} variant="display" className={`text-sm ${paper.inkClassName}`}>
-              {genres.slice(0, 2).join(" · ")}
-            </Text>
-          )}
-        </View>
-        <Pressable
-          onPress={() => setPhotoOpen(true)}
-          disabled={!imageUrl}
-          accessibilityLabel={`Enlarge ${name}'s photo`}
-          className="active:opacity-80"
-        >
-          <Photo
-            uri={imageUrl}
-            width={72}
-            height={80}
-            framed
-            rotate={3}
-            placeholderClassName={paper.photoPlaceholderClassName}
-            silhouetteClassName={paper.photoSilhouetteClassName}
-          />
-        </Pressable>
-      </View>
-      {photoOpen && !!imageUrl && <PhotoLightbox uri={imageUrl} name={name} onClose={() => setPhotoOpen(false)} />}
-
-      {entry.reviewing || !!entry.reviewText ? (
-        <View className="mt-3 gap-1 bg-black/20 p-3">
-          <Text variant="display" className={`text-sm ${paper.inkClassName}`}>
-            Your review of {name}
-          </Text>
-          <LinedInput
-            value={entry.reviewText}
-            onChangeText={(reviewText) => onChange({ reviewText })}
-            placeholder={`How was ${name}'s set?`}
-            lines={3}
-            autoFocus={entry.reviewing}
-          />
-        </View>
-      ) : (
-        <DashedButton
-          label={`Review ${name}'s set`}
-          icon="pencil"
-          onPress={() => onChange({ reviewing: true })}
-          className="mt-3 border-paper/70 bg-black/15 py-2"
-        />
-      )}
-      <View className="mt-3">
-        <DraftTrackList tracks={tracks} addLabel={`A track ${name} played`} {...trackActions} />
-      </View>
-    </Card>
   );
 }
 
