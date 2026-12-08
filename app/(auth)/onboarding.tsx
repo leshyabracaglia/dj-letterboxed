@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Image, Keyboard, Pressable, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AuthButton, AuthTitle, FieldLabel, LOGO } from "@/components/auth/parts";
+import { AuthButton, AuthTitle, FieldLabel, LOGO, PLACEHOLDER_COLOR } from "@/components/auth/parts";
 import { FormMessage, Icon, KeyboardScrollView, Stamp, Tape, Text, WallView } from "@/components/ui";
 
 import { track } from "@/lib/analytics";
@@ -198,7 +198,7 @@ export default function OnboardingScreen() {
                         autoCapitalize="none"
                         autoCorrect={false}
                         placeholder={me?.username ?? "you"}
-                        placeholderTextColor="rgba(246,246,249,0.3)"
+                        placeholderTextColor={PLACEHOLDER_COLOR}
                         value={username}
                         onChangeText={(text) => {
                           setEdited(true);
@@ -222,7 +222,7 @@ export default function OnboardingScreen() {
                     <View className="flex-row items-center border-b border-paper/40">
                       <TextInput
                         placeholder="Brooklyn"
-                        placeholderTextColor="rgba(246,246,249,0.3)"
+                        placeholderTextColor={PLACEHOLDER_COLOR}
                         value={city}
                         onChangeText={setCity}
                         returnKeyType="done"
@@ -249,7 +249,7 @@ export default function OnboardingScreen() {
                     <FieldLabel className="text-[10px] text-paper/55">Bio · optional</FieldLabel>
                     <TextInput
                       placeholder="Brooklyn / Berlin. Here for the closers."
-                      placeholderTextColor="rgba(246,246,249,0.3)"
+                      placeholderTextColor={PLACEHOLDER_COLOR}
                       value={bio}
                       onChangeText={setBio}
                       multiline
@@ -339,7 +339,7 @@ function PhotoSlot({ uri, uploading, onPress }: { uri: string | null; uploading:
       disabled={uploading}
       accessibilityRole="button"
       accessibilityLabel={uri ? "Change photo" : "Add a photo"}
-      className={`h-32 w-[104px] items-center justify-center gap-1.5 bg-[#050405] active:opacity-80 ${
+      className={`h-32 w-[104px] items-center justify-center gap-1.5 bg-well active:opacity-80 ${
         uri ? "border-4 border-paper" : "border-2 border-dashed border-paper/40"
       }`}
     >

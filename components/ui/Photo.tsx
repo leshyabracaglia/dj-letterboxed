@@ -11,8 +11,8 @@ export function Photo({
   height = width,
   framed = false,
   rotate = 0,
-  placeholderClassName = "bg-[#1B1530]",
-  silhouetteClassName = "text-[#5B4A99]",
+  placeholderClassName = "bg-photo-placeholder",
+  silhouetteClassName = "text-photo-silhouette",
 }: {
   uri?: string | null;
   // Omit both to fill the parent (size the parent instead).

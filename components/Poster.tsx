@@ -6,8 +6,8 @@ import { Tape } from "./ui";
 // The gig-poster look shared by the log form's night poster and the event
 // page: a cream frame around a near-black print, with concentric rings
 // radiating from a "record" disc in the top right.
-export const POSTER_FRAME = "bg-[#E9E2D0]";
-const POSTER_PRINT = "bg-[#0B090A]";
+export const POSTER_FRAME = "bg-poster-frame";
+const POSTER_PRINT = "bg-print";
 
 // Violet and pale violet in turn, centred on the record.
 const RING_RADII = [62, 80, 100, 124, 150, 180, 214, 252];

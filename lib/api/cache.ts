@@ -15,11 +15,11 @@ const MAX_DEPTH = 6;
 
 // A review, as opposed to the other id-carrying objects next to it (users,
 // DJs, events, comments). Nothing else has both a lineup and an author.
-function isReview(obj: Record<string, unknown>): boolean {
+function isReview(obj: Record<string, unknown>): obj is Record<string, unknown> & Review {
   return "lineup" in obj && "userId" in obj;
 }
 
-function isUser(obj: Record<string, unknown>): boolean {
+function isUser(obj: Record<string, unknown>): obj is Record<string, unknown> & User {
   return typeof obj.username === "string";
 }
 
@@ -34,7 +34,7 @@ export function patchCachedReview(queryClient: QueryClient, id: string, patch: (
       return next.some((item, i) => item !== value[i]) ? next : value;
     }
     const obj = value as Record<string, unknown>;
-    if (obj.id === id && isReview(obj)) return patch(obj as unknown as Review);
+    if (obj.id === id && isReview(obj)) return patch(obj);
     let changed = false;
     const next: Record<string, unknown> = {};
     for (const [key, child] of Object.entries(obj)) {
@@ -63,8 +63,8 @@ export function findCachedReview(queryClient: QueryClient, id: string): ReviewDe
     }
     const obj = value as Record<string, unknown>;
     if (typeof obj.id === "string") {
-      if (!found && obj.id === id && isReview(obj)) found = obj as unknown as Review;
-      if (isUser(obj)) users.set(obj.id, obj as unknown as User);
+      if (!found && obj.id === id && isReview(obj)) found = obj;
+      if (isUser(obj)) users.set(obj.id, obj);
     }
     for (const child of Object.values(obj)) walk(child, depth + 1);
   };

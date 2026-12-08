@@ -57,8 +57,8 @@ function Hero({ imageUrl, showBack }: { imageUrl: string | null; showBack: boole
   const { top } = useSafeAreaInsets();
   return (
     <View style={{ height: HERO_HEIGHT + top }}>
-      <LinearGradient colors={["#2E1A55", "#4B2E84"]} style={StyleSheet.absoluteFill} />
-      <Photo uri={imageUrl} placeholderClassName="bg-transparent" silhouetteClassName="text-[#5B4A99]" />
+      <LinearGradient colors={[colors.photo["hero-from"], colors.photo["hero-to"]]} style={StyleSheet.absoluteFill} />
+      <Photo uri={imageUrl} placeholderClassName="bg-transparent" silhouetteClassName="text-photo-silhouette" />
       {showBack && <BackButton />}
     </View>
   );

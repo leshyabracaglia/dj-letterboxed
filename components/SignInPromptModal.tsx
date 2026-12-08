@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { ROUTES } from "@/lib/routes";
-import { Button, Icon, type IconName, Text } from "./ui";
+import { Button, Icon, type IconName, StampSlot, Text } from "./ui";
 
 const REASONS: { icon: IconName; title: string; body: string }[] = [
   {
@@ -58,16 +58,7 @@ export function SignInPromptModal({
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 16 + bottom, gap: 18 }}>
           <View className="flex-row gap-2.5">
             {SLOTS.map((slot, i) => (
-              <View
-                key={i}
-                className={`h-14 w-14 items-center justify-center rounded-full border-2 border-dashed ${
-                  i ? "border-paper/25" : "border-primary"
-                }`}
-              >
-                <Text variant="display" className={`text-sm ${i ? "text-paper/45" : "text-zine-red-ink"}`}>
-                  {slot}
-                </Text>
-              </View>
+              <StampSlot key={i} label={slot} size={56} highlight={!i} />
             ))}
           </View>
           <View className="gap-2">

@@ -215,7 +215,7 @@ function NotOnTheWall({ query, onStart }: { query: string; onStart: (seed: Blank
       title: "A venue",
       subtitle: "Search Google Places for it",
       icon: "location-outline",
-      className: "bg-[#0B090A] border border-white/15",
+      className: "bg-print border border-white/15",
     },
   ];
   return (

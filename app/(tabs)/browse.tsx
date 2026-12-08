@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link } from "expo-router";
@@ -287,6 +287,16 @@ function BrowseCardSkeleton({ tint }: { tint: CardTint }) {
   );
 }
 
+// What a list shows with no rows: its skeleton while loading, else a message.
+function ListEmpty({ loading, skeleton, message }: { loading: boolean; skeleton: ReactNode; message: string }) {
+  if (loading) return skeleton;
+  return (
+    <View className="mt-10">
+      <EmptyState message={message} />
+    </View>
+  );
+}
+
 function CrateSeparator() {
   return <View className="h-5" />;
 }
@@ -429,17 +439,17 @@ export default function BrowseScreen() {
             )
           }
           ListEmptyComponent={
-            popularFailed ? (
-              <View className="mt-10">
-                <EmptyState message="Couldn't load popular DJs. Search for one above." />
-              </View>
-            ) : !popular ? (
-              <CrateSkeleton />
-            ) : !popular.length ? (
-              <View className="mt-10">
-                <EmptyState message="No DJs yet. Add one when you review a set." />
-              </View>
-            ) : undefined
+            popular?.length ? undefined : (
+              <ListEmpty
+                loading={!popular && !popularFailed}
+                skeleton={<CrateSkeleton />}
+                message={
+                  popularFailed
+                    ? "Couldn't load popular DJs. Search for one above."
+                    : "No DJs yet. Add one when you review a set."
+                }
+              />
+            )
           }
         />
       ) : tab === BROWSE_TABS.DJS ? (
@@ -452,13 +462,11 @@ export default function BrowseScreen() {
           ItemSeparatorComponent={CardSeparator}
           renderItem={({ item }) => <DjCard dj={item} />}
           ListEmptyComponent={
-            !djs ? (
-              <BrowseCardSkeleton tint="primary" />
-            ) : (
-              <View className="mt-10">
-                <EmptyState message="No DJs found. Add one when you review a set." />
-              </View>
-            )
+            <ListEmpty
+              loading={!djs}
+              skeleton={<BrowseCardSkeleton tint="primary" />}
+              message="No DJs found. Add one when you review a set."
+            />
           }
         />
       ) : tab === BROWSE_TABS.EVENTS ? (
@@ -470,17 +478,15 @@ export default function BrowseScreen() {
           ItemSeparatorComponent={CardSeparator}
           renderItem={({ item }) => <EventCard event={item} />}
           ListEmptyComponent={
-            !events ? (
-              <BrowseCardSkeleton tint="accent" />
-            ) : trimmed.length ? (
-              <View className="mt-10">
-                <EmptyState message="No events found. Add one when you review a set." />
-              </View>
-            ) : (
-              <View className="mt-10">
-                <EmptyState message="No events yet. Name one when you review a set." />
-              </View>
-            )
+            <ListEmpty
+              loading={!events}
+              skeleton={<BrowseCardSkeleton tint="accent" />}
+              message={
+                trimmed.length
+                  ? "No events found. Add one when you review a set."
+                  : "No events yet. Name one when you review a set."
+              }
+            />
           }
         />
       ) : tab === BROWSE_TABS.PEOPLE ? (
@@ -495,17 +501,13 @@ export default function BrowseScreen() {
           )}
           ListHeaderComponent={suggestionsHeader(!!people?.length)}
           ListEmptyComponent={
-            !people ? (
-              <BrowseCardSkeleton tint="neutral" />
-            ) : trimmed.length ? (
-              <View className="mt-10">
-                <EmptyState message="No people found." />
-              </View>
-            ) : (
-              <View className="mt-10">
-                <EmptyState message="Search for people to follow and see their sets in your feed." />
-              </View>
-            )
+            <ListEmpty
+              loading={!people}
+              skeleton={<BrowseCardSkeleton tint="neutral" />}
+              message={
+                trimmed.length ? "No people found." : "Search for people to follow and see their sets in your feed."
+              }
+            />
           }
         />
       ) : (
@@ -518,17 +520,15 @@ export default function BrowseScreen() {
           renderItem={({ item }) => <VenueCard venue={item} />}
           ListHeaderComponent={suggestionsHeader(!!venues?.length)}
           ListEmptyComponent={
-            !venues ? (
-              <BrowseCardSkeleton tint="neutral" />
-            ) : trimmed.length ? (
-              <View className="mt-10">
-                <EmptyState message="No venues found. Add one when you review a set." />
-              </View>
-            ) : (
-              <View className="mt-10">
-                <EmptyState message="No venues yet. Add one when you review a set." />
-              </View>
-            )
+            <ListEmpty
+              loading={!venues}
+              skeleton={<BrowseCardSkeleton tint="neutral" />}
+              message={
+                trimmed.length
+                  ? "No venues found. Add one when you review a set."
+                  : "No venues yet. Add one when you review a set."
+              }
+            />
           }
         />
       )}

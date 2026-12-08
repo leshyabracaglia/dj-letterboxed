@@ -59,7 +59,7 @@ export function Stamp({
         borderRadius: size / 2,
         borderWidth: Math.max(1.5, size * 0.025),
         borderColor: ring,
-        backgroundColor: "#050405",
+        backgroundColor: colors.well,
         transform: [{ rotate: `${rotate}deg` }],
         shadowColor: "#000",
         shadowOpacity: 0.5,
@@ -119,6 +119,36 @@ export function Stamp({
             </Text>
           ))}
       </View>
+    </View>
+  );
+}
+
+/** An empty spot on a passport page where a stamp will go: a dashed ring
+ * with what it's for ("Club") in the middle. `highlight` rings it in violet
+ * (the one that's yours to fill next). */
+export function StampSlot({
+  label,
+  size = 48,
+  highlight = false,
+}: {
+  label: string;
+  size?: number;
+  highlight?: boolean;
+}) {
+  return (
+    <View
+      className={`items-center justify-center rounded-full border-2 border-dashed ${
+        highlight ? "border-primary" : "border-paper/25"
+      }`}
+      style={{ width: size, height: size }}
+    >
+      <Text
+        variant="display"
+        className={highlight ? "text-zine-red-ink" : "text-paper/45"}
+        style={{ fontSize: size * 0.26 }}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

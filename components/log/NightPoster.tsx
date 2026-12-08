@@ -83,7 +83,7 @@ export function NightPoster({
         accessibilityLabel="Change the date"
         style={POSTER_RECORD_STYLE}
         className={`items-center justify-center active:opacity-80 ${
-          isToday ? "border-2 border-dashed border-paper/50 bg-[#0B090A]" : "bg-zine-purple"
+          isToday ? "border-2 border-dashed border-paper/50 bg-print" : "bg-zine-purple"
         }`}
       >
         <View className="flex-row items-center gap-0.5">

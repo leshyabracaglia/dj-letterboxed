@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Icon, KeyboardScrollView, Stamp, Tape, Text, WallView } from "@/components/ui";
 import { colors } from "@/lib/colors";
 
-const PLACEHOLDER_COLOR = "rgba(246,246,249,0.4)";
+export const PLACEHOLDER_COLOR = "rgba(246,246,249,0.4)";
 export const LOGO = require("@/assets/logo-mark.png");
 
 /** The small spaced-out caps over a field ("EMAIL", "PASSWORD"). */
@@ -48,9 +48,7 @@ export function AuthField({
       </View>
       <View
         className={`h-[46px] flex-row items-center ${
-          variant === "solid"
-            ? "bg-zine-panel"
-            : `border bg-[#050405] ${focused ? "border-paper/60" : "border-paper/20"}`
+          variant === "solid" ? "bg-zine-panel" : `border bg-well ${focused ? "border-paper/60" : "border-paper/20"}`
         }`}
       >
         <TextInput

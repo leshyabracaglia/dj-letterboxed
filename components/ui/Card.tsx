@@ -39,14 +39,14 @@ const PAPERS = {
   primary: {
     tint: "primary",
     inkClassName: "text-zine-purple-ink",
-    photoPlaceholderClassName: "bg-[#2A1C8F]",
-    photoSilhouetteClassName: "text-[#8E7BFF]",
+    photoPlaceholderClassName: "bg-photo-placeholder-violet",
+    photoSilhouetteClassName: "text-photo-silhouette-violet",
   },
   accent: {
     tint: "accent",
     inkClassName: "text-zine-red-ink",
-    photoPlaceholderClassName: "bg-[#1B1530]",
-    photoSilhouetteClassName: "text-[#5B4A99]",
+    photoPlaceholderClassName: "bg-photo-placeholder",
+    photoSilhouetteClassName: "text-photo-silhouette",
   },
 } as const;
 
