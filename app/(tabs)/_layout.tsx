@@ -9,6 +9,7 @@ import { GlowBar, Icon, Text, useIsDesktopWeb, WallView } from "@/components/ui"
 import { WebNav } from "@/components/WebNav";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
+import { emitTabReselect } from "@/lib/tabReselect";
 import { needsOnboarding } from "@/lib/user";
 
 const TAB_LABELS: Record<string, string> = {
@@ -35,9 +36,9 @@ function ZineTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bott
         const isLog = route.name === "review";
         const onPress = () => {
           const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!isFocused && !event.defaultPrevented) {
-            navigateToTab(route.key);
-          }
+          if (event.defaultPrevented) return;
+          if (isFocused) emitTabReselect(route.name);
+          else navigateToTab(route.key);
         };
         return (
           <Pressable

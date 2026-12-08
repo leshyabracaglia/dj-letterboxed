@@ -4,6 +4,7 @@ import { Pressable, type PressableProps, View } from "react-native";
 
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
+import { emitTabReselect } from "@/lib/tabReselect";
 import { NotificationsBell } from "./NotificationsBell";
 import { BrandWordmark } from "./BrandWordmark";
 import { SignInPromptModal } from "./SignInPromptModal";
@@ -90,7 +91,12 @@ export function WebNav() {
           !isSignedIn && link.gated ? (
             <NavItem key={link.label} link={link} onPress={() => setShowSignInPrompt(true)} />
           ) : (
-            <Link key={link.label} href={link.href} asChild>
+            <Link
+              key={link.label}
+              href={link.href}
+              onPress={() => pathname === link.path && emitTabReselect(link.path.slice(1))}
+              asChild
+            >
               <NavItem link={link} isActive={pathname === link.path} />
             </Link>
           ),

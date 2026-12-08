@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
 import {
@@ -23,6 +23,7 @@ import { queryKeys } from "@/lib/api/queryKeys";
 import { useFeed, usePopularFeed } from "@/lib/api/hooks";
 import { useCurrentUser } from "@/lib/auth";
 import { colors } from "@/lib/colors";
+import { useTabReselect } from "@/lib/tabReselect";
 
 const FEED_TABS = {
   FOLLOWING: "following",
@@ -43,9 +44,17 @@ function usePullToRefresh(refetch: () => Promise<unknown>) {
     }
   };
 
-  return (
-    <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.paper} colors={[colors.chrome]} />
-  );
+  return {
+    refresh: onRefresh,
+    control: (
+      <RefreshControl
+        refreshing={isRefreshing}
+        onRefresh={onRefresh}
+        tintColor={colors.paper}
+        colors={[colors.chrome]}
+      />
+    ),
+  };
 }
 
 const FEED_TAB_OPTIONS: { value: FeedTab; label: string }[] = [
@@ -95,6 +104,13 @@ export default function FeedScreen() {
   // tab switcher) appears.
   const popularRefresh = usePullToRefresh(() => Promise.all([refetchPopular(), isSignedIn && refetch()]));
 
+  // Tapping Feed while already on it jumps back to the top and reloads.
+  const listRef = useRef<FlatList>(null);
+  useTabReselect("feed", () => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    void (effectiveTab === FEED_TABS.POPULAR ? popularRefresh : followingRefresh).refresh();
+  });
+
   // With nobody followed there's only Popular to show, so the switcher is
   // hidden entirely (also while loading, so it doesn't flash in and out).
   const showTabs = !!isSignedIn && !isLoading && !!followingCount;
@@ -119,7 +135,8 @@ export default function FeedScreen() {
           contentContainerStyle={contentStyle}
           data={popularData?.items ?? []}
           keyExtractor={(item) => item.id}
-          refreshControl={popularRefresh}
+          ref={listRef}
+          refreshControl={popularRefresh.control}
           renderItem={({ item, index }) => <ReviewCard review={item} index={index} />}
           ItemSeparatorComponent={PaperCardSeparator}
           ListHeaderComponent={
@@ -147,7 +164,8 @@ export default function FeedScreen() {
           contentContainerStyle={contentStyle}
           data={items}
           keyExtractor={nightListKey}
-          refreshControl={followingRefresh}
+          ref={listRef}
+          refreshControl={followingRefresh.control}
           renderItem={({ item }) =>
             item.kind === "review" ? (
               <ReviewCard review={item.review} index={item.index} />
