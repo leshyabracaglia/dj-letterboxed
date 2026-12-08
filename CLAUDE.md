@@ -48,6 +48,8 @@ npm run db:prod      # read-only tunnel to production Postgres, opened in TableP
 npm run db:prod:query -- "SELECT …"   # one read-only query against production
 ```
 
+Lockfile: EAS builds run `npm ci` with npm 10 (Node 22), which is stricter than a local npm 11 — after any dependency change, check `npx -y npm@10.9.9 ci --dry-run --include=dev` passes (npm 11 tends to drop `node_modules/tailwindcss/node_modules/yaml`, which npm 10 requires).
+
 Client checks: `npx tsc --noEmit`, `npm run lint` (ESLint via `expo lint`, `eslint.config.js`), `npm run format:check` (Prettier; `npm run format` to fix) and `npm test` (Jest with `jest-expo`). Server: `go -C server build ./... && go -C server vet ./... && go -C server test ./...`.
 
 Client unit tests sit next to the code they test as `*.test.ts` (never under `app/`, where every file is a route), with shared API-object builders in `test/fixtures.ts`. They cover the pure logic: `lib/format`, `lib/review`, the log form's reducer and draft checks, the review cache helpers. Screens are covered end to end instead.
