@@ -20,7 +20,7 @@ const SECTIONS: InfoSection[] = [
   {
     title: "What we collect",
     body: [
-      "Account details: your email address, username, and (if you add them) your display name, bio and profile photo, plus when you agreed to our Terms of Service at sign-up, where you also confirm you’re 16 or older. Sign-in is handled by Clerk, which stores your email, password (hashed) or sign-in provider, and profile photo on our behalf.",
+      "Account details: your email address, username, and (if you add them) your display name, bio and profile photo, plus when you agreed to our Terms of Service at sign-up, where you also confirm you’re 16 or older. Sign-in is handled by Clerk, which stores your email, password (hashed) or sign-in provider, and profile photo on our behalf. If you sign in with Apple, Apple shares the name you allow and an email address, which can be a private relay address Apple forwards to you; we use the name only to suggest a username.",
       "What you post: the nights you log (event, venue, date, DJs), your reviews, tags, comments and likes, the friends you tag, who you follow, and the reviews you showcase as favorites.",
       "Audio clips: if you record a clip of a track you couldn't name, we keep that recording (at most 15 seconds, which may pick up voices and sound around you) so others can listen and help identify it. We only use the microphone while you're recording. A clip is streamed in the app, never offered as a download, and deleted once its track is identified, or when you remove it or the night.",
       "Approximate location: when you open the log tab, the app uses your device’s location, at low accuracy, to find nights near you. On iPhone and Android your device turns it into a city name and only the city is sent to us; on the web, coordinates rounded to about 1km are sent and turned into a city. We use it for that search and don’t store it. You can decline location access and pick a city by hand instead.",
@@ -29,7 +29,8 @@ const SECTIONS: InfoSection[] = [
       "Activity and server logs: we record when you last used the app (to decide when that reminder is due, if you have it on). Our servers log each request, including its IP address, device type and time, and count requests per account and IP address to stop spam and abuse. We use these logs only to keep Beatboxd running and secure.",
       "Safety reports and blocks: if you report a review, comment or user, we keep the report, including a copy of the reported text, and who you block.",
       "Usage analytics: we use PostHog to understand how Beatboxd is used, such as how many people open it each day and which features they use. It records which screens you open (including which DJ, event, venue, night, list or profile page) and actions like logging a night, checking in, following, liking or commenting, linked to your account id and username, along with your device type, operating system, app version, language and time zone. It never receives what you write, your location or your email address. On beatboxd.com, the same service counts visits and taps on the App Store button, with the sticker or link that brought you there and your browser and device type; it sets no cookies and isn\u2019t linked to an account.",
-      "We don’t use advertising or crash-reporting SDKs, and we don’t track you across other companies’ apps or websites.",
+      "Crash and error reports: when the app crashes or hits an error, PostHog receives a report of what went wrong in the app’s code (the error, where in the code it happened, your device type, operating system and app version), linked to your account id, so we can fix it. It doesn’t include what you write or your location.",
+      "We don’t use advertising SDKs, and we don’t track you across other companies’ apps or websites.",
     ],
   },
   {
@@ -49,7 +50,7 @@ const SECTIONS: InfoSection[] = [
     title: "Services we use",
     body: [
       "We share data only with the service providers that run Beatboxd for us, and only what each needs:",
-      "Clerk (sign-in and accounts). Amazon Web Services (our servers and database, in the United States). Vercel (hosting the website). Expo (delivering push notifications). Resend (emailing safety reports to us; a report email contains the reported content and the usernames involved). Google Maps Platform (venue search, and turning web coordinates into a city). PostHog (usage analytics, in the United States). Spotify and Resident Advisor (we search their catalogs for DJs and nights from our servers; we don’t send them anything about you).",
+      "Clerk (sign-in and accounts). Amazon Web Services (our servers and database, in the United States). Vercel (hosting the website). Expo (delivering push notifications). Resend (emailing safety reports to us; a report email contains the reported content and the usernames involved). Google Maps Platform (venue search, and turning web coordinates into a city). PostHog (usage analytics and crash reports, in the United States). Spotify and Resident Advisor (we search their catalogs for DJs and nights from our servers; we don’t send them anything about you).",
       "We may also disclose information if the law requires it, or to protect the safety of our users or others.",
     ],
   },
