@@ -5,7 +5,7 @@ import { SectionTitle, Text } from "@/components/ui";
 import { ContactEmailLink, InfoPage, type InfoSection } from "@/components/InfoPage";
 import { ROUTES } from "@/lib/routes";
 
-const EFFECTIVE_DATE = "November 30, 2026";
+const EFFECTIVE_DATE = "December 8, 2026";
 
 // The App Store privacy policy (linked from App Store Connect as
 // https://beatboxd.com/privacy). Keep it in step with what the app actually
@@ -28,7 +28,7 @@ const SECTIONS: InfoSection[] = [
       "Device push token: if you allow notifications, we store your device’s push token so we can tell you about new followers, likes and comments, and when someone tags you at a night. If you haven’t opened Beatboxd in a couple of days, we may also send an occasional reminder that people you follow have logged nights (at most once every two days); you can turn that off in Settings.",
       "Activity and server logs: we record when you last used the app (to decide when that reminder is due, if you have it on). Our servers log each request, including its IP address, device type and time, and count requests per account and IP address to stop spam and abuse. We use these logs only to keep Beatboxd running and secure.",
       "Safety reports and blocks: if you report a review, comment or user, we keep the report, including a copy of the reported text, and who you block.",
-      "Usage analytics: we use PostHog to understand how Beatboxd is used, such as how many people open it each day and which features they use. It records which screens you open and actions like logging a night, checking in, following, liking or commenting, linked to your account id and username, along with your device type, operating system, app version, language and time zone. It never receives what you write, your location or your email address. On beatboxd.com, the same service counts visits and taps on the App Store button, with the sticker or link that brought you there and your browser and device type; it sets no cookies and isn\u2019t linked to an account.",
+      "Usage analytics: we use PostHog to understand how Beatboxd is used, such as how many people open it each day and which features they use. It records which screens you open (including which DJ, event, venue, night, list or profile page) and actions like logging a night, checking in, following, liking or commenting, linked to your account id and username, along with your device type, operating system, app version, language and time zone. It never receives what you write, your location or your email address. On beatboxd.com, the same service counts visits and taps on the App Store button, with the sticker or link that brought you there and your browser and device type; it sets no cookies and isn\u2019t linked to an account.",
       "We don’t use advertising or crash-reporting SDKs, and we don’t track you across other companies’ apps or websites.",
     ],
   },

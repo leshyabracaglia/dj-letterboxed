@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { useSegments } from "expo-router";
+import { useGlobalSearchParams, useSegments } from "expo-router";
 import PostHog from "posthog-react-native";
 import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
@@ -67,13 +67,19 @@ export function captureRenderError(error: Error) {
 }
 
 // Screen names are the route's pattern ("user/[username]"), not the path, so
-// every profile counts as one screen and no usernames or ids go out.
+// every profile counts as one screen; which one rides along as a property
+// named after the route's param ({ username: "leshya" }, { slug: "dixon" }),
+// to see which DJ, event, venue, night, list or profile pages get looked at.
 function useScreenViews() {
   const segments = useSegments();
+  const params = useGlobalSearchParams();
   const name = segments.filter((s) => !s.startsWith("(")).join("/") || "index";
+  // Only the route's own params ("[slug]"), never its query string.
+  const keys = segments.filter((s) => /^\[[^.].*\]$/.test(s)).map((s) => s.slice(1, -1));
+  const ids = JSON.stringify(Object.fromEntries(keys.map((key) => [key, String(params[key] ?? "")])));
   useEffect(() => {
-    void client?.screen(name);
-  }, [name]);
+    void client?.screen(name, JSON.parse(ids) as Record<string, string>);
+  }, [name, ids]);
 }
 
 // Ties events to the signed-in account (by its id, plus the username for
