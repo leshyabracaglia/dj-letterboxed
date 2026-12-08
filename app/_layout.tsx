@@ -7,7 +7,13 @@ import { Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from "@expo-googl
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import * as Application from "expo-application";
 import { useFonts } from "expo-font";
-import { DarkTheme, Stack, ThemeProvider } from "expo-router";
+import {
+  DarkTheme,
+  ErrorBoundary as DefaultErrorBoundary,
+  Stack,
+  ThemeProvider,
+  type ErrorBoundaryProps,
+} from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "nativewind";
@@ -19,7 +25,7 @@ import { Button, Icon, Page, Text, useIsDesktopWeb } from "@/components/ui";
 import { WebNav } from "@/components/WebNav";
 import { WHATS_NEW_VERSION, WhatsNewSheet } from "@/components/WhatsNewSheet";
 import { ApiError, useApi, unwrap } from "@/lib/api/client";
-import { Analytics } from "@/lib/analytics";
+import { Analytics, captureRenderError } from "@/lib/analytics";
 import { useSettings, useUpdateSettings } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { AuthProvider, useCurrentUser } from "@/lib/auth";
@@ -182,6 +188,16 @@ function StackHeader({ navigation, options, back }: StackHeaderProps) {
       </View>
     </View>
   );
+}
+
+// expo-router renders this in place of the app when a screen throws while
+// rendering; report it to PostHog, then show the router's default error screen.
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  const { error } = props;
+  useEffect(() => {
+    captureRenderError(error);
+  }, [error]);
+  return <DefaultErrorBoundary {...props} />;
 }
 
 export default function RootLayout() {

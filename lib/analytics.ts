@@ -17,6 +17,14 @@ const client =
         host: process.env.EXPO_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
         // App opened / backgrounded / installed / updated.
         captureAppLifecycleEvents: true,
+        // Uncaught JS errors and unhandled promise rejections, plus native
+        // iOS/Android crashes (symbolicated by the dSYMs / mappings uploaded
+        // at build time via the posthog-react-native/expo plugin). Console capture
+        // stays off: the root error boundary reports render errors, and React
+        // also logs those to the console, which would count them twice.
+        errorTracking: {
+          autocapture: { uncaughtExceptions: true, unhandledRejections: true, nativeCrashes: true, console: [] },
+        },
       })
     : undefined;
 
@@ -48,6 +56,12 @@ export type AnalyticsEvent =
 
 export function track(event: AnalyticsEvent, properties?: Record<string, string | number | boolean>) {
   client?.capture(event, properties);
+}
+
+/** Reports an error a React error boundary caught; the global handlers never
+ * see those. Used by the root layout's `ErrorBoundary`. */
+export function captureRenderError(error: Error) {
+  client?.captureException(error);
 }
 
 // Screen names are the route's pattern ("user/[username]"), not the path, so
