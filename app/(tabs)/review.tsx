@@ -26,7 +26,7 @@ import { DraftTrackList, TrackSheet } from "@/components/log/TrackSheet";
 import { TagPicker } from "@/components/log/TagPicker";
 import { useLogForm } from "@/components/log/useLogForm";
 import { useLogNight } from "@/components/log/useLogNight";
-import { savePendingLog, takePendingLog } from "@/components/log/pendingLog";
+import { savePendingLog, usePendingLogResume } from "@/components/log/pendingLog";
 import { SignInPromptModal } from "@/components/SignInPromptModal";
 import { TagFriendsPicker } from "@/components/TagFriendsPicker";
 import {
@@ -185,34 +185,7 @@ export default function CreateReviewScreen() {
     prefillFromCheckIn({ venueId: fromCheckInVenue, at: fromCheckInAt });
   }, [fromCheckInVenue, fromCheckInAt, prefillFromCheckIn]);
 
-  // Each time the poster form opens, wherever it was started from (not when
-  // a night kept through sign-up comes back).
   const { stage, source } = state;
-  const resuming = useRef(false);
-  useEffect(() => {
-    if (stage !== "form" || !source) return;
-    if (resuming.current) return;
-    track("log_started", { source });
-  }, [stage, source]);
-
-  // Back from signing up with a night filled in before: put it back on the
-  // form and post it, as they'd already asked. If posting fails, it stays
-  // on the form with the error, to fix and retry.
-  const readyToPost = !!me && !needsOnboarding(me.username);
-  const postWhenOpen = useRef(false);
-  useEffect(() => {
-    if (!readyToPost) return;
-    let cancelled = false;
-    void takePendingLog().then((log) => {
-      if (cancelled || !log) return;
-      resuming.current = true;
-      postWhenOpen.current = true;
-      dispatch({ type: "openForm", draft: log.draft, lineup: log.lineup, source: log.source });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [readyToPost, dispatch]);
 
   const startBlank = (seed?: BlankSeed, eventPick?: EventPick) => {
     dispatch({
@@ -259,14 +232,23 @@ export default function CreateReviewScreen() {
     }
   };
 
-  // onSubmit from this render, so it posts the restored draft.
+  // Back from signing up with a night filled in before: put it back on the
+  // form and post it. If posting fails, it stays on the form with the error,
+  // to fix and retry.
+  const resuming = usePendingLogResume({
+    ready: !!me && !needsOnboarding(me.username),
+    formOpen: stage === "form",
+    draft,
+    restore: (log) => dispatch({ type: "openForm", draft: log.draft, lineup: log.lineup, source: log.source }),
+    submit: () => void onSubmit(),
+  });
+
+  // Each time the poster form opens, wherever it was started from (not when
+  // a night kept through sign-up comes back).
   useEffect(() => {
-    if (!postWhenOpen.current || stage !== "form") return;
-    postWhenOpen.current = false;
-    resuming.current = false;
-    void onSubmit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the restored draft is on the form
-  }, [stage, draft]);
+    if (stage !== "form" || !source || resuming.current) return;
+    track("log_started", { source });
+  }, [stage, source, resuming]);
 
   if (prefill.isPending) {
     return (

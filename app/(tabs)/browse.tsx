@@ -1,313 +1,32 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { LinearGradient } from "expo-linear-gradient";
-import { Link } from "expo-router";
-import { FlatList, Image, Pressable, View } from "react-native";
+import { FlatList, View } from "react-native";
 
 import {
-  Card,
+  BrowseCardSkeleton,
+  DjCard,
+  EventCard,
+  Hairline,
+  ListEmpty,
+  SuggestionsLabel,
+  UserRow,
+  VenueCard,
+} from "@/components/browse/cards";
+import { CrateDj, CrateSeparator, CrateSkeleton, PopularDjFeature } from "@/components/browse/PopularDjs";
+import { useSuggestedPeople } from "@/components/browse/useSuggestedPeople";
+import {
   CardSeparator,
-  type CardTint,
-  EmptyState,
-  GenreTags,
-  Icon,
   KEYBOARD_DISMISS_PROPS,
   Page,
-  Photo,
-  Stamp,
   SegmentedTabs,
-  Skeleton,
-  skeletonTone,
-  Text,
   TextField,
   usePageContentStyle,
 } from "@/components/ui";
-import { FollowButton } from "@/components/FollowButton";
 import { useDjSearch, useEventSearch, useUserSearch, useVenueSearch } from "@/lib/api/hooks";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
-import type { Dj, EventSummary, PopularDj, User, VenueSummary } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
-import { colors } from "@/lib/colors";
-import { formatFollowedBy, plural } from "@/lib/format";
-import { ROUTES } from "@/lib/routes";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
-
-function DjCard({ dj }: { dj: Dj }) {
-  return (
-    <Card href={ROUTES.DJ(dj.slug)} tint="primary">
-      <View className="flex-row items-center gap-4">
-        <Photo uri={dj.imageUrl} width={64} height={72} framed rotate={-2} />
-        <View className="flex-1">
-          <Text variant="display" className="text-3xl leading-8 text-paper" numberOfLines={2}>
-            {dj.name}
-          </Text>
-          {!!dj.genres?.length && (
-            <View className="mt-1.5">
-              <GenreTags genres={dj.genres} limit={3} />
-            </View>
-          )}
-        </View>
-      </View>
-    </Card>
-  );
-}
-
-// "Seen 14 times" and "mostly at Nowadays" (just "at" when it's one night).
-function seenLines({ seenCount, topVenue }: PopularDj): [string, string | undefined] {
-  const seen = seenCount === 1 ? "Seen once" : `Seen ${seenCount} times`;
-  return [seen, topVenue ? `${seenCount === 1 ? "at" : "mostly at"} ${topVenue}` : undefined];
-}
-
-// The name printed on a sticker slapped over the corner of the photo.
-function NameSticker({
-  name,
-  size,
-  tint,
-  rotate,
-}: {
-  name: string;
-  size: "lg" | "md";
-  tint: "primary" | "paper";
-  rotate: number;
-}) {
-  return (
-    <View
-      className={`self-start px-2.5 py-0.5 ${tint === "primary" ? "bg-primary" : "bg-paper"}`}
-      style={{ transform: [{ rotate: `${rotate}deg` }] }}
-    >
-      <Text
-        variant="display"
-        className={`${size === "lg" ? "text-4xl leading-10" : "text-2xl leading-7"} ${tint === "primary" ? "text-paper" : "text-ink"}`}
-        numberOfLines={2}
-      >
-        {name}
-      </Text>
-    </View>
-  );
-}
-
-// This month's #1 on Browse: a full-width photo like a flyer, with the name
-// on a sticker, how often people saw them and a strip of genres.
-function PopularDjFeature({ popular }: { popular: PopularDj }) {
-  const { dj, recentCount } = popular;
-  const [seen, where] = seenLines(popular);
-  return (
-    <Link href={ROUTES.DJ(dj.slug)} asChild>
-      <Pressable className="h-60 overflow-hidden active:opacity-90">
-        <Photo uri={dj.imageUrl} />
-        <LinearGradient
-          colors={["transparent", `${colors.ink}CC`]}
-          locations={[0.35, 1]}
-          style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
-        />
-        <Text variant="display" className="absolute left-3.5 top-3 text-base text-primary-dark">
-          {recentCount ? "#1 · Popular this month" : "#1 · Most seen"}
-        </Text>
-        <View className="absolute bottom-0 left-0 right-0">
-          <View className="-ml-1.5 pr-6">
-            <NameSticker name={dj.name} size="lg" tint="primary" rotate={-2} />
-          </View>
-          <Text variant="display" className="mx-3.5 mt-1.5 text-lg text-paper" numberOfLines={1}>
-            {where ? `${seen} · ${where}` : seen}
-          </Text>
-          <View className="mt-1.5 h-7 flex-row items-center gap-3 bg-paper px-3.5">
-            <Text variant="display" className="text-base text-ink" numberOfLines={1}>
-              {dj.genres.length ? dj.genres.slice(0, 3).join(" · ") : "On the lineup at beatboxd"}
-            </Text>
-          </View>
-        </View>
-      </Pressable>
-    </Link>
-  );
-}
-
-// The rest of the chart, two to a row like record sleeves in a crate.
-function CrateDj({ popular, rank }: { popular: PopularDj; rank: number }) {
-  const { dj } = popular;
-  const [seen, where] = seenLines(popular);
-  return (
-    <Link href={ROUTES.DJ(dj.slug)} asChild>
-      <Pressable className="flex-1 gap-2 active:opacity-80" style={{ maxWidth: "50%" }}>
-        <View className="aspect-square">
-          <Photo uri={dj.imageUrl} />
-          <View className="absolute left-2 top-2">
-            <Stamp label={`#${rank}`} rim="POPULAR · BEATBOXD · " size={44} accessibilityLabel={`Number ${rank}`} />
-          </View>
-          <View className="absolute bottom-2.5 -left-1.5 right-2">
-            <NameSticker name={dj.name} size="md" tint={rank % 2 ? "primary" : "paper"} rotate={rank % 2 ? -3 : 2} />
-          </View>
-        </View>
-        <View>
-          <Text variant="display" className="text-lg leading-5 text-paper">
-            {seen}
-          </Text>
-          {!!where && (
-            <Text className="text-xs text-paper/70" numberOfLines={1}>
-              {where}
-            </Text>
-          )}
-        </View>
-      </Pressable>
-    </Link>
-  );
-}
-
-function CrateSkeleton() {
-  return (
-    <View className="gap-5">
-      <Skeleton className="h-60 w-full" />
-      <View className="flex-row gap-3.5">
-        <Skeleton className="aspect-square flex-1" />
-        <Skeleton className="aspect-square flex-1" />
-      </View>
-    </View>
-  );
-}
-
-function VenueCard({ venue }: { venue: VenueSummary }) {
-  return (
-    <Card href={ROUTES.VENUE(venue.id)}>
-      <Text variant="display" className="text-3xl leading-8 text-paper">
-        {venue.name}
-      </Text>
-      <Text variant="display" className="mt-1 text-base text-paper/60">
-        {venue.city ? `${venue.city} · ` : ""}
-        {plural(venue.reviewCount, "night")} logged
-      </Text>
-    </Card>
-  );
-}
-
-// An event ("Innervisions NY") with its totals across every night of it.
-function EventCard({ event }: { event: EventSummary }) {
-  return (
-    <Card href={ROUTES.EVENT(event.slug)} tint="accent">
-      <View className="flex-row items-center gap-3">
-        <View className="flex-1">
-          <Text variant="display" className="text-3xl leading-8 text-paper">
-            {event.name}
-          </Text>
-          <Text variant="display" className="mt-1 text-base text-zine-red-ink">
-            {plural(event.reviewCount, "night")} logged
-          </Text>
-        </View>
-        <Stamp
-          star
-          rim="LOGGED · BEATBOXD · "
-          size={52}
-          accessibilityLabel={`${plural(event.reviewCount, "night")} logged`}
-        />
-      </View>
-    </Card>
-  );
-}
-
-const ROW_PHOTO = 62;
-
-// A person as a row straight on the wall (the list splits rows with
-// hairlines): their photo, their name with where they're based beside it, a
-// line of their bio and, for a suggestion, who you know that follows them.
-// Not one Link around the row: a pressable (the follow button) nested in a
-// Link would trigger both, so only the photo/name side navigates.
-function UserRow({ user, isSelf, followedBy }: { user: User; isSelf: boolean; followedBy?: string }) {
-  return (
-    <View className="flex-row items-center gap-3 py-3.5">
-      <Link href={ROUTES.USER(user.username)} asChild>
-        <Pressable className="flex-1 flex-row items-center gap-3.5 active:opacity-80">
-          {/* Framed like the photo on their profile: square, white border,
-              their initial in pixel type when there's no picture. */}
-          <View className="border-[3px] border-paper bg-zine-panel shadow-md shadow-black/50">
-            {user.avatarUrl ? (
-              <Image
-                source={{ uri: user.avatarUrl }}
-                style={{ width: ROW_PHOTO, height: ROW_PHOTO }}
-                resizeMode="cover"
-              />
-            ) : (
-              <View className="items-center justify-center" style={{ width: ROW_PHOTO, height: ROW_PHOTO }}>
-                <Text variant="display" className="text-4xl uppercase text-paper/70">
-                  {user.username.slice(0, 1)}
-                </Text>
-              </View>
-            )}
-          </View>
-          <View className="flex-1 gap-1">
-            <View className="flex-row items-baseline gap-2">
-              <Text variant="display" className="shrink text-[22px] leading-[22px] text-paper" numberOfLines={1}>
-                @{user.username}
-              </Text>
-              {!!user.city && (
-                <View className="shrink-0 flex-row items-center gap-0.5">
-                  <Icon name="location-sharp" size={11} className="text-primary-dark" />
-                  <Text variant="display" className="text-base leading-4 text-primary-dark" numberOfLines={1}>
-                    {user.city}
-                  </Text>
-                </View>
-              )}
-            </View>
-            {!!user.bio && (
-              <Text className="text-[13px] leading-[18px] text-paper/80" numberOfLines={1}>
-                {user.bio}
-              </Text>
-            )}
-            {!!followedBy && (
-              <Text className="text-xs text-paper/55" numberOfLines={1}>
-                {followedBy}
-              </Text>
-            )}
-          </View>
-        </Pressable>
-      </Link>
-      {!isSelf && <FollowButton userId={user.id} />}
-    </View>
-  );
-}
-
-function Hairline() {
-  return <View className="h-px bg-paper/[0.12]" />;
-}
-
-function BrowseCardSkeleton({ tint }: { tint: CardTint }) {
-  const tone = skeletonTone(tint);
-  return (
-    <View className="gap-4">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <Card key={i} blank tint={tint}>
-          <View className="flex-row items-center gap-4">
-            {tint !== "accent" && <Skeleton tone={tone} className="h-[72px] w-16" />}
-            <View className="flex-1">
-              <Skeleton tone={tone} className="h-7 w-40" />
-              <Skeleton tone={tone} className="mt-2 h-4 w-28" />
-            </View>
-          </View>
-        </Card>
-      ))}
-    </View>
-  );
-}
-
-// What a list shows with no rows: its skeleton while loading, else a message.
-function ListEmpty({ loading, skeleton, message }: { loading: boolean; skeleton: ReactNode; message: string }) {
-  if (loading) return skeleton;
-  return (
-    <View className="mt-10">
-      <EmptyState message={message} />
-    </View>
-  );
-}
-
-function CrateSeparator() {
-  return <View className="h-5" />;
-}
-
-function SuggestionsLabel({ label }: { label: string }) {
-  return (
-    <Text variant="display" className="text-xl text-paper/80">
-      {label}
-    </Text>
-  );
-}
 
 const BROWSE_TABS = {
   DJS: "djs",
@@ -339,35 +58,6 @@ const BROWSE_TABS_COPY = {
     suggestions: "Popular events",
   },
 } as const satisfies Record<BrowseTab, { label: string; title: string; placeholder: string; suggestions: string }>;
-
-type PersonRow = { user: User; followedBy?: string };
-
-// With nothing typed, a signed-in person's suggestions start with friends of
-// friends (people followed by those they follow, most shared connections
-// first, each saying who), then the most-followed people they don't already
-// see above. A search shows just the matches.
-function useSuggestedPeople(
-  users: User[] | undefined,
-  suggesting: boolean,
-  meId: string | undefined,
-): PersonRow[] | undefined {
-  const api = useApi();
-  const { data: network, isError } = useQuery({
-    queryKey: queryKeys.users.suggested(),
-    queryFn: suggesting && meId ? () => unwrap(api.GET("/api/users/me/suggested", {})) : skipToken,
-  });
-  return useMemo(() => {
-    // Wait for both, so the list doesn't reorder under someone's thumb.
-    if (!users || (suggesting && meId && !network && !isError)) return undefined;
-    const rows: PersonRow[] = users.map((user) => ({ user }));
-    if (!suggesting || !network?.length) return rows;
-    const seen = new Set(network.map((s) => s.user.id));
-    return [
-      ...network.map((s) => ({ user: s.user, followedBy: formatFollowedBy(s.followedBy, s.followedByCount) })),
-      ...rows.filter((r) => !seen.has(r.user.id) && r.user.id !== meId),
-    ];
-  }, [users, network, isError, suggesting, meId]);
-}
 
 export default function BrowseScreen() {
   const [tab, setTab] = useState<BrowseTab>(BROWSE_TABS.DJS);
