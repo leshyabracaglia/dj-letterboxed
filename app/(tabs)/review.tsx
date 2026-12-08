@@ -202,7 +202,6 @@ export default function CreateReviewScreen() {
     }
     if (!isSignedIn) {
       await savePendingLog({ draft, lineup, source: state.source });
-      track("log_signup_prompted");
       setAskToSignUp(true);
       return;
     }
@@ -460,6 +459,7 @@ export default function CreateReviewScreen() {
       )}
       <SignInPromptModal
         visible={askToSignUp}
+        trigger="log_post"
         onClose={() => setAskToSignUp(false)}
         title="Your night's ready to go up"
         message="Make an account and it posts straight away, with the club stamped in your passport. It's saved till then."

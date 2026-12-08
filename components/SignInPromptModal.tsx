@@ -1,8 +1,10 @@
 import { router } from "expo-router";
+import { useEffect } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
+import { track } from "@/lib/analytics";
 import { ROUTES } from "@/lib/routes";
 import { Button, Icon, type IconName, StampSlot, Text } from "./ui";
 
@@ -35,16 +37,22 @@ const SLOTS = ["You", "Club", "Club", "City"];
 // tapped.
 export function SignInPromptModal({
   visible,
+  trigger,
   onClose,
   title = "You had to be there.",
   message = "An account keeps a record of where you've been and what you heard.",
 }: {
   visible: boolean;
+  // What they tapped, for analytics: which prompts turn into accounts.
+  trigger: "log_post" | "profile_tab" | "web_nav";
   onClose: () => void;
   title?: string;
   message?: string;
 }) {
   const { bottom } = useSafeAreaInsets();
+  useEffect(() => {
+    if (visible) track("signup_prompt_shown", { trigger });
+  }, [visible, trigger]);
   const go = (route: typeof ROUTES.SIGN_UP) => {
     onClose();
     router.push(route);

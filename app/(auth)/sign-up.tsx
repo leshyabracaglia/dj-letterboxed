@@ -27,7 +27,7 @@ export default function SignUpScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const navigateAfterAuth = async () => {
-    track("signup_completed");
+    track("signup_completed", { method: "email" });
     await signUp.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;
@@ -55,6 +55,8 @@ export default function SignUpScreen() {
       if (submitError) return;
 
       await signUp.verifications.sendEmailCode();
+      // Past the form: the email code is the step left to drop off at.
+      track("signup_started", { method: "email" });
       setPendingVerification(true);
     } finally {
       setSubmitting(false);

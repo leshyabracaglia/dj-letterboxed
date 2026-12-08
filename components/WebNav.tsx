@@ -122,7 +122,7 @@ export function WebNav() {
           </View>
         )}
       </View>
-      <SignInPromptModal visible={showSignInPrompt} onClose={() => setShowSignInPrompt(false)} />
+      <SignInPromptModal visible={showSignInPrompt} trigger="web_nav" onClose={() => setShowSignInPrompt(false)} />
     </View>
   );
 }

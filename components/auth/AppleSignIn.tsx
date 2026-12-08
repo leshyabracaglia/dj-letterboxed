@@ -31,13 +31,14 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
     if (busy) return;
     setBusy(true);
     setError(null);
+    track("apple_auth_started");
     try {
       const { createdSessionId, setActive, signUp } = await startAppleAuthenticationFlow();
       // Cancelled in Apple's sheet.
       if (!createdSessionId || !setActive) return;
       // A new account's session comes from the sign-up; an existing one's
       // from the sign-in it was handed to.
-      track(signUp?.createdSessionId === createdSessionId ? "signup_completed" : "signed_in");
+      track(signUp?.createdSessionId === createdSessionId ? "signup_completed" : "signed_in", { method: "apple" });
       await setActive({ session: createdSessionId });
       if (onDone) onDone();
       else router.dismissTo(ROUTES.FEED);

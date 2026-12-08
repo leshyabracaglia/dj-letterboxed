@@ -46,26 +46,32 @@ It's its own npm project (own `node_modules`, its own React): the root
 5. App Store Connect's privacy and support URLs can stay on beatboxd.com
    (they redirect), or be changed to app.beatboxd.com.
 
-## Sticker QR codes and analytics
+## Sticker QR codes, link sources and analytics
 
 Each sticker's QR code points at `https://beatboxd.com/?s=<id>`, the id
 being 1–32 lowercase letters, digits and dashes (`goodroom-1`,
 `nowadays-bath-2`). Keep a list of which id went where.
 
+Any other link can say where it was posted with `?ref=<id>` (or a standard
+`?utm_source=<id>`), same format: `beatboxd.com/?ref=instagram`,
+`?ref=reddit-techno`, `?ref=producthunt`.
+
 `components/SiteAnalytics.tsx` sends, to the app's PostHog project and with a
-`sticker` property on each (`none` without one):
+`sticker` property (`none` without one) and a `source` property
+(`sticker-<id>` for a sticker, else the `ref`/`utm_source`, else `none`) on
+each:
 
 - `$pageview`: a visit (a scan, for a sticker);
 - `app_store_clicked`: a tap on any App Store link.
 
 In PostHog, a funnel `$pageview` → `app_store_clicked` broken down by
-`sticker` ranks the stickers. It's cookieless (memory persistence), so the
+`source` ranks every link and sticker (`sticker` for the stickers alone). It's cookieless (memory persistence), so the
 same person scanning twice counts twice.
 
 Downloads: with `NEXT_PUBLIC_APP_STORE_PROVIDER_TOKEN` set, App Store links
-on a sticker visit carry `ct=sticker-<id>`, and App Store Connect (App
-Analytics, Sources, Campaigns) counts impressions, downloads and sessions per
-sticker. Apple only reports a campaign once it has a handful of downloads.
+on a visit with a source carry it as the campaign (`ct=sticker-<id>`,
+`ct=instagram`), and App Store Connect (App Analytics, Sources, Campaigns)
+counts impressions, downloads and sessions per source. Apple only reports a campaign once it has a handful of downloads.
 
 Vercel environment variables (Production), then redeploy:
 

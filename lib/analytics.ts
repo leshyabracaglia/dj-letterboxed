@@ -33,13 +33,15 @@ const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
 /** What someone did, as `object_verb`. Add new ones here so the names stay
  * consistent across screens. */
 export type AnalyticsEvent =
+  | "signup_prompt_shown"
+  | "signup_started"
+  | "apple_auth_started"
   | "signup_completed"
   | "signed_in"
   | "onboarding_started"
   | "onboarding_completed"
   | "log_started"
   | "log_failed"
-  | "log_signup_prompted"
   | "night_logged"
   | "checked_in"
   | "user_followed"

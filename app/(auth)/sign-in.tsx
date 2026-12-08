@@ -26,7 +26,7 @@ export default function SignInScreen() {
   const busy = fetchStatus === "fetching";
 
   const navigateAfterAuth = async () => {
-    track("signed_in");
+    track("signed_in", { method: "email" });
     await signIn.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;

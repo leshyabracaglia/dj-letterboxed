@@ -156,7 +156,7 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-      <SignInPromptModal visible={showSignInPrompt} onClose={() => setShowSignInPrompt(false)} />
+      <SignInPromptModal visible={showSignInPrompt} trigger="profile_tab" onClose={() => setShowSignInPrompt(false)} />
     </>
   );
 }
