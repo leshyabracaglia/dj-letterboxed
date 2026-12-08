@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { type ComponentProps, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -180,21 +180,40 @@ function NightsCollage() {
   );
 }
 
+/** The frame every auth screen sits in: the wall, inside the safe area (all
+ * edges unless `edges` says otherwise), scrolling clear of the keyboard,
+ * with `contentClassName` laying out what's in it. */
+export function AuthScreen({
+  children,
+  contentClassName = "flex-grow",
+  edges,
+}: {
+  children: ReactNode;
+  contentClassName?: string;
+  edges?: ComponentProps<typeof SafeAreaView>["edges"];
+}) {
+  return (
+    <WallView>
+      <SafeAreaView edges={edges} className="flex-1">
+        <KeyboardScrollView className="flex-1" contentContainerClassName={contentClassName}>
+          {children}
+        </KeyboardScrollView>
+      </SafeAreaView>
+    </WallView>
+  );
+}
+
 /** Sign in's screen: nights stuck up on the wall, and the form on a sheet of
  * violet paper filling the rest of the screen. */
 export function WallPanelScreen({ children }: { children: ReactNode }) {
   return (
-    <WallView>
-      <SafeAreaView edges={["top"]} className="flex-1">
-        <KeyboardScrollView className="flex-1" contentContainerClassName="flex-grow">
-          <View className="pt-4" />
-          <NightsCollage />
-          <View className="flex-grow bg-zine-purple px-6 pb-10 pt-6">
-            <View className="w-full max-w-md gap-3 self-center">{children}</View>
-          </View>
-        </KeyboardScrollView>
-      </SafeAreaView>
-    </WallView>
+    <AuthScreen edges={["top"]}>
+      <View className="pt-4" />
+      <NightsCollage />
+      <View className="flex-grow bg-zine-purple px-6 pb-10 pt-6">
+        <View className="w-full max-w-md gap-3 self-center">{children}</View>
+      </View>
+    </AuthScreen>
   );
 }
 
