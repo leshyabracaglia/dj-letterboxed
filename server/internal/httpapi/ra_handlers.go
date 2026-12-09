@@ -407,8 +407,9 @@ func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	fromDay, err := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
 	today := time.Now().UTC().Truncate(24 * time.Hour)
-	// The caller's day is local, so allow a day either side of the server's.
-	if err != nil || fromDay.Before(today.AddDate(0, 0, -1)) || fromDay.After(today.AddDate(0, 0, 1)) {
+	// The caller's day is local, and the app's "tonight" runs past midnight,
+	// so allow two days either side of the server's.
+	if err != nil || fromDay.Before(today.AddDate(0, 0, -2)) || fromDay.After(today.AddDate(0, 0, 2)) {
 		BadRequest(w, "from must be today (YYYY-MM-DD)")
 		return
 	}

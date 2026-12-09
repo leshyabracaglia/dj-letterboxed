@@ -4,8 +4,9 @@ import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 
 import { hasPendingLog } from "@/components/log/pendingLog";
+import { LogStamp } from "@/components/LogStamp";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
-import { GlowBar, Icon, Text, useIsDesktopWeb, WallView } from "@/components/ui";
+import { GlowBar, Text, useIsDesktopWeb, WallView } from "@/components/ui";
 import { WebNav } from "@/components/WebNav";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
@@ -16,6 +17,7 @@ const TAB_LABELS: Record<string, string> = {
   feed: "Feed",
   browse: "Browse",
   review: "Log a night",
+  discover: "Discover",
   profile: "Profile",
 };
 
@@ -23,8 +25,8 @@ const TAB_LABELS: Record<string, string> = {
 export const unstable_settings = { anchor: "feed" };
 
 // The phone tab bar from the zine mockups: pixel-type labels with a short
-// glowing bar over the active one, and logging a night as a raised white +
-// key.
+// glowing bar over the active one, and logging a night as the logo's
+// violet stamp, raised out of the middle of the bar.
 function ZineTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View
@@ -50,11 +52,12 @@ function ZineTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bott
             className="flex-1 items-center active:opacity-80"
           >
             {isLog ? (
-              <View
-                className="rounded-xl bg-paper px-5 py-2.5"
-                style={{ boxShadow: "0 0 14px 1px rgba(246,246,249,0.3)" }}
-              >
-                <Icon name="add" size={28} className="text-ink" />
+              // As tall as the other tabs, with the stamp raised out of the
+              // top of the bar.
+              <View className="h-[31px] items-center">
+                <View style={{ marginTop: -30 }}>
+                  <LogStamp />
+                </View>
               </View>
             ) : (
               <>
@@ -79,15 +82,17 @@ export default function TabsLayout() {
   const segments = useSegments();
   const isDesktopWeb = useIsDesktopWeb();
   // Browse (DJ search), Feed (falls back to Popular without a following
-  // graph) and the log tab (filled in signed out, an account asked for on
-  // posting) work without an account; Profile redirects to sign-in.
+  // graph), Discover (unranked, most attended first) and the log tab
+  // (filled in signed out, an account asked for on posting) work without an
+  // account; Profile redirects to sign-in.
   // This layout stays mounted under screens pushed over the tabs (a review,
   // a DJ page), so only gate while a tab is the current route — otherwise
   // opening /review/[id] signed out would swap the tabs for sign-in
   // underneath it, and back would land there instead of the feed.
   const onTab = segments[0] === "(tabs)";
   const activeTab = segments[segments.length - 1];
-  const isPublicTab = !onTab || activeTab === "browse" || activeTab === "feed" || activeTab === "review";
+  const isPublicTab =
+    !onTab || activeTab === "browse" || activeTab === "feed" || activeTab === "review" || activeTab === "discover";
   const promptSignIn = usePromptSignIn();
 
   const gatedTabListeners = isSignedIn
@@ -146,6 +151,12 @@ export default function TabsLayout() {
           name="review"
           options={{
             title: "Review a Set",
+          }}
+        />
+        <Tabs.Screen
+          name="discover"
+          options={{
+            title: "Discover",
           }}
         />
         <Tabs.Screen

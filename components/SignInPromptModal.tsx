@@ -31,7 +31,7 @@ const SLOTS = ["You", "Club", "Club", "City"];
 
 // What a signed-out user tapped that needs an account, for analytics: which
 // prompts turn into accounts.
-export type SignInTrigger = "log_post" | "profile_tab" | "web_nav" | "like" | "follow" | "comment" | "report";
+export type SignInTrigger = "log_post" | "profile_tab" | "web_nav" | "like" | "follow" | "comment" | "report" | "discover";
 
 type SignInPrompt = {
   trigger: SignInTrigger;

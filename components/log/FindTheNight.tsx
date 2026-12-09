@@ -1,21 +1,17 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import { ActivityIndicator, Pressable, View } from "react-native";
 
 import {
   DashedButton,
   Icon,
   type IconName,
-  KEYBOARD_DISMISS_PROPS,
   KeyboardScrollView,
-  paperAt,
-  Sheet,
-  Skeleton,
   Text,
   TextField,
   usePageContentStyle,
 } from "@/components/ui";
+import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { track } from "@/lib/analytics";
 import { useCurrentUser } from "@/lib/auth";
 import { ApiError, useApi, unwrap } from "@/lib/api/client";
@@ -25,12 +21,15 @@ import { queryKeys } from "@/lib/api/queryKeys";
 import type { CheckInInput, CheckInPlace, EventSummary, NearbyVenue, RAArea, RAEvent } from "@/lib/api/types";
 import { parseDateInputValue, toDateInputValue } from "@/lib/format";
 import { getPreciseFix, type PreciseFixError } from "@/lib/checkInLocation";
-import { getCurrentPlace } from "@/lib/location";
-import { withTimeout } from "@/lib/async";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
-import { FieldLabel, SearchField, SheetRow, SheetSkeletonRow } from "./fields";
+import { FieldLabel } from "./fields";
 import { colors } from "@/lib/colors";
+import { isIos } from "@/lib/platform";
+
+// On iPhone this search's placeholder draws lower than Browse's identical
+// field (likely its autocorrect being off), so it's nudged up while empty.
+const PLACEHOLDER_NUDGE = { transform: [{ translateY: -2 }] };
 
 // ---- Find the night ----------------------------------------------------
 
@@ -39,10 +38,6 @@ const RANGES = [
   { days: 3, label: "Last 3 nights" },
   { days: 7, label: "Past week" },
 ] as const;
-
-// How long to wait on the location prompt and a fix before falling back to
-// the city of your latest log.
-const LOCATE_TIMEOUT_MS = 10_000;
 
 // "Tonight", "Last night", else "Sat 3 Oct".
 function nightLabel(day: string) {
@@ -57,134 +52,6 @@ function raEventMatchesQuery(event: RAEvent, q: string) {
   const needle = q.toLowerCase();
   return [event.title, event.venue.name, ...event.artists.map((a) => a.name)].some((s) =>
     s.toLowerCase().includes(needle),
-  );
-}
-
-// Pick an RA area (city or region) to list nights from.
-function AreaSheet({ onPick, onClose }: { onPick: (area: RAArea) => void; onClose: () => void }) {
-  const api = useApi();
-  const [value, setValue] = useState("");
-  const query = useDebouncedValue(value.trim(), 250);
-  const { data, isFetching } = useQuery({
-    queryKey: queryKeys.ra.areas(query),
-    queryFn: () => unwrap(api.GET("/api/ra/areas", { params: { query: { q: query } } })),
-    enabled: query.length > 1,
-    retry: false,
-  });
-  const areas = query.length > 1 ? (data ?? []) : [];
-  return (
-    <Sheet title="Where are you?" onClose={onClose}>
-      <SearchField value={value} onChangeText={setValue} placeholder="Berlin, New York, London…" />
-      <ScrollView className="mt-3 shrink" {...KEYBOARD_DISMISS_PROPS}>
-        {isFetching && !areas.length && <SheetSkeletonRow />}
-        {areas.map((area) => (
-          <SheetRow
-            key={area.id}
-            left={<Icon name="location" size={20} className="text-primary-dark" />}
-            title={area.name}
-            subtitle={area.country}
-            onPress={() => onPick(area)}
-          />
-        ))}
-        {!isFetching && query.length > 1 && !areas.length && (
-          <Text className="px-4 py-3 text-paper/60">No Resident Advisor area matches &ldquo;{query}&rdquo;</Text>
-        )}
-      </ScrollView>
-    </Sheet>
-  );
-}
-
-// A small square chip under the search box ("NEAR BROOKLYN").
-function FilterChip({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className="flex-row items-center gap-1.5 border-2 border-paper/70 px-2 py-1 active:opacity-70"
-    >
-      <Icon name={icon} size={12} className="text-paper" />
-      <Text variant="display" className="text-base leading-5 text-paper">
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
-// Stands in for an RA night's row while they load: flyer, title, lineup.
-function EventRowSkeleton() {
-  return (
-    <View className="flex-row gap-3 border border-white/10 bg-zine-panel/60 p-2">
-      <Skeleton className="h-[72px] w-14" />
-      <View className="flex-1 gap-1.5 pt-0.5">
-        <Skeleton className="h-5 w-3/4" />
-        <Skeleton className="h-3 w-1/2" />
-        <Skeleton className="h-3 w-2/3" />
-        <Skeleton className="mt-1 h-4 w-8" />
-      </View>
-    </View>
-  );
-}
-
-// A night from RA as a row: its flyer (or a little ringed poster), name,
-// venue, lineup, and how many people said they were going.
-function RAEventRow({
-  event,
-  index,
-  loading,
-  disabled,
-  onPress,
-}: {
-  event: RAEvent;
-  index: number;
-  loading: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  const paper = paperAt(index);
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      className="flex-row gap-3 border border-white/10 bg-zine-panel/90 p-2 active:opacity-80"
-    >
-      {event.flyerUrl ? (
-        <Image source={{ uri: event.flyerUrl }} style={{ width: 56, height: 72 }} resizeMode="cover" />
-      ) : (
-        <View
-          style={{ width: 56, height: 72 }}
-          className={`items-center justify-center ${paper.tint === "accent" ? "bg-zine-red" : "bg-zine-purple"}`}
-        >
-          <View className="h-8 w-8 rounded-full border-2 border-paper/70 bg-ink" />
-        </View>
-      )}
-      <View className="flex-1">
-        <Text numberOfLines={2} variant="display" className="text-xl leading-5 text-paper">
-          {event.title}
-        </Text>
-        <Text numberOfLines={1} className="mt-0.5 text-xs text-paper/60">
-          {[event.venue.name, event.venue.area].filter(Boolean).join(" · ")}
-        </Text>
-        {!!event.artists.length && (
-          <Text numberOfLines={1} variant="display" className="mt-0.5 text-sm leading-4 text-primary-dark">
-            {event.artists.map((a) => a.name).join(" · ")}
-          </Text>
-        )}
-        <View className="mt-1 flex-row items-center gap-2">
-          <View className="border border-paper/60 px-1">
-            <Text variant="display" className="text-xs leading-4 text-paper">
-              RA
-            </Text>
-          </View>
-          {!!event.attending && <Text className="text-xs text-paper/60">{event.attending.toLocaleString()} going</Text>}
-        </View>
-      </View>
-      <View className="justify-center pr-1">
-        {loading ? (
-          <ActivityIndicator size="small" color={colors.paper} />
-        ) : (
-          <Icon name="chevron-forward" size={18} className="text-paper/60" />
-        )}
-      </View>
-    </Pressable>
   );
 }
 
@@ -416,7 +283,6 @@ export function FindTheNight({
 }) {
   const api = useApi();
   const { isSignedIn } = useCurrentUser();
-  const queryClient = useQueryClient();
   const contentStyle = usePageContentStyle();
   const [value, setValue] = useState("");
   // A city picked by hand; unset = where you are now, as the server finds it
@@ -432,31 +298,7 @@ export function FindTheNight({
   const to = toDateInputValue(tonight);
   const from = toDateInputValue(addDays(tonight, -(range.days - 1)));
 
-  // Where you are, each time the log tab is opened (a fix from the last ten
-  // minutes is reused). The OS asks for permission the first time; saying
-  // no - or a prompt left unanswered, or no fix within a few seconds - falls
-  // back to your latest log's city.
-  const { data: here, isPending: locating } = useQuery({
-    queryKey: queryKeys.location(),
-    queryFn: () => withTimeout(getCurrentPlace(), LOCATE_TIMEOUT_MS).catch(() => null),
-    staleTime: 10 * 60 * 1000,
-    retry: false,
-  });
-  useFocusEffect(
-    useCallback(() => {
-      queryClient.refetchQueries({ queryKey: queryKeys.location(), stale: true });
-    }, [queryClient]),
-  );
-  // The device names the city where it can; on web the server geocodes the
-  // coordinates, rounded to 2 decimals (about 1km) since only the city is
-  // needed - App Store privacy counts 3+ decimals as precise location.
-  const where = area
-    ? { areaId: area.id }
-    : here
-      ? here.city || here.region
-        ? { city: here.city, region: here.region }
-        : { lat: Number(here.latitude.toFixed(2)), lng: Number(here.longitude.toFixed(2)) }
-      : {};
+  const { where, locating } = useRAWhere(area);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: queryKeys.ra.events(where, from, to),
@@ -494,6 +336,7 @@ export function FindTheNight({
           onChangeText={setValue}
           autoCorrect={false}
           className="mt-1"
+          style={isIos && !value ? PLACEHOLDER_NUDGE : undefined}
           trailing={
             !!value && (
               <Pressable onPress={() => setValue("")} hitSlop={8} accessibilityLabel="Clear search">

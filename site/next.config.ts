@@ -8,6 +8,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.beatboxd.com";
 const APP_PATHS = [
   "/feed",
   "/browse",
+  "/discover",
   "/review",
   "/profile",
   "/notifications",

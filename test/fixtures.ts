@@ -40,6 +40,7 @@ export function anEvent(overrides: Partial<Event> = {}): Event {
     id: "event-1",
     name: "Innervisions NY",
     slug: "innervisions-ny",
+    imageUrl: null,
     createdByUserId: null,
     createdAt: AT,
     ...overrides,

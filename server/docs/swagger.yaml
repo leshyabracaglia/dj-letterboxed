@@ -62,6 +62,32 @@ definitions:
     - id
     - name
     type: object
+  DiscoverResponse:
+    properties:
+      area:
+        allOf:
+        - $ref: '#/definitions/RAArea'
+        description: |-
+          Area is the one listed (see /api/ra/events); null, with no nights,
+          when none is known.
+        x-nullable: true
+      nights:
+        description: |-
+          Nights are every upcoming night in the area, best fit for the caller
+          first; a night with score 0 has nothing they've logged on it.
+        items:
+          $ref: '#/definitions/ForYouNight'
+        type: array
+      personalized:
+        description: |-
+          Personalized is false when the caller is signed out or hasn't logged
+          anything to rank by yet, and the nights are just most attended first.
+        type: boolean
+    required:
+    - area
+    - nights
+    - personalized
+    type: object
   Dj:
     properties:
       bio:
@@ -189,6 +215,12 @@ definitions:
         x-nullable: true
       id:
         type: string
+      imageUrl:
+        description: |-
+          ImageURL is the RA flyer of the night it was first logged from, if
+          it came from Resident Advisor.
+        type: string
+        x-nullable: true
       name:
         type: string
       slug:
@@ -197,6 +229,7 @@ definitions:
     - createdAt
     - createdByUserId
     - id
+    - imageUrl
     - name
     - slug
     type: object
@@ -241,6 +274,12 @@ definitions:
         x-nullable: true
       id:
         type: string
+      imageUrl:
+        description: |-
+          ImageURL is the RA flyer of the night it was first logged from, if
+          it came from Resident Advisor.
+        type: string
+        x-nullable: true
       name:
         type: string
       reviewCount:
@@ -251,6 +290,7 @@ definitions:
     - createdAt
     - createdByUserId
     - id
+    - imageUrl
     - name
     - reviewCount
     - slug
@@ -312,6 +352,21 @@ definitions:
         type: boolean
     required:
     - following
+    type: object
+  ForYouNight:
+    properties:
+      event:
+        $ref: '#/definitions/RAEvent'
+      reasons:
+        items:
+          type: string
+        type: array
+      score:
+        type: integer
+    required:
+    - event
+    - reasons
+    - score
     type: object
   LineupEntry:
     properties:
@@ -1427,6 +1482,11 @@ definitions:
         type: string
       placeSessionToken:
         type: string
+      raEventId:
+        description: |-
+          The Resident Advisor night it was logged from, if any: its flyer
+          becomes the event's picture when the event has none yet.
+        type: string
       reviewText:
         description: What you thought of the night as a whole.
         type: string
@@ -2356,6 +2416,57 @@ paths:
           schema:
             $ref: '#/definitions/errorEnvelope'
       summary: Search Resident Advisor's areas (cities and regions) by name
+      tags:
+      - ra
+  /api/ra/discover:
+    get:
+      description: The next two weeks of nights in the caller's area (picked as for
+        /api/ra/events). Signed in, each scores by the DJs they've seen, the venues
+        they've been to and the DJs their friends saw, with the reasons why; signed
+        out, or with nothing logged, they're most attended first.
+      parameters:
+      - description: RA area id
+        in: query
+        name: areaId
+        type: string
+      - description: the caller's current city
+        in: query
+        name: city
+        type: string
+      - description: the caller's current state/province, tried when the city isn't
+          an RA area
+        in: query
+        name: region
+        type: string
+      - description: the caller's latitude, when the device couldn't name the city
+        in: query
+        name: lat
+        type: number
+      - description: the caller's longitude
+        in: query
+        name: lng
+        type: number
+      - description: the caller's today, YYYY-MM-DD
+        in: query
+        name: from
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DiscoverResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: Upcoming Resident Advisor nights, ranked by what the caller has logged
       tags:
       - ra
   /api/ra/events:

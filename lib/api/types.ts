@@ -76,6 +76,7 @@ export type RAEvent = Schemas["RAEvent"];
  * Google place (`place`, saved with `placeSessionToken`), else `name`/`city`
  * to add by hand. `eventName` is null for a night with no party name. */
 export type RAEventMatch = Schemas["RAEventMatchResponse"];
+export type DiscoverNight = Schemas["ForYouNight"];
 /** Something that happened on the caller's account. `reviewId`/`subject`
  * (the night's title) are null on follows, `commentBody` on everything but
  * comments. */

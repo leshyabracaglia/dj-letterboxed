@@ -24,6 +24,7 @@ export const ROUTES = {
   // the night's date.
   REVIEW_FROM_CHECK_IN: (venueId: string, checkedInAt: string): Href =>
     `/(tabs)/review?fromCheckInVenue=${venueId}&fromCheckInAt=${encodeURIComponent(checkedInAt)}` as Href,
+  DISCOVER: "/(tabs)/discover" as Href,
   PROFILE: "/(tabs)/profile" as Href,
   SETTINGS: "/settings" as Href,
   PRIVACY: "/privacy" as Href,

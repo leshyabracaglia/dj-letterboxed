@@ -1386,6 +1386,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ra/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Upcoming Resident Advisor nights, ranked by what the caller has logged
+         * @description The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description RA area id */
+                    areaId?: string;
+                    /** @description the caller's current city */
+                    city?: string;
+                    /** @description the caller's current state/province, tried when the city isn't an RA area */
+                    region?: string;
+                    /** @description the caller's latitude, when the device couldn't name the city */
+                    lat?: number;
+                    /** @description the caller's longitude */
+                    lng?: number;
+                    /** @description the caller's today, YYYY-MM-DD */
+                    from: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiscoverResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ra/events": {
         parameters: {
             query?: never;
@@ -3875,6 +3945,23 @@ export interface components {
             id: string;
             name: string;
         };
+        DiscoverResponse: {
+            /**
+             * @description Area is the one listed (see /api/ra/events); null, with no nights,
+             *     when none is known.
+             */
+            area: components["schemas"]["RAArea"] | null;
+            /**
+             * @description Nights are every upcoming night in the area, best fit for the caller
+             *     first; a night with score 0 has nothing they've logged on it.
+             */
+            nights: components["schemas"]["ForYouNight"][];
+            /**
+             * @description Personalized is false when the caller is signed out or hasn't logged
+             *     anything to rank by yet, and the nights are just most attended first.
+             */
+            personalized: boolean;
+        };
         Dj: {
             bio: string | null;
             createdAt: string;
@@ -3921,6 +4008,11 @@ export interface components {
             createdAt: string;
             createdByUserId: string | null;
             id: string;
+            /**
+             * @description ImageURL is the RA flyer of the night it was first logged from, if
+             *     it came from Resident Advisor.
+             */
+            imageUrl: string | null;
             name: string;
             slug: string;
         };
@@ -3938,6 +4030,11 @@ export interface components {
             createdAt: string;
             createdByUserId: string | null;
             id: string;
+            /**
+             * @description ImageURL is the RA flyer of the night it was first logged from, if
+             *     it came from Resident Advisor.
+             */
+            imageUrl: string | null;
             name: string;
             reviewCount: number;
             slug: string;
@@ -3961,6 +4058,11 @@ export interface components {
         };
         FollowingStatusResponse: {
             following: boolean;
+        };
+        ForYouNight: {
+            event: components["schemas"]["RAEvent"];
+            reasons: string[];
+            score: number;
         };
         LineupEntry: {
             dj: components["schemas"]["Dj"];
@@ -4403,6 +4505,11 @@ export interface components {
             lineup: components["schemas"]["lineupEntryInput"][];
             placeId?: string;
             placeSessionToken?: string;
+            /**
+             * @description The Resident Advisor night it was logged from, if any: its flyer
+             *     becomes the event's picture when the event has none yet.
+             */
+            raEventId?: string;
             /** @description What you thought of the night as a whole. */
             reviewText?: string;
             seenAt: string;

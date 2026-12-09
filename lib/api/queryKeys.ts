@@ -27,6 +27,9 @@ export const queryKeys = {
     events: (where: Record<string, string | number | undefined>, from: string, to: string) =>
       ["ra", "events", where, from, to] as const,
     match: (eventId: string) => ["ra", "match", eventId] as const,
+    // Upcoming nights from `from` (the caller's today), ranked for them.
+    discover: (where: Record<string, string | number | undefined>, from: string) =>
+      ["ra", "discover", where, from] as const,
   },
   tags: {
     list: (q: string) => ["tags", q] as const,

@@ -6,6 +6,7 @@ import { ROUTES } from "@/lib/routes";
 import { emitTabReselect } from "@/lib/tabReselect";
 import { NotificationsBell } from "./NotificationsBell";
 import { BrandWordmark } from "./BrandWordmark";
+import { LogStamp } from "./LogStamp";
 import { usePromptSignIn } from "./SignInPromptModal";
 import { GlowBar, Text } from "./ui";
 
@@ -21,15 +22,16 @@ function HomeLink() {
 
 // `path` is what usePathname() reports for the route (groups like (tabs)
 // are stripped), used to highlight the active link. Same order and labels
-// as the phone tab bar (app/(tabs)/_layout.tsx); `isLog` is its white key.
+// as the phone tab bar (app/(tabs)/_layout.tsx); `isLog` is its violet stamp.
 const NAV_ITEMS = [
   { href: ROUTES.FEED, path: "/feed", label: "Feed", gated: false, isLog: false },
   { href: ROUTES.BROWSE, path: "/browse", label: "Browse", gated: false, isLog: false },
   { href: ROUTES.REVIEW, path: "/review", label: "Log +", gated: false, isLog: true },
+  { href: ROUTES.DISCOVER, path: "/discover", label: "Discover", gated: false, isLog: false },
   { href: ROUTES.PROFILE, path: "/profile", label: "Profile", gated: true, isLog: false },
 ] as const;
 
-// A white raised key with dark pixel type ("LOG +", "SIGN UP").
+// A white raised key with dark pixel type ("SIGN UP").
 function KeyLabel({ label }: { label: string }) {
   return (
     <View className="rounded-xl bg-paper px-5 py-2 shadow-lg shadow-white/30">
@@ -58,7 +60,7 @@ function NavItem({
       className="items-center px-4 py-1 active:opacity-80"
     >
       {link.isLog ? (
-        <KeyLabel label={link.label} />
+        <LogStamp label={link.label} />
       ) : (
         <>
           <GlowBar isActive={isActive} />

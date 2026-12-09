@@ -30,7 +30,7 @@ export default function ProfileScreen() {
             <ProfileHeader
               user={me}
               profile={profile}
-              channel="CH 04 · Profile"
+              channel="CH 05 · Profile"
               action={
                 // Dropped a little off the top of the screen.
                 <View>

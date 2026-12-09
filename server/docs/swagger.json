@@ -1144,6 +1144,77 @@
                 }
             }
         },
+        "/api/ra/discover": {
+            "get": {
+                "description": "The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ra"
+                ],
+                "summary": "Upcoming Resident Advisor nights, ranked by what the caller has logged",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "RA area id",
+                        "name": "areaId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the caller's current city",
+                        "name": "city",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the caller's current state/province, tried when the city isn't an RA area",
+                        "name": "region",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "the caller's latitude, when the device couldn't name the city",
+                        "name": "lat",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "the caller's longitude",
+                        "name": "lng",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the caller's today, YYYY-MM-DD",
+                        "name": "from",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DiscoverResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/ra/events": {
             "get": {
                 "description": "The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, within the last two weeks.",
@@ -3341,6 +3412,36 @@
                 }
             }
         },
+        "DiscoverResponse": {
+            "type": "object",
+            "required": [
+                "area",
+                "nights",
+                "personalized"
+            ],
+            "properties": {
+                "area": {
+                    "description": "Area is the one listed (see /api/ra/events); null, with no nights,\nwhen none is known.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/RAArea"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "nights": {
+                    "description": "Nights are every upcoming night in the area, best fit for the caller\nfirst; a night with score 0 has nothing they've logged on it.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ForYouNight"
+                    }
+                },
+                "personalized": {
+                    "description": "Personalized is false when the caller is signed out or hasn't logged\nanything to rank by yet, and the nights are just most attended first.",
+                    "type": "boolean"
+                }
+            }
+        },
         "Dj": {
             "type": "object",
             "required": [
@@ -3514,6 +3615,7 @@
                 "createdAt",
                 "createdByUserId",
                 "id",
+                "imageUrl",
                 "name",
                 "slug"
             ],
@@ -3527,6 +3629,11 @@
                 },
                 "id": {
                     "type": "string"
+                },
+                "imageUrl": {
+                    "description": "ImageURL is the RA flyer of the night it was first logged from, if\nit came from Resident Advisor.",
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "name": {
                     "type": "string"
@@ -3589,6 +3696,7 @@
                 "createdAt",
                 "createdByUserId",
                 "id",
+                "imageUrl",
                 "name",
                 "reviewCount",
                 "slug"
@@ -3603,6 +3711,11 @@
                 },
                 "id": {
                     "type": "string"
+                },
+                "imageUrl": {
+                    "description": "ImageURL is the RA flyer of the night it was first logged from, if\nit came from Resident Advisor.",
+                    "type": "string",
+                    "x-nullable": true
                 },
                 "name": {
                     "type": "string"
@@ -3698,6 +3811,28 @@
             "properties": {
                 "following": {
                     "type": "boolean"
+                }
+            }
+        },
+        "ForYouNight": {
+            "type": "object",
+            "required": [
+                "event",
+                "reasons",
+                "score"
+            ],
+            "properties": {
+                "event": {
+                    "$ref": "#/definitions/RAEvent"
+                },
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "score": {
+                    "type": "integer"
                 }
             }
         },
@@ -5239,6 +5374,10 @@
                     "type": "string"
                 },
                 "placeSessionToken": {
+                    "type": "string"
+                },
+                "raEventId": {
+                    "description": "The Resident Advisor night it was logged from, if any: its flyer\nbecomes the event's picture when the event has none yet.",
                     "type": "string"
                 },
                 "reviewText": {
