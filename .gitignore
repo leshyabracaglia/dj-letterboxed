@@ -97,3 +97,6 @@ server/bin/
 /assets/beatboxd-*-artwork-only.pdf
 /assets/app-store-screenshots/
 /assets/instagram_content/
+
+# Local analysis reports
+posthog-*-report.md
