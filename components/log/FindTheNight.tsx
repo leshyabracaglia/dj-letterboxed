@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from "react-native";
+import { type ReactNode, useCallback, useState } from "react";
+import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 
 import {
   DashedButton,
@@ -13,6 +13,7 @@ import {
   Sheet,
   Skeleton,
   Text,
+  TextField,
   usePageContentStyle,
 } from "@/components/ui";
 import { track } from "@/lib/analytics";
@@ -28,7 +29,7 @@ import { getCurrentPlace } from "@/lib/location";
 import { withTimeout } from "@/lib/async";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
-import { FieldLabel, NO_WEB_OUTLINE, SearchField, SheetRow, SheetSkeletonRow } from "./fields";
+import { FieldLabel, SearchField, SheetRow, SheetSkeletonRow } from "./fields";
 import { colors } from "@/lib/colors";
 
 // ---- Find the night ----------------------------------------------------
@@ -399,11 +400,15 @@ function CheckInStrip() {
 // already on Beatboxd. Picking an RA night fills the poster from it; a blank
 // poster is always one tap away.
 export function FindTheNight({
+  drafts,
   matchingId,
   onPickRA,
   onPickEvent,
   onStartBlank,
 }: {
+  // Shown above the search until something's typed: the nights you
+  // started and haven't posted.
+  drafts?: ReactNode;
   matchingId?: string;
   onPickRA: (event: RAEvent) => void;
   onPickEvent: (event: EventSummary) => void;
@@ -475,23 +480,28 @@ export function FindTheNight({
     <>
       <KeyboardScrollView contentContainerStyle={contentStyle}>
         <View className="mt-2" />
+        {!query && !!drafts && (
+          <>
+            {drafts}
+            <View className="mt-6" />
+          </>
+        )}
         <FieldLabel>Who, where, or what party?</FieldLabel>
-        <View className="mt-1 flex-row items-center gap-2 border-2 border-paper/80 bg-ink px-3">
-          <Icon name="search" size={16} className="text-paper/70" />
-          <TextInput
-            placeholder="DJ, venue or party name"
-            value={value}
-            onChangeText={setValue}
-            autoCorrect={false}
-            className="flex-1 py-3 text-paper placeholder:text-paper/40"
-            style={NO_WEB_OUTLINE}
-          />
-          {!!value && (
-            <Pressable onPress={() => setValue("")} hitSlop={8} accessibilityLabel="Clear search">
-              <Icon name="close" size={18} className="text-paper/70" />
-            </Pressable>
-          )}
-        </View>
+        <TextField
+          icon="search"
+          placeholder="DJ, venue or party name"
+          value={value}
+          onChangeText={setValue}
+          autoCorrect={false}
+          className="mt-1"
+          trailing={
+            !!value && (
+              <Pressable onPress={() => setValue("")} hitSlop={8} accessibilityLabel="Clear search">
+                <Icon name="close" size={18} className="text-paper/70" />
+              </Pressable>
+            )
+          }
+        />
         <View className="mt-2 flex-row flex-wrap gap-2">
           <FilterChip
             icon="location-outline"

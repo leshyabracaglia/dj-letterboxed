@@ -80,7 +80,9 @@ describe("logFormReducer", () => {
       { type: "setError", error: "oops" },
       { type: "reset" },
     );
-    expect(state).toEqual({ ...initialLogFormState(), draft: expect.any(Object) });
+    // All but openCount, which keeps counting so autosave can tell this
+    // opening of the form from the next.
+    expect(state).toEqual({ ...initialLogFormState(), draft: expect.any(Object), openCount: 1 });
   });
 
   describe("tracks", () => {
@@ -118,5 +120,19 @@ describe("logFormReducer", () => {
       expect(state.draft.tracks).toEqual([]);
       expect(state.trackSheet).toBeUndefined();
     });
+  });
+});
+
+describe("logFormReducer drafts", () => {
+  it("opens a saved draft with its id, counting each open", () => {
+    const draft = initialLogFormState().draft;
+    const state = run({ type: "openForm", draft }, { type: "reset" }, { type: "openForm", draft, draftId: "d1" });
+    expect(state).toMatchObject({ draftId: "d1", openCount: 2 });
+  });
+
+  it("keeps the id a first save made, and forgets it on reset", () => {
+    const opened = run({ type: "openForm", draft: initialLogFormState().draft }, { type: "setDraftId", draftId: "d2" });
+    expect(opened.draftId).toBe("d2");
+    expect(logFormReducer(opened, { type: "reset" }).draftId).toBeUndefined();
   });
 });

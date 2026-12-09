@@ -761,6 +761,21 @@ func seedYou(ctx context.Context, pool queries.DBTX, clerkID string, logNight lo
 	must(pool.Exec(ctx, "UPDATE users SET whats_new_seen = 0, city = 'Brooklyn' WHERE id = $1", you.ID))
 	log := func(n night) *db.Review { n.user = you; return must(logNight(n)) }
 
+	// A night started and not posted yet, at the top of the log tab's
+	// search (the app's draft shape, components/log/savedDrafts.ts).
+	must(queries.SaveReviewDraft(ctx, pool, you.ID, "0b7a7c55-1d1e-4c6a-9a39-5f0c2d6a1e01", `{
+		"version": 1,
+		"draft": {
+			"eventPick": {"type": "new", "name": "Mister Sunday"},
+			"venuePick": {"type": "typed", "name": "Nowadays", "city": "Brooklyn"},
+			"seenAt": "2026-11-30", "isDay": true, "isNight": false,
+			"tags": ["sunny"], "reviewText": "Half written on the train home: the last hour was",
+			"tracks": [], "taggedUsers": []
+		},
+		"lineup": [{"key": "new-justin carter", "pick": {"type": "new", "input": {"name": "Justin Carter"}},
+			"reviewText": "", "reviewing": false, "caught": true}]
+	}`))
+
 	// Rush at Good Room with carla, checked in (verified) - she and you
 	// were each told the other was there too - and tagged by her.
 	rushNight := log(night{

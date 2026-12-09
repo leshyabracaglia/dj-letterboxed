@@ -28,6 +28,11 @@ export type LogFormState = {
   sourceReviewId?: string;
   // Where this log started, for analytics.
   source?: LogSource;
+  // The saved draft this form is kept as (savedDrafts), once it's been
+  // saved or when one was reopened.
+  draftId?: string;
+  // Goes up each time the form opens, so autosave knows where it started.
+  openCount: number;
   error?: string;
   // Required fields the last submit found missing, outlined on the form.
   venueMissing: boolean;
@@ -54,8 +59,10 @@ export type LogFormAction =
       filledFrom?: string;
       sourceReviewId?: string;
       source?: LogSource;
+      draftId?: string;
       error?: string;
     }
+  | { type: "setDraftId"; draftId: string }
   | { type: "updateDraft"; changes: Partial<ReviewDraft> }
   | { type: "updateEntry"; key: string; changes: Partial<DraftLineupEntry> }
   | { type: "removeEntry"; key: string }
@@ -80,6 +87,7 @@ export function initialLogFormState(): LogFormState {
     stage: "search",
     draft: emptyDraft(),
     lineup: [],
+    openCount: 0,
     venueMissing: false,
     venueSheetQuery: "",
     addingDj: false,
@@ -103,7 +111,7 @@ function addPick(lineup: DraftLineupEntry[], pick: ArtistPick): DraftLineupEntry
 export function logFormReducer(state: LogFormState, action: LogFormAction): LogFormState {
   switch (action.type) {
     case "reset":
-      return initialLogFormState();
+      return { ...initialLogFormState(), openCount: state.openCount };
     case "openForm":
       return {
         ...state,
@@ -113,8 +121,12 @@ export function logFormReducer(state: LogFormState, action: LogFormAction): LogF
         filledFrom: action.filledFrom,
         sourceReviewId: action.sourceReviewId,
         source: action.source,
+        draftId: action.draftId,
+        openCount: state.openCount + 1,
         error: action.error,
       };
+    case "setDraftId":
+      return { ...state, draftId: action.draftId };
     case "updateDraft": {
       const { changes } = action;
       return {

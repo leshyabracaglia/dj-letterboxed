@@ -28,6 +28,9 @@ export type Event = Schemas["Event"];
  * wrote one), tags, tagged friends, likes and comments. `venue`/`venueId`
  * are null only on nights migrated from reviews that never had one. */
 export type Review = Schemas["ReviewDTO"];
+/** A night someone started logging and hasn't posted: `data` is the log
+ * form's state as JSON, read with parseSavedDraft (components/log/savedDrafts). */
+export type SavedReviewDraft = Schemas["ReviewDraft"];
 /** A review fetched by id (GET /reviews/{id}), which always includes who
  * posted it. */
 export type ReviewDetail = Review & { user: User };

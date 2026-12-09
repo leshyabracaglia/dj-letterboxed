@@ -907,6 +907,22 @@ definitions:
     - venueId
     - verified
     type: object
+  ReviewDraft:
+    properties:
+      createdAt:
+        type: string
+      data:
+        type: string
+      id:
+        type: string
+      updatedAt:
+        type: string
+    required:
+    - createdAt
+    - data
+    - id
+    - updatedAt
+    type: object
   ReviewTrack:
     properties:
       artist:
@@ -1481,6 +1497,16 @@ definitions:
     required:
     - platform
     - token
+    type: object
+  saveReviewDraftRequest:
+    properties:
+      data:
+        description: |-
+          The log form's state, in the app's own (versioned) shape: a JSON
+          object, as text.
+        type: string
+    required:
+    - data
     type: object
   setFavoriteVenuesRequest:
     properties:
@@ -2454,6 +2480,94 @@ paths:
       summary: Report a review, comment, track clip or user for moderation
       tags:
       - moderation
+  /api/review-drafts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/ReviewDraft'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: The caller's unfinished nights, the last worked on first
+      tags:
+      - reviews
+  /api/review-drafts/{id}:
+    delete:
+      parameters:
+      - description: draft id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Throw away an unfinished night (or drop it once it's posted)
+      tags:
+      - reviews
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: draft id (a uuid the app made)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: the log form's state
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/saveReviewDraftRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ReviewDraft'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Save an unfinished night (created on first save, replaced after; the
+        app makes the id)
+      tags:
+      - reviews
   /api/reviews:
     post:
       consumes:

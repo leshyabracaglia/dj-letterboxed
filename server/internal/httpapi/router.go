@@ -134,6 +134,10 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.With(limitByUser(20, time.Hour)).Post("/reviews", h.CreateReview)
 			r.Patch("/reviews/{id}", h.UpdateReview)
 			r.Delete("/reviews/{id}", h.DeleteReview)
+			// Autosaved from the log form (debounced), so a roomier cap.
+			r.Get("/review-drafts", h.ListReviewDrafts)
+			r.With(limitByUser(600, time.Hour)).Put("/review-drafts/{id}", h.SaveReviewDraft)
+			r.Delete("/review-drafts/{id}", h.DeleteReviewDraft)
 			r.Post("/reviews/{id}/like", h.LikeReview)
 			r.Delete("/reviews/{id}/like", h.UnlikeReview)
 			r.With(limitByUser(100, time.Hour)).Post("/reviews/{id}/comments", h.AddComment)
@@ -184,7 +188,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 			origin = "*"
 		}
 		w.Header().Set("Access-Control-Allow-Origin", origin)
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "authorization, content-type")
 		w.Header().Set("Vary", "Origin")
 

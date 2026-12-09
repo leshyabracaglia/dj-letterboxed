@@ -57,6 +57,10 @@ export const queryKeys = {
   follows: {
     isFollowing: (userId: string) => ["follows", "is-following", userId] as const,
   },
+  // The caller's unfinished nights (components/log/savedDrafts).
+  reviewDrafts: {
+    list: () => ["reviewDrafts"] as const,
+  },
   reviews: {
     byId: (id: string) => ["reviews", id] as const,
     byUser: (username: string) => ["reviews", "user", username] as const,

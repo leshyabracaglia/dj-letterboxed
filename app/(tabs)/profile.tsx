@@ -32,14 +32,19 @@ export default function ProfileScreen() {
               profile={profile}
               channel="CH 04 · Profile"
               action={
-                <Pressable
-                  onPress={() => router.push(ROUTES.SETTINGS)}
-                  accessibilityLabel="Settings"
-                  hitSlop={8}
-                  className="h-11 w-11 items-center justify-center rounded-xl bg-black/85 active:opacity-80"
-                >
-                  <Icon name="settings-outline" size={20} className="text-paper" />
-                </Pressable>
+                // Dropped a little off the top of the screen.
+                <View>
+                  <View className="h-3" />
+                  <Pressable
+                    onPress={() => router.push(ROUTES.SETTINGS)}
+                    accessibilityLabel="Settings"
+                    hitSlop={8}
+                    // A stamp seal, like the feed's notifications bell.
+                    className="h-11 w-11 items-center justify-center rounded-full border-2 border-paper bg-ink active:opacity-80"
+                  >
+                    <Icon name="settings-outline" size={20} className="text-paper" />
+                  </Pressable>
+                </View>
               }
             />
             <View className="h-4" />

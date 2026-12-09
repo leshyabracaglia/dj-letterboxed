@@ -42,6 +42,8 @@ export type AnalyticsEvent =
   | "onboarding_completed"
   | "log_started"
   | "log_failed"
+  | "draft_resumed"
+  | "draft_discarded"
   | "night_logged"
   | "checked_in"
   | "user_followed"

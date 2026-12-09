@@ -3,7 +3,7 @@ import { Link, router, Stack } from "expo-router";
 import { useEffect, useRef } from "react";
 import { FlatList, Pressable, View } from "react-native";
 
-import { Avatar, Icon, type IconName, Page, RowSeparator, Skeleton, Text, usePageContentStyle } from "@/components/ui";
+import { Avatar, Icon, type IconName, Page, Skeleton, Text, usePageContentStyle } from "@/components/ui";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { Notification, UnreadNotificationsResponse } from "@/lib/api/types";
@@ -54,7 +54,6 @@ export default function NotificationsScreen() {
             <NotificationRow notification={item.notification} />
           )
         }
-        ItemSeparatorComponent={RowSeparator}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (hasNextPage && !isFetchingNextPage) fetchNextPage();
@@ -100,11 +99,16 @@ function withSections(notifications: Notification[]): ListItem[] {
   return [{ kind: "section", label: "New" }, ...rows(unread), { kind: "section", label: "Earlier" }, ...rows(read)];
 }
 
+// "New" in violet over a violet rule, "Earlier" in grey.
 function SectionLabel({ label, first }: { label: string; first: boolean }) {
+  const isNew = label === "New";
   return (
-    <Text variant="display" className={`text-xl text-paper/70 ${first ? "" : "mt-4"}`}>
-      {label}
-    </Text>
+    <View className={`flex-row items-center gap-2.5 pb-2 ${first ? "" : "pt-6"}`}>
+      <Text variant="display" className={`text-xl ${isNew ? "text-zine-red-ink" : "text-paper/55"}`}>
+        {label}
+      </Text>
+      <View className={`h-px flex-1 ${isNew ? "bg-accent/50" : "bg-paper/10"}`} />
+    </View>
   );
 }
 
@@ -128,7 +132,7 @@ function describe(n: Notification): string {
   }
 }
 
-// The badge on the avatar: what happened, at a glance.
+// The seal on the avatar: what happened, at a glance.
 const TYPE_ICONS: Record<Notification["type"], IconName> = {
   follow: "person-add",
   like: "heart",
@@ -139,17 +143,16 @@ const TYPE_ICONS: Record<Notification["type"], IconName> = {
   here_too: "location",
 };
 
-const AVATAR = 40;
+const AVATAR = 44;
 
 function NotificationRow({ notification: n }: { notification: Notification }) {
   const href = n.reviewId ? ROUTES.REVIEW_DETAIL(n.reviewId) : ROUTES.USER(n.actor.username);
   return (
     <Link href={href} asChild>
+      {/* Open rows on the wall, a thin rule under each; unread ones washed violet. */}
       <Pressable
-        className={`flex-row items-start gap-3 border-y border-r p-3 active:opacity-90 ${
-          n.isUnread
-            ? "border-l-4 border-y-white/10 border-l-zine-purple border-r-white/10 bg-zine-panel"
-            : "border-l border-white/10 bg-zine-panel/80"
+        className={`flex-row items-start gap-3 border-b border-paper/[0.08] px-3 py-3.5 active:opacity-80 ${
+          n.isUnread ? "bg-primary/15" : ""
         }`}
       >
         <Pressable
@@ -163,24 +166,27 @@ function NotificationRow({ notification: n }: { notification: Notification }) {
           <View className="overflow-hidden rounded-full" style={{ width: AVATAR, height: AVATAR }}>
             <Avatar uri={n.actor.avatarUrl} name={n.actor.username} size={AVATAR} />
           </View>
-          <View className="absolute -bottom-1 -right-1 h-5 w-5 items-center justify-center rounded-full border-2 border-ink bg-zine-purple">
-            <Icon name={TYPE_ICONS[n.type]} size={10} className="text-paper" />
+          <View className="absolute -bottom-1 -right-1.5 h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-paper bg-ink">
+            <Icon name={TYPE_ICONS[n.type]} size={11} className="text-paper" />
           </View>
         </Pressable>
-        <View className="flex-1 gap-1">
+        <View className="flex-1 gap-1.5">
           <View className="flex-row items-start gap-2">
-            <Text className="flex-1 text-[15px] leading-5 text-paper/85">
-              <Text variant="display" className="text-lg leading-5 text-paper">
+            <View className="flex-1">
+              <Text variant="display" className="text-[21px] leading-5 text-paper">
                 {n.actor.username}
-              </Text>{" "}
-              {describe(n)}
-            </Text>
-            <Text className={`text-xs ${n.isUnread ? "text-primary-dark" : "text-paper/50"}`}>
+              </Text>
+              <Text className="text-[15px] leading-5 text-paper/80">{describe(n)}</Text>
+            </View>
+            <Text variant="display" className={`text-[17px] ${n.isUnread ? "text-primary-dark" : "text-paper/50"}`}>
               {formatTimeAgo(n.createdAt)}
             </Text>
           </View>
           {!!n.commentBody && (
-            <Text className="border-l-2 border-paper/25 pl-2 text-sm text-paper/70" numberOfLines={2}>
+            <Text
+              className="border border-paper/10 bg-zine-panel px-2.5 py-2 text-sm leading-5 text-paper/75"
+              numberOfLines={2}
+            >
               {n.commentBody}
             </Text>
           )}
@@ -190,7 +196,7 @@ function NotificationRow({ notification: n }: { notification: Notification }) {
                 e.stopPropagation();
                 router.push(ROUTES.REVIEW_FROM(n.reviewId!));
               }}
-              className="mt-1 flex-row items-center gap-1.5 self-start bg-zine-purple px-3 py-1.5 active:opacity-80"
+              className="mt-0.5 flex-row items-center gap-1.5 self-start bg-primary px-3 py-1.5 active:opacity-80"
             >
               <Icon name="add" size={14} className="text-paper" />
               <Text variant="display" className="text-base leading-5 text-paper">
@@ -206,10 +212,10 @@ function NotificationRow({ notification: n }: { notification: Notification }) {
 
 function NotificationSkeleton({ count }: { count: number }) {
   return (
-    <View className="gap-2">
+    <View>
       {Array.from({ length: count }).map((_, i) => (
-        <View key={i} className="flex-row items-center gap-3 border border-white/10 bg-zine-panel/80 p-3">
-          <Skeleton className="h-10 w-10 rounded-full" />
+        <View key={i} className="flex-row items-center gap-3 border-b border-paper/[0.08] px-3 py-3.5">
+          <Skeleton className="h-11 w-11 rounded-full" />
           <View className="flex-1">
             <Skeleton className="h-4 w-56" />
             <Skeleton className="mt-1.5 h-3 w-12" />

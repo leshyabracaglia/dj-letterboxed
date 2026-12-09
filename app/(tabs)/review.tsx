@@ -21,6 +21,8 @@ import { FieldLabel, LinedInput, SectionHeading } from "@/components/log/fields"
 import { FindTheNight } from "@/components/log/FindTheNight";
 import { ArtistSearchInput, CaughtList, CreateArtistSheet } from "@/components/log/lineup";
 import { NightPoster, PosterCaption } from "@/components/log/NightPoster";
+import { DraftsList } from "@/components/log/DraftsList";
+import { useDraftAutosave, useSavedDrafts, withAvailableClips, type SavedDraft } from "@/components/log/savedDrafts";
 import { DateSheet, EventSheet, VenueSheet } from "@/components/log/sheets";
 import { DraftTrackList, TrackSheet } from "@/components/log/TrackSheet";
 import { TagPicker } from "@/components/log/TagPicker";
@@ -57,6 +59,38 @@ export default function CreateReviewScreen() {
   const { logNight, pending } = useLogNight();
   const { state, dispatch, caught, listedLineup, editingEntry, editingTrack } = useLogForm();
   const { draft, lineup } = state;
+  const { data: savedDrafts } = useSavedDrafts();
+  // Signed in, the form is kept as a draft as it's filled in, to finish
+  // later from the top of the search (on any device).
+  const autosave = useDraftAutosave({
+    enabled: !!isSignedIn && state.stage === "form",
+    paused: pending,
+    openCount: state.openCount,
+    draftId: state.draftId,
+    contents: {
+      draft,
+      lineup,
+      filledFrom: state.filledFrom,
+      sourceReviewId: state.sourceReviewId,
+      source: state.source,
+    },
+    onCreated: (draftId) => dispatch({ type: "setDraftId", draftId }),
+  });
+  // Set while a saved draft reopens, so it isn't counted as a new log.
+  const resumingDraft = useRef(false);
+  const resumeDraft = (saved: SavedDraft) => {
+    resumingDraft.current = true;
+    track("draft_resumed");
+    dispatch({
+      type: "openForm",
+      draft: withAvailableClips(saved.draft),
+      lineup: saved.lineup,
+      filledFrom: saved.filledFrom,
+      sourceReviewId: saved.sourceReviewId,
+      source: saved.source,
+      draftId: saved.id,
+    });
+  };
   const { fromReview, fromCheckInVenue, fromCheckInAt } = useLocalSearchParams<{
     fromReview?: string;
     fromCheckInVenue?: string;
@@ -212,6 +246,8 @@ export default function CreateReviewScreen() {
         source: state.source,
         onDjSaved: (key, dj) => updateEntry(key, { pick: { type: "existing", dj } }),
       });
+      // Posted, so its draft goes.
+      if (state.draftId) autosave.discard(state.draftId).catch(() => {});
       // The tab stays mounted behind the review page, so clear it for the
       // next log rather than leaving this one's answers filled in on back.
       dispatch({ type: "reset" });
@@ -236,7 +272,12 @@ export default function CreateReviewScreen() {
   // Each time the poster form opens, wherever it was started from (not when
   // a night kept through sign-up comes back).
   useEffect(() => {
-    if (stage !== "form" || !source || resuming.current) return;
+    if (stage !== "form") return;
+    if (resumingDraft.current) {
+      resumingDraft.current = false;
+      return;
+    }
+    if (!source || resuming.current) return;
     track("log_started", { source });
   }, [stage, source, resuming]);
 
@@ -257,6 +298,7 @@ export default function CreateReviewScreen() {
       <Page title="Log a night" channel="CH 03 · Log">
         {!!state.error && <Text className="mx-3 text-stamp-red">{state.error}</Text>}
         <FindTheNight
+          drafts={!!savedDrafts?.length && <DraftsList drafts={savedDrafts} onResume={resumeDraft} />}
           matchingId={matchingId}
           onPickRA={(event) => matchRAEvent.mutate(event)}
           onPickEvent={(event) => startBlank(undefined, { type: "existing", event })}
@@ -269,17 +311,26 @@ export default function CreateReviewScreen() {
   return (
     <Page title="Log a night" channel="CH 03 · Log">
       <KeyboardScrollView ref={scrollRef} contentContainerStyle={contentStyle}>
-        <Pressable
-          onPress={() => dispatch({ type: "reset" })}
-          hitSlop={8}
-          accessibilityLabel="Back to search"
-          className="mt-1 flex-row items-center gap-1 self-start active:opacity-70"
-        >
-          <Icon name="chevron-back" size={16} className="text-paper/70" />
-          <Text variant="display" className="text-base text-paper/70">
-            Search again
-          </Text>
-        </Pressable>
+        <View className="mt-1 flex-row items-center justify-between gap-3">
+          <Pressable
+            onPress={() => {
+              // Kept as a draft, listed on the search.
+              autosave.flush();
+              dispatch({ type: "reset" });
+            }}
+            hitSlop={8}
+            accessibilityLabel="Back to search"
+            className="flex-row items-center gap-1 active:opacity-70"
+          >
+            <Icon name="chevron-back" size={16} className="text-paper/70" />
+            <Text variant="display" className="text-base text-paper/70">
+              Search again
+            </Text>
+          </Pressable>
+          {!!state.draftId && autosave.status !== "idle" && (
+            <Text className="text-xs text-paper/60">{DRAFT_STATUS[autosave.status]}</Text>
+          )}
+        </View>
         <View className="mt-2">
           <NightPoster
             draft={draft}
@@ -347,10 +398,7 @@ export default function CreateReviewScreen() {
             aside={trackCount ? `${trackCount} of ${MAX_TRACKS}` : undefined}
           />
           <Card tint="accent" className="gap-3">
-            <Text className="text-zine-red-ink">
-              The ones that stuck with you, Shazamed or still an ID. Say who played them, or leave them as the
-              night&apos;s.
-            </Text>
+            <Text className="text-zine-red-ink">The ones that stuck with you, known or request an ID.</Text>
             <DraftTrackList
               tracks={draft.tracks}
               addLabel="Add a track"
@@ -366,21 +414,13 @@ export default function CreateReviewScreen() {
         <View className="mt-8 gap-4">
           <SectionHeading number="03" title="The night overall" numberClassName="text-stamp-red" />
           <Card tint="neutral" className="gap-5 pb-5">
-            <View className="gap-2">
-              <FieldLabel>What was it like</FieldLabel>
-              <TagPicker
-                tags={draft.tags}
-                onAdd={(tag) => updateDraft({ tags: [...draft.tags, tag] })}
-                onRemove={(tag) => updateDraft({ tags: draft.tags.filter((t) => t !== tag) })}
-              />
-            </View>
             <View className="gap-1">
               <FieldLabel>Review</FieldLabel>
               <LinedInput
                 value={draft.reviewText}
                 onChangeText={(reviewText) => updateDraft({ reviewText })}
                 placeholder="How was the night?"
-                lines={5}
+                lines={3}
               />
             </View>
             {/* Friends come with an account; they can be tagged after posting. */}
@@ -396,6 +436,14 @@ export default function CreateReviewScreen() {
                 />
               </View>
             )}
+            <View className="gap-2">
+              <FieldLabel>What was it like</FieldLabel>
+              <TagPicker
+                tags={draft.tags}
+                onAdd={(tag) => updateDraft({ tags: [...draft.tags, tag] })}
+                onRemove={(tag) => updateDraft({ tags: draft.tags.filter((t) => t !== tag) })}
+              />
+            </View>
           </Card>
         </View>
 
@@ -467,3 +515,9 @@ export default function CreateReviewScreen() {
     </Page>
   );
 }
+
+const DRAFT_STATUS = {
+  saving: "Saving draft…",
+  saved: "Draft saved",
+  error: "Couldn't save the draft",
+} as const;
