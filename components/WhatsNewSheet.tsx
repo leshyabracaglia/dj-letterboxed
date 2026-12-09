@@ -4,44 +4,40 @@ import { Pressable, View } from "react-native";
 import { Button, Icon, Sheet, Text, type IconName } from "@/components/ui";
 
 // Bump with new slides for a later release, along with the default of
-// users.whats_new_seen (migration 0030) so new accounts skip it.
-export const WHATS_NEW_VERSION = 1;
+// users.whats_new_seen (its own migration: 0030 for 1, 0036 for 2) so new
+// accounts skip it.
+export const WHATS_NEW_VERSION = 2;
 
 const SLIDES: { icon: IconName; title: string; body: string }[] = [
   {
-    icon: "chatbubble-ellipses-outline",
-    title: "No more ratings",
-    body: "Nights and sets aren't scored anymore. Say what made the night, not a number.",
+    icon: "calendar-outline",
+    title: "Discover",
+    body: "A new tab with the next two weeks of nights near you. The top ones are picked from the DJs and clubs you've logged and what your friends saw, each with why.",
+  },
+  {
+    icon: "mic-outline",
+    title: "Say it instead",
+    body: "Tap the mic on any review box and talk. Your phone types it out, DJ names from the lineup included.",
   },
   {
     icon: "document-text-outline",
-    title: "Reviews are just reviews",
-    body: "Your night is your review: write about the whole night, and about any DJ's set you caught.",
+    title: "Finish it later",
+    body: "A night you start logging saves as you go. Pick it back up from the log tab, on any device.",
   },
   {
-    icon: "musical-notes-outline",
-    title: "Tracks that stood out",
-    body: "Add up to 10 tracks to a night from Spotify, a pasted link, or typed in. Can't name one? Post it as an ID, and people can suggest what it was. You accept the right one, and they get the credit.",
-  },
-  {
-    icon: "location-outline",
-    title: "Check in and get stamped",
-    body: "Check in at the club to verify your night. Every club you've logged or checked in at gets stamped in your passport, and you can pin up to three favorites.",
+    icon: "albums-outline",
+    title: "Flyers",
+    body: "Log a night from Resident Advisor and its flyer goes up on the event's page.",
   },
   {
     icon: "people-outline",
-    title: "Your friend's here too",
-    body: "Check in at a club, and if a friend (someone you both follow) checked in there tonight, you'll both get a heads-up.",
+    title: "Friends of friends",
+    body: "Browse > People starts with people your friends follow, so you can find who you were out with.",
   },
   {
-    icon: "list-outline",
-    title: "Lists",
-    body: 'Curate nights or single sets, such as "best closing sets of the summer", with a note on each.',
-  },
-  {
-    icon: "disc-outline",
-    title: "DJ pages, by the crowd",
-    body: "Every DJ page now shows the tracks people loved and how people describe their sets.",
+    icon: "notifications-outline",
+    title: "Sunday reminder",
+    body: "Went out and didn't log it? You'll get one nudge on Sunday afternoon. Turn it off under Reminders in Settings.",
   },
 ];
 

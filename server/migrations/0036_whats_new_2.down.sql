@@ -1,0 +1,1 @@
+ALTER TABLE users ALTER COLUMN whats_new_seen SET DEFAULT 1;
