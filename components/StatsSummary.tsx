@@ -421,7 +421,7 @@ function PassportStamp({ stamp, index, onPress }: { stamp: Visit; index: number;
 // keeps the ink of its place in it.
 function PassportPage({ stamps, total, onPress }: { stamps: Visit[]; total: number; onPress: (stamp: Visit) => void }) {
   return (
-    <View className="flex-row flex-wrap items-center justify-center gap-x-4 gap-y-5 py-3">
+    <View className="flex-row flex-wrap items-center gap-x-4 gap-y-5 py-3">
       {stamps.map((stamp, i) => (
         <PassportStamp key={stamp.venueId} stamp={stamp} index={total - 1 - i} onPress={() => onPress(stamp)} />
       ))}

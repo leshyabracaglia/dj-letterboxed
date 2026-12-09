@@ -305,7 +305,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The DJs people logged most in the last 30 days (then all time), with how often each was seen and where most */
+        /** The DJs people logged most, a night in the last 30 days counting three times, with how often each was seen and where most */
         get: {
             parameters: {
                 query?: {

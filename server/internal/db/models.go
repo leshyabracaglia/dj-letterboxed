@@ -1,6 +1,9 @@
 package db
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type User struct {
 	ID          string    `json:"id"`
@@ -28,6 +31,16 @@ type Dj struct {
 	UpdatedAt       time.Time `json:"updatedAt"`
 }
 
+// MarshalJSON sends a DJ saved without genres (a NULL column) as [], not
+// null: the API promises an array and the client reads its length.
+func (d Dj) MarshalJSON() ([]byte, error) {
+	type plain Dj
+	if d.Genres == nil {
+		d.Genres = []string{}
+	}
+	return json.Marshal(plain(d))
+}
+
 type Venue struct {
 	ID              string    `json:"id"`
 	Name            string    `json:"name"`
@@ -44,9 +57,12 @@ type Venue struct {
 // on many dates, and collects every log of it. Unique by lower(name) and
 // slug.
 type Event struct {
-	ID              string    `json:"id"`
-	Name            string    `json:"name"`
-	Slug            string    `json:"slug"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+	// ImageURL is the RA flyer of the night it was first logged from, if
+	// it came from Resident Advisor.
+	ImageURL        *string   `json:"imageUrl" extensions:"x-nullable"`
 	CreatedByUserID *string   `json:"createdByUserId" extensions:"x-nullable"`
 	CreatedAt       time.Time `json:"createdAt"`
 }

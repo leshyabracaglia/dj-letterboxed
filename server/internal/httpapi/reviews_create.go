@@ -116,8 +116,11 @@ func nonEmpty(s *string) *string {
 // by name); neither means a night with no event name, just the venue. The
 // venue is required and given as in venueInput.
 type createReviewRequest struct {
-	EventID           *string `json:"eventId,omitempty"`
-	EventName         *string `json:"eventName,omitempty"`
+	EventID   *string `json:"eventId,omitempty"`
+	EventName *string `json:"eventName,omitempty"`
+	// The Resident Advisor night it was logged from, if any: its flyer
+	// becomes the event's picture when the event has none yet.
+	RAEventID         *string `json:"raEventId,omitempty"`
 	Venue             string  `json:"venue,omitempty"`
 	VenueID           *string `json:"venueId,omitempty"`
 	PlaceID           *string `json:"placeId,omitempty"`
@@ -326,6 +329,9 @@ func (h *Handlers) CreateReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// So is reading the RA night's flyer (cached from when it was picked).
+	raEvent := h.loggedRAEvent(ctx, req.RAEventID)
+
 	tx, err := h.Pool.Begin(ctx)
 	if err != nil {
 		InternalError(w, err)
@@ -341,6 +347,14 @@ func (h *Handlers) CreateReview(w http.ResponseWriter, r *http.Request) {
 	var eventID *string
 	if event != nil {
 		eventID = &event.ID
+		if raEvent != nil && event.ImageURL == nil {
+			if img := domain.RAEventImage(*raEvent, event.Name); img != "" {
+				if err := queries.SetEventImageIfUnset(ctx, tx, event.ID, img); err != nil {
+					InternalError(w, err)
+					return
+				}
+			}
+		}
 	}
 	city := req.City
 	if city == nil || *city == "" {
@@ -387,6 +401,21 @@ func (h *Handlers) CreateReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	WriteJSON(w, http.StatusOK, dtos[0])
+}
+
+// loggedRAEvent is the RA night a review says it was logged from, or nil
+// when there's none or RA can't be reached (the night still logs, just
+// without the flyer).
+func (h *Handlers) loggedRAEvent(ctx context.Context, id *string) *domain.RAEvent {
+	if id == nil || !raIDPattern.MatchString(*id) || h.RA == nil {
+		return nil
+	}
+	e, err := h.RA.Event(ctx, *id)
+	if err != nil {
+		slog.Error("reading RA night for event image failed", "raEventId", *id, "error", err)
+		return nil
+	}
+	return e
 }
 
 // writeResolveError reports a resolveVenue/resolveEvent failure: bad input

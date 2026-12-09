@@ -40,7 +40,7 @@ func (h *Handlers) SearchDjs(w http.ResponseWriter, r *http.Request) {
 
 // PopularDjs godoc
 //
-//	@Summary	The DJs people logged most in the last 30 days (then all time), with how often each was seen and where most
+//	@Summary	The DJs people logged most, a night in the last 30 days counting three times, with how often each was seen and where most
 //	@Tags		djs
 //	@Produce	json
 //	@Param		limit	query	int	false	"max results, 1-20, default 7"

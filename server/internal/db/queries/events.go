@@ -12,11 +12,11 @@ import (
 // An event is a named party ("Innervisions NY"); reviews point at one via
 // reviews.event_id. Unique by lower(name) and slug.
 
-const eventCols = "id, name, slug, created_by_user_id, created_at"
+const eventCols = "id, name, slug, image_url, created_by_user_id, created_at"
 
 func scanEvent(row pgx.Row) (*db.Event, error) {
 	var e db.Event
-	if err := row.Scan(&e.ID, &e.Name, &e.Slug, &e.CreatedByUserID, &e.CreatedAt); err != nil {
+	if err := row.Scan(&e.ID, &e.Name, &e.Slug, &e.ImageURL, &e.CreatedByUserID, &e.CreatedAt); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -44,6 +44,13 @@ func CreateEvent(ctx context.Context, q DBTX, name, slug, createdByUserID string
 		RETURNING `+eventCols, name, slug, createdByUserID))
 }
 
+// SetEventImageIfUnset gives an event its picture unless it already has
+// one: the first RA flyer it's logged with sticks.
+func SetEventImageIfUnset(ctx context.Context, q DBTX, id, imageURL string) error {
+	_, err := q.Exec(ctx, "UPDATE events SET image_url = $2 WHERE id = $1 AND image_url IS NULL", id, imageURL)
+	return err
+}
+
 // GetEventsByIDs batch-fetches events for hydrating relations, keyed by id.
 func GetEventsByIDs(ctx context.Context, q DBTX, ids []string) (map[string]db.Event, error) {
 	if len(ids) == 0 {
@@ -61,14 +68,14 @@ type EventSummary struct {
 }
 
 const eventSummarySelect = `
-	SELECT e.id, e.name, e.slug, e.created_by_user_id, e.created_at,
+	SELECT e.id, e.name, e.slug, e.image_url, e.created_by_user_id, e.created_at,
 		COUNT(r.id) AS review_count
 	FROM events e
 	LEFT JOIN reviews r ON r.event_id = e.id`
 
 func scanEventSummary(row pgx.Row) (*EventSummary, error) {
 	var s EventSummary
-	err := row.Scan(&s.ID, &s.Name, &s.Slug, &s.CreatedByUserID, &s.CreatedAt, &s.ReviewCount)
+	err := row.Scan(&s.ID, &s.Name, &s.Slug, &s.ImageURL, &s.CreatedByUserID, &s.CreatedAt, &s.ReviewCount)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound

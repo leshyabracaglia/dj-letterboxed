@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"beatboxd/server/internal/db"
+	"beatboxd/server/internal/domain"
 )
 
 // ProfileCounts are the numbers on a user's profile header.
@@ -144,4 +145,62 @@ func SetFavoriteVenues(ctx context.Context, q DBTX, userID string, venueIDs []st
 func GetFavoriteVenueIDs(ctx context.Context, q DBTX, userID string) ([]string, error) {
 	rows, err := q.Query(ctx, "SELECT venue_id FROM favorite_venues WHERE user_id = $1 ORDER BY position", userID)
 	return collect(rows, err, pgx.RowTo[string])
+}
+
+// GetTasteForUser is what Discover ranks upcoming nights by: the DJs
+// userID has seen (how many nights, and on how many they wrote about the
+// set or highlighted its tracks), the venues they've been to (nights
+// logged plus check-ins), and the DJs their friends saw in the last year.
+func GetTasteForUser(ctx context.Context, q DBTX, userID string) (domain.Taste, error) {
+	var taste domain.Taste
+	rows, err := q.Query(ctx, `
+		SELECT d.name, COUNT(*)::int,
+			COUNT(*) FILTER (WHERE NULLIF(btrim(rl.review_text), '') IS NOT NULL
+				OR EXISTS (SELECT 1 FROM review_tracks rt WHERE rt.review_id = rl.review_id AND rt.dj_id = rl.dj_id))::int
+		FROM reviews r
+		JOIN review_lineup rl ON rl.review_id = r.id
+		JOIN djs d ON d.id = rl.dj_id
+		WHERE r.user_id = $1
+		GROUP BY d.id`, userID)
+	taste.Djs, err = collect(rows, err, func(row pgx.CollectableRow) (domain.TasteDj, error) {
+		var d domain.TasteDj
+		err := row.Scan(&d.Name, &d.Nights, &d.Wrote)
+		return d, err
+	})
+	if err != nil {
+		return taste, err
+	}
+
+	rows, err = q.Query(ctx, `
+		WITH visits AS (
+			SELECT venue_id FROM reviews WHERE user_id = $1 AND venue_id IS NOT NULL
+			UNION ALL
+			SELECT venue_id FROM check_ins WHERE user_id = $1
+		)
+		SELECT v.name, COUNT(*)::int
+		FROM visits JOIN venues v ON v.id = visits.venue_id
+		GROUP BY v.id`, userID)
+	taste.Venues, err = collect(rows, err, func(row pgx.CollectableRow) (domain.TasteVenue, error) {
+		var v domain.TasteVenue
+		err := row.Scan(&v.Name, &v.Visits)
+		return v, err
+	})
+	if err != nil {
+		return taste, err
+	}
+
+	rows, err = q.Query(ctx, `
+		SELECT DISTINCT d.name, u.username
+		FROM users u
+		JOIN reviews r ON r.user_id = u.id AND r.seen_at >= now() - interval '1 year'
+		JOIN review_lineup rl ON rl.review_id = r.id
+		JOIN djs d ON d.id = rl.dj_id
+		WHERE u.id <> $1 AND `+mutualFollowCond("$1::uuid", "u.id")+`
+		ORDER BY u.username`, userID)
+	taste.FriendDjs, err = collect(rows, err, func(row pgx.CollectableRow) (domain.FriendDj, error) {
+		var f domain.FriendDj
+		err := row.Scan(&f.Name, &f.Username)
+		return f, err
+	})
+	return taste, err
 }

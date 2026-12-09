@@ -14,7 +14,7 @@ export function Chip({ label, className = "" }: { label: string; className?: str
 }
 
 export function GenreTags({ genres, limit }: { genres: string[]; limit?: number }) {
-  if (!genres.length) return null;
+  if (!genres?.length) return null;
   const shown = limit ? genres.slice(0, limit) : genres;
 
   return (

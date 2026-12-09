@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -339,6 +340,30 @@ func containsWords(s, phrase string) bool {
 		_, size := utf8.DecodeRuneInString(s[i:])
 		start = i + size
 	}
+}
+
+// IsRAImageURL is whether u is an image on Resident Advisor's own site or
+// CDN, over https: the only pictures an event takes from RA.
+func IsRAImageURL(u string) bool {
+	parsed, err := url.Parse(u)
+	if err != nil || parsed.Scheme != "https" {
+		return false
+	}
+	host := strings.ToLower(parsed.Hostname())
+	return host == "ra.co" || strings.HasSuffix(host, ".ra.co")
+}
+
+// RAEventImage is the picture an event takes from an RA night it's logged
+// from: the night's flyer, when the party it names is that event (so a
+// night can't hand its flyer to some other event). "" when there's none.
+func RAEventImage(e RAEvent, eventName string) string {
+	if e.FlyerURL == nil || !IsRAImageURL(*e.FlyerURL) {
+		return ""
+	}
+	if name := RAEventName(e); name == "" || !SameNameLoosely(name, eventName) {
+		return ""
+	}
+	return *e.FlyerURL
 }
 
 // RADayNight says whether a night ran during the day, at night, or both,

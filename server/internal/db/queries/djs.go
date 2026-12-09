@@ -43,9 +43,10 @@ type PopularDj struct {
 	TopVenue    *string `json:"topVenue" extensions:"x-nullable"`
 }
 
-// PopularDjs ranks DJs by nights logged in the last 30 days, then by every
-// night ever, so the list isn't empty in a quiet month. DJs nobody's logged
-// are left out.
+// PopularDjs ranks DJs by every night they were logged on, with a night in
+// the last 30 days counting three times, so whoever's busy right now rises
+// without one recent night beating a DJ people saw six times. DJs nobody's
+// logged are left out.
 func PopularDjs(ctx context.Context, q DBTX, limit int) ([]PopularDj, error) {
 	rows, err := q.Query(ctx, `
 		WITH counts AS (
@@ -67,7 +68,7 @@ func PopularDjs(ctx context.Context, q DBTX, limit int) ([]PopularDj, error) {
 			LIMIT 1)
 		FROM counts c
 		JOIN djs ON djs.id = c.dj_id
-		ORDER BY c.recent DESC, c.seen DESC, lower(djs.name)
+		ORDER BY c.seen + 2 * c.recent DESC, c.recent DESC, lower(djs.name)
 		LIMIT $1`, limit)
 	return collect(rows, err, func(row pgx.CollectableRow) (PopularDj, error) {
 		var p PopularDj

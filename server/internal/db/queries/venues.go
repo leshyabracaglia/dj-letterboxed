@@ -121,7 +121,7 @@ type VenueEvent struct {
 // logged first.
 func ListVenueEvents(ctx context.Context, q DBTX, venueID string) ([]VenueEvent, error) {
 	rows, err := q.Query(ctx, `
-		SELECT e.id, e.name, e.slug, e.created_by_user_id, e.created_at, COUNT(r.id) AS review_count
+		SELECT e.id, e.name, e.slug, e.image_url, e.created_by_user_id, e.created_at, COUNT(r.id) AS review_count
 		FROM reviews r
 		JOIN events e ON e.id = r.event_id
 		WHERE r.venue_id = $1
@@ -130,7 +130,7 @@ func ListVenueEvents(ctx context.Context, q DBTX, venueID string) ([]VenueEvent,
 	return collect(rows, err, func(row pgx.CollectableRow) (VenueEvent, error) {
 		var v VenueEvent
 		e := &v.Event
-		err := row.Scan(&e.ID, &e.Name, &e.Slug, &e.CreatedByUserID, &e.CreatedAt, &v.ReviewCount)
+		err := row.Scan(&e.ID, &e.Name, &e.Slug, &e.ImageURL, &e.CreatedByUserID, &e.CreatedAt, &v.ReviewCount)
 		return v, err
 	})
 }

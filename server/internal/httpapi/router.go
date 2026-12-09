@@ -100,6 +100,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 				r.Get("/ra/areas", h.SearchRAAreas)
 				r.Get("/ra/events", h.ListRAEvents)
 				r.Get("/ra/events/{id}/match", h.MatchRAEvent)
+				r.Get("/ra/discover", h.Discover)
 			})
 			// Every call is billed, so capped by the day as well.
 			r.With(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour)).Get("/venues/places-search", h.SearchPlaces)

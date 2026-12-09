@@ -70,7 +70,7 @@ export function PopularDjFeature({ popular }: { popular: PopularDj }) {
           </Text>
           <View className="mt-1.5 h-7 flex-row items-center gap-3 bg-paper px-3.5">
             <Text variant="display" className="text-base text-ink" numberOfLines={1}>
-              {dj.genres.length ? dj.genres.slice(0, 3).join(" · ") : "On the lineup at beatboxd"}
+              {dj.genres?.length ? dj.genres.slice(0, 3).join(" · ") : "On the lineup at beatboxd"}
             </Text>
           </View>
         </View>

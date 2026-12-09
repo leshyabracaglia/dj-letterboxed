@@ -370,3 +370,112 @@ func (h *Handlers) matchRAArtist(ctx context.Context, name string) RAArtistMatch
 	}
 	return m
 }
+
+// Discover looks this many days ahead, in two weeks: RA returns at most
+// 100 nights a query, most attended first.
+const discoverWeeks = 2
+
+type DiscoverResponse struct {
+	// Area is the one listed (see /api/ra/events); null, with no nights,
+	// when none is known.
+	Area *domain.RAArea `json:"area" extensions:"x-nullable"`
+	// Nights are every upcoming night in the area, best fit for the caller
+	// first; a night with score 0 has nothing they've logged on it.
+	Nights []domain.ForYouNight `json:"nights"`
+	// Personalized is false when the caller is signed out or hasn't logged
+	// anything to rank by yet, and the nights are just most attended first.
+	Personalized bool `json:"personalized"`
+}
+
+// Discover godoc
+//
+//	@Summary		Upcoming Resident Advisor nights, ranked by what the caller has logged
+//	@Description	The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.
+//	@Tags			ra
+//	@Produce		json
+//	@Param			areaId	query		string	false	"RA area id"
+//	@Param			city	query		string	false	"the caller's current city"
+//	@Param			region	query		string	false	"the caller's current state/province, tried when the city isn't an RA area"
+//	@Param			lat		query		number	false	"the caller's latitude, when the device couldn't name the city"
+//	@Param			lng		query		number	false	"the caller's longitude"
+//	@Param			from	query		string	true	"the caller's today, YYYY-MM-DD"
+//	@Success		200		{object}	DiscoverResponse
+//	@Failure		400		{object}	errorEnvelope
+//	@Failure		502		{object}	errorEnvelope
+//	@Router			/api/ra/discover [get]
+func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	fromDay, err := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	// The caller's day is local, so allow a day either side of the server's.
+	if err != nil || fromDay.Before(today.AddDate(0, 0, -1)) || fromDay.After(today.AddDate(0, 0, 1)) {
+		BadRequest(w, "from must be today (YYYY-MM-DD)")
+		return
+	}
+
+	userID := optionalUserID(r)
+	var area *domain.RAArea
+	if areaID := r.URL.Query().Get("areaId"); areaID != "" {
+		if !raIDPattern.MatchString(areaID) {
+			BadRequest(w, "unknown areaId")
+			return
+		}
+		area = &domain.RAArea{ID: areaID}
+	} else {
+		area, err = h.findRAArea(ctx, r, userID)
+		if err != nil {
+			writeRAError(w, err)
+			return
+		}
+	}
+	if area == nil {
+		WriteJSON(w, http.StatusOK, DiscoverResponse{Nights: []domain.ForYouNight{}})
+		return
+	}
+
+	weeks := make([][]domain.RAEvent, discoverWeeks)
+	errs := make([]error, discoverWeeks)
+	var wg sync.WaitGroup
+	for i := range discoverWeeks {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			start := fromDay.AddDate(0, 0, 7*i)
+			weeks[i], errs[i] = h.RA.EventListings(ctx, area.ID,
+				start.Format(time.DateOnly), start.AddDate(0, 0, 6).Format(time.DateOnly))
+		}()
+	}
+	var taste domain.Taste
+	var tasteErr error
+	if userID != nil {
+		taste, tasteErr = queries.GetTasteForUser(ctx, h.Pool, *userID)
+	}
+	wg.Wait()
+	if err := errors.Join(errs...); err != nil {
+		writeRAError(w, err)
+		return
+	}
+	if tasteErr != nil {
+		InternalError(w, tasteErr)
+		return
+	}
+
+	var events []domain.RAEvent
+	seen := map[string]bool{}
+	for _, week := range weeks {
+		for _, e := range week {
+			if !seen[e.ID] {
+				seen[e.ID] = true
+				events = append(events, e)
+			}
+		}
+	}
+	if area.Name == "" && len(events) > 0 {
+		area.Name = events[0].Venue.Area
+	}
+	WriteJSON(w, http.StatusOK, DiscoverResponse{
+		Area:         area,
+		Nights:       domain.RankForYou(events, taste),
+		Personalized: len(taste.Djs)+len(taste.Venues)+len(taste.FriendDjs) > 0,
+	})
+}
