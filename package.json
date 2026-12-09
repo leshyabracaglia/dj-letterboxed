@@ -108,6 +108,9 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "setupFiles": [
+      "<rootDir>/test/setup.ts"
+    ],
     "testPathIgnorePatterns": [
       "/node_modules/",
       "<rootDir>/e2e/",

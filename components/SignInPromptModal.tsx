@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useEffect } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -29,25 +29,60 @@ const REASONS: { icon: IconName; title: string; body: string }[] = [
 // The empty stamps on a new passport, waiting for the first club.
 const SLOTS = ["You", "Club", "Club", "City"];
 
+// What a signed-out user tapped that needs an account, for analytics: which
+// prompts turn into accounts.
+export type SignInTrigger = "log_post" | "profile_tab" | "web_nav" | "like" | "follow" | "comment" | "report";
+
+type SignInPrompt = {
+  trigger: SignInTrigger;
+  // The headline can change to fit what they tapped.
+  title?: string;
+  message?: string;
+};
+
+const SignInPromptContext = createContext<((prompt: SignInPrompt) => void) | null>(null);
+
+// Mounts the one sign-in prompt for the whole app. Sits inside AuthProvider.
+export function SignInPromptProvider({ children }: { children: ReactNode }) {
+  // The prompt stays set while the sheet slides away, so its text doesn't
+  // change as it closes.
+  const [prompt, setPrompt] = useState<SignInPrompt>({ trigger: "web_nav" });
+  const [visible, setVisible] = useState(false);
+  const open = useCallback((next: SignInPrompt) => {
+    setPrompt(next);
+    setVisible(true);
+  }, []);
+
+  return (
+    <SignInPromptContext.Provider value={open}>
+      {children}
+      <SignInPromptModal visible={visible} onClose={() => setVisible(false)} {...prompt} />
+    </SignInPromptContext.Provider>
+  );
+}
+
 // Shown when a signed-out user tries something that needs an account (the
-// Profile tab, the web navbar's gated links, posting a night) instead of
-// dumping them on a sign-in screen that replaces what they were doing. A
-// bottom sheet that sells the account: an empty passport, what you get, and
-// Sign in with Apple right there. The headline can change to fit what they
-// tapped.
-export function SignInPromptModal({
+// Profile tab, the web navbar's gated links, posting a night, liking,
+// following, commenting, reporting) instead of dumping them on a sign-in
+// screen that replaces what they were doing:
+// `promptSignIn({ trigger: "like" })`.
+export function usePromptSignIn() {
+  const open = useContext(SignInPromptContext);
+  if (!open) throw new Error("usePromptSignIn must be used inside <SignInPromptProvider>");
+  return open;
+}
+
+// A bottom sheet that sells the account: an empty passport, what you get, and
+// Sign in with Apple right there.
+function SignInPromptModal({
   visible,
   trigger,
   onClose,
   title = "You had to be there.",
   message = "An account keeps a record of where you've been and what you heard.",
-}: {
+}: SignInPrompt & {
   visible: boolean;
-  // What they tapped, for analytics: which prompts turn into accounts.
-  trigger: "log_post" | "profile_tab" | "web_nav";
   onClose: () => void;
-  title?: string;
-  message?: string;
 }) {
   const { bottom } = useSafeAreaInsets();
   useEffect(() => {

@@ -1,14 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { Pressable } from "react-native";
 
+import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { Icon, Text } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { patchCachedReview } from "@/lib/api/cache";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useCurrentUser } from "@/lib/auth";
-import { ROUTES } from "@/lib/routes";
 import { ACTION_BOX } from "./actionBox";
 
 export function LikeButton({
@@ -23,6 +22,7 @@ export function LikeButton({
   disabled?: boolean;
 }) {
   const { isSignedIn } = useCurrentUser();
+  const promptSignIn = usePromptSignIn();
   const api = useApi();
   const queryClient = useQueryClient();
   const reviewKey = queryKeys.reviews.byId(reviewId);
@@ -66,7 +66,7 @@ export function LikeButton({
   return (
     <Pressable
       disabled={pending || disabled}
-      onPress={() => (isSignedIn ? (isLiked ? unlike.mutate() : like.mutate()) : router.push(ROUTES.SIGN_IN))}
+      onPress={() => (isSignedIn ? (isLiked ? unlike.mutate() : like.mutate()) : promptSignIn({ trigger: "like" }))}
       accessibilityRole="button"
       accessibilityLabel={isLiked ? "Unlike" : "Like"}
       accessibilityState={{ selected: isLiked }}

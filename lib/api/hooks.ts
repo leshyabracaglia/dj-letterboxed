@@ -9,6 +9,7 @@ import {
 import { useAuth } from "@clerk/expo";
 
 import { useCurrentUser } from "@/lib/auth";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 import { apiUrl, toApiError, useApi, unwrap } from "./client";
 import { queryKeys } from "./queryKeys";
@@ -292,4 +293,22 @@ export function useUpdateSettings() {
     mutationFn: (input: UpdateSettingsInput) => unwrap(api.PATCH("/api/users/me/settings", { body: input })),
     onSuccess: (saved) => queryClient.setQueryData(queryKeys.users.settings(), saved),
   });
+}
+
+// Whether a username is free for you to take (your own counts as free),
+// checked once typing pauses. Pass "" to skip the check (an invalid or
+// unchanged username). `result` is only ever about `username` as it is now,
+// never a check of what was typed before.
+export function useUsernameCheck(username: string) {
+  const api = useApi();
+  const checking = useDebouncedValue(username, 400);
+  const check = useQuery({
+    queryKey: queryKeys.users.usernameCheck(checking),
+    queryFn: checking
+      ? () => unwrap(api.GET("/api/users/username-check", { params: { query: { username: checking } } }))
+      : skipToken,
+    staleTime: 30_000,
+  });
+  const result = username && check.data?.username === username ? check.data : undefined;
+  return { result, free: !!result?.valid && result.available };
 }

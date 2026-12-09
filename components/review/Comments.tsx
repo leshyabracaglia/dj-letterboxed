@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link, router } from "expo-router";
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 
 import { Avatar, Icon, SectionTitle, Skeleton, Text } from "@/components/ui";
 import { ModerationButton } from "@/components/ModerationSheet";
+import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { track } from "@/lib/analytics";
 import { patchCachedReview } from "@/lib/api/cache";
 import { useApi, unwrap } from "@/lib/api/client";
@@ -23,6 +24,7 @@ const TEMP_ID_PREFIX = "temp-";
 
 export function CommentSection({ reviewId }: { reviewId: string }) {
   const { isSignedIn, me } = useCurrentUser();
+  const promptSignIn = usePromptSignIn();
   const api = useApi();
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
@@ -154,13 +156,14 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
           </Pressable>
         </View>
       ) : (
-        <Link href={ROUTES.SIGN_IN} asChild>
-          <Pressable className="items-center border border-white/15 bg-zine-panel/90 py-3 active:opacity-80">
-            <Text variant="display" className="text-lg text-paper">
-              Sign in to comment
-            </Text>
-          </Pressable>
-        </Link>
+        <Pressable
+          onPress={() => promptSignIn({ trigger: "comment" })}
+          className="items-center border border-white/15 bg-zine-panel/90 py-3 active:opacity-80"
+        >
+          <Text variant="display" className="text-lg text-paper">
+            Sign in to comment
+          </Text>
+        </Pressable>
       )}
     </View>
   );

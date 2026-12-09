@@ -29,6 +29,7 @@ import { Analytics, captureRenderError } from "@/lib/analytics";
 import { useSettings, useUpdateSettings } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { AuthProvider, useCurrentUser } from "@/lib/auth";
+import { SignInPromptProvider } from "@/components/SignInPromptModal";
 import { usePushNotifications, usePushPermissionNudge } from "@/lib/push";
 import { tokenCache } from "@/lib/clerk-token-cache";
 import { isIos } from "@/lib/platform";
@@ -45,16 +46,21 @@ const publishableKey: string = (() => {
   return key;
 })();
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // A 4xx (a deleted review, a mistyped link) won't change on retry, so
-      // fail at once and let the screen say so; retry network and 5xx errors.
-      retry: (failureCount, error) =>
-        !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 3,
+// Made once, in the root component's state rather than at module level: a
+// Fast Refresh of this file re-runs the module, and a module-level client
+// would be replaced under screens still holding the old one (a profile save
+// then lands in a cache nothing on screen reads).
+const makeQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        // A 4xx (a deleted review, a mistyped link) won't change on retry, so
+        // fail at once and let the screen say so; retry network and 5xx errors.
+        retry: (failureCount, error) =>
+          !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 3,
+      },
     },
-  },
-});
+  });
 
 // Navigators paint this behind every screen and header (and in any gap a
 // screen doesn't cover, like over-scroll on web); without it they fall back
@@ -226,6 +232,7 @@ export function ErrorBoundary(props: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
+  const [queryClient] = useState(makeQueryClient);
   const [fontsLoaded, fontError] = useFonts({
     Roboto_400Regular,
     Roboto_500Medium,
@@ -255,25 +262,27 @@ export default function RootLayout() {
             <PushNotifications />
             <Analytics />
             <StatusBar style="light" />
-            <ThemeProvider value={NAV_THEME}>
-              <ForceUpdateGate>
-                <Stack
-                  screenOptions={{
-                    // Desktop web gets the same persistent top nav as the tabs group
-                    // instead of a per-page title bar; phone-width web and native get
-                    // our own bar, a back chevron with the title left-aligned beside
-                    // it (iOS's native bar always centers the title).
-                    header: isDesktopWeb ? () => <WebNav /> : (props: StackHeaderProps) => <StackHeader {...props} />,
-                    contentStyle: { backgroundColor: colors.ink },
-                  }}
-                >
-                  <Stack.Screen name="index" options={{ headerShown: false }} />
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-                </Stack>
-                <WhatsNew />
-              </ForceUpdateGate>
-            </ThemeProvider>
+            <SignInPromptProvider>
+              <ThemeProvider value={NAV_THEME}>
+                <ForceUpdateGate>
+                  <Stack
+                    screenOptions={{
+                      // Desktop web gets the same persistent top nav as the tabs group
+                      // instead of a per-page title bar; phone-width web and native get
+                      // our own bar, a back chevron with the title left-aligned beside
+                      // it (iOS's native bar always centers the title).
+                      header: isDesktopWeb ? () => <WebNav /> : (props: StackHeaderProps) => <StackHeader {...props} />,
+                      contentStyle: { backgroundColor: colors.ink },
+                    }}
+                  >
+                    <Stack.Screen name="index" options={{ headerShown: false }} />
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+                  </Stack>
+                  <WhatsNew />
+                </ForceUpdateGate>
+              </ThemeProvider>
+            </SignInPromptProvider>
           </AuthProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

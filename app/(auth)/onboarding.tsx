@@ -1,5 +1,4 @@
 import { useUser } from "@clerk/expo";
-import { skipToken, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Image, Keyboard, Pressable, TextInput, View } from "react-native";
@@ -10,11 +9,9 @@ import { randomDigits, suggestUsername, USERNAME_RE } from "@/components/auth/us
 import { FormMessage, Icon, Stamp, Text } from "@/components/ui";
 
 import { track } from "@/lib/analytics";
-import { unwrap, useApi } from "@/lib/api/client";
-import { queryKeys } from "@/lib/api/queryKeys";
+import { useUsernameCheck } from "@/lib/api/hooks";
 import { useCurrentUser, useUpdateProfile } from "@/lib/auth";
 import { getCurrentPlace } from "@/lib/location";
-import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { pickAndUploadAvatar } from "@/lib/avatarUpload";
 import { useSignOut } from "@/lib/push";
 import { ROUTES } from "@/lib/routes";
@@ -68,19 +65,8 @@ export default function OnboardingScreen() {
 
   const displayUsername = username.trim().toLowerCase();
   const usernameValid = USERNAME_RE.test(displayUsername);
-  const api = useApi();
-  // Whether it's free, checked once typing pauses.
-  const checking = useDebouncedValue(usernameValid ? displayUsername : "", 400);
-  const check = useQuery({
-    queryKey: queryKeys.users.usernameCheck(checking),
-    queryFn: checking
-      ? () => unwrap(api.GET("/api/users/username-check", { params: { query: { username: checking } } }))
-      : skipToken,
-    staleTime: 30_000,
-  });
-  const result = check.data?.username === displayUsername ? check.data : undefined;
   // Stamp it waits for the check to say this exact username is free.
-  const usernameFree = usernameValid && !!result?.valid && result.available;
+  const { result, free: usernameFree } = useUsernameCheck(usernameValid ? displayUsername : "");
 
   // A suggestion someone already has (or that isn't allowed) gets digits on
   // the end, once; past that they can pick their own.

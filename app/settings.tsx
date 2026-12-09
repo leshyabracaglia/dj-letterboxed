@@ -1,12 +1,15 @@
 import { useUser } from "@clerk/expo";
-import { router, Stack } from "expo-router";
-import { useState } from "react";
-import { Pressable, Switch, View } from "react-native";
+import { router, Stack, usePreventRemove } from "expo-router";
+import { type ReactNode, useState } from "react";
+import { ActivityIndicator, Image, Pressable, Switch, View } from "react-native";
 
 import {
-  Avatar,
   Button,
+  Card,
+  FitText,
   FormMessage,
+  Icon,
+  type IconName,
   KeyboardScrollView,
   Page,
   SectionTitle,
@@ -14,8 +17,9 @@ import {
   TextField,
   usePageContentStyle,
 } from "@/components/ui";
+import { UsernameStatus } from "@/components/auth/passport";
 import { errorMessage } from "@/lib/api/client";
-import { useSettings, useUpdateSettings } from "@/lib/api/hooks";
+import { useSettings, useUpdateSettings, useUsernameCheck } from "@/lib/api/hooks";
 import type { User } from "@/lib/api/types";
 import { useCurrentUser, useUpdateProfile } from "@/lib/auth";
 import { pickAndUploadAvatar } from "@/lib/avatarUpload";
@@ -26,6 +30,80 @@ import { colors } from "@/lib/colors";
 import { ROUTES } from "@/lib/routes";
 
 const USERNAME_RE = /^[a-z0-9_]{3,32}$/;
+
+// What going back looks like to the navigator: the header's back button,
+// the swipe, Android's back button.
+const BACK_ACTIONS = new Set(["GO_BACK", "POP", "POP_TO", "POP_TO_TOP"]);
+
+// The profile photo's size, as on the profile.
+const PHOTO_SIZE = 88;
+
+// A titled panel for one group of settings.
+function Section({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
+  return (
+    <View className="gap-3">
+      <SectionTitle>{title}</SectionTitle>
+      <Card className={`gap-4 ${className}`}>{children}</Card>
+    </View>
+  );
+}
+
+// Small pixel-type label above a field.
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View className="gap-1.5">
+      <Text variant="display" className="text-base text-paper/60">
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+// The solid action at the bottom of a panel.
+function SaveButton({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Button disabled={disabled} onPress={onPress} className="w-full rounded-none py-3">
+      <Text variant="display" className="text-2xl text-paper">
+        {label}
+      </Text>
+    </Button>
+  );
+}
+
+// A hairline between rows in a panel.
+function Rule() {
+  return <View className="h-px bg-white/10" />;
+}
+
+// One tappable line in a list of links: icon, label, chevron.
+function LinkRow({
+  icon,
+  label,
+  onPress,
+  danger,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  disabled?: boolean;
+}) {
+  const color = danger ? "text-danger-dark" : "text-paper";
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      className={`flex-row items-center gap-3 py-3.5 active:opacity-70 ${disabled ? "opacity-50" : ""}`}
+    >
+      <Icon name={icon} size={20} className={danger ? color : "text-paper/70"} />
+      <Text className={`flex-1 text-base ${color}`}>{label}</Text>
+      {!danger && <Icon name="chevron-forward" size={16} className="text-paper/40" />}
+    </Pressable>
+  );
+}
 
 function EditProfile() {
   const { me } = useCurrentUser();
@@ -47,6 +125,34 @@ function EditProfileForm({ me }: { me: User }) {
 
   const displayUsername = username.trim().toLowerCase();
   const usernameValid = USERNAME_RE.test(displayUsername);
+  // Only a new username needs checking: the one you have is yours.
+  const usernameChanged = displayUsername !== me.username;
+  const { result: usernameCheck, free: usernameFree } = useUsernameCheck(
+    usernameValid && usernameChanged ? displayUsername : "",
+  );
+  const canSaveUsername = usernameValid && (!usernameChanged || usernameFree);
+
+  // Edits not saved yet (the photo saves on its own). Going back asks before
+  // throwing them away; leaving any other way (signing out, deleting the
+  // account) just goes.
+  const dirty = usernameChanged || bio.trim() !== (me.bio ?? "") || city.trim() !== (me.city ?? "");
+  const [discarding, setDiscarding] = useState(false);
+  usePreventRemove(dirty && !discarding, ({ data, repeat }) => {
+    if (!BACK_ACTIONS.has(data.action.type)) {
+      setDiscarding(true);
+      repeat();
+      return;
+    }
+    void confirmDestructive({
+      title: "Discard changes",
+      message: "Your profile changes haven't been saved.",
+      confirmLabel: "Discard",
+    }).then((discard) => {
+      if (!discard) return;
+      setDiscarding(true);
+      repeat();
+    });
+  });
 
   // The photo saves as soon as it's uploaded, without waiting for Save.
   const savePhoto = useUpdateProfile({ onError: setError });
@@ -88,6 +194,7 @@ function EditProfileForm({ me }: { me: User }) {
       setError("Username must be 3-32 characters: lowercase letters, numbers, underscores.");
       return;
     }
+    if (!canSaveUsername) return;
     save.mutate({
       username: displayUsername,
       bio: bio.trim(),
@@ -96,34 +203,93 @@ function EditProfileForm({ me }: { me: User }) {
     });
   };
 
+  const joined = new Date(me.createdAt)
+    .toLocaleDateString(undefined, { month: "short", year: "numeric" })
+    .toUpperCase();
+
+  // The top of the profile as it will look (ProfileHeader), updating as you
+  // type in the fields under it.
   return (
     <View className="gap-3">
-      <SectionTitle>Edit profile</SectionTitle>
-      <Pressable onPress={onPickPhoto} disabled={isUploadingPhoto} className="items-center">
-        <Avatar uri={avatarUrl} name={displayUsername || "?"} size={72} />
-        <Text className="mt-2 text-sm text-muted">{isUploadingPhoto ? "Uploading..." : "Change photo"}</Text>
-      </Pressable>
-      <View>
+      <SectionTitle>Profile</SectionTitle>
+      <View className="flex-row items-center gap-4">
+        <Pressable
+          onPress={onPickPhoto}
+          disabled={isUploadingPhoto}
+          accessibilityRole="button"
+          accessibilityLabel="Change photo"
+          className="active:opacity-80"
+        >
+          <View className="border-4 border-paper bg-zine-panel shadow-lg shadow-black/50">
+            {avatarUrl ? (
+              <Image source={{ uri: avatarUrl }} style={{ width: PHOTO_SIZE, height: PHOTO_SIZE }} resizeMode="cover" />
+            ) : (
+              <View className="items-center justify-center" style={{ width: PHOTO_SIZE, height: PHOTO_SIZE }}>
+                <Text variant="display" className="text-5xl text-paper/70">
+                  {displayUsername.slice(0, 1) || "?"}
+                </Text>
+              </View>
+            )}
+          </View>
+          <View className="absolute -bottom-2 -right-2 h-8 w-8 items-center justify-center rounded-full border-2 border-paper bg-zine-purple">
+            {isUploadingPhoto ? (
+              <ActivityIndicator size="small" color={colors.paper} />
+            ) : (
+              <Icon name="camera-outline" size={15} className="text-paper" />
+            )}
+          </View>
+        </Pressable>
+        <View className="flex-1 items-start gap-1.5">
+          <View className="max-w-full bg-zine-purple px-2.5 py-1">
+            <FitText fontSize={32} numberOfLines={1} className="uppercase text-paper">
+              {`@${displayUsername || "username"}`}
+            </FitText>
+          </View>
+          <Text className="text-xs uppercase tracking-widest text-paper/70">
+            {[city.trim(), `Joined ${joined}`].filter(Boolean).join(" · ")}
+          </Text>
+        </View>
+      </View>
+      <View className="mt-2" />
+      <Field label="Username">
         <TextField
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder="Username"
+          placeholder="username"
           value={username}
           onChangeText={setUsername}
         />
-        {!!username.length && !usernameValid && (
-          <Text className="mt-1 text-xs text-danger-dark">
-            3-32 characters: lowercase letters, numbers, underscores.
-          </Text>
+        {usernameChanged && (
+          <UsernameStatus
+            username={displayUsername}
+            typed={!!username.length}
+            valid={usernameValid}
+            result={usernameCheck}
+          />
         )}
-      </View>
-      <TextField placeholder="City you're based in" value={city} onChangeText={setCity} />
-      <TextField placeholder="Bio" value={bio} onChangeText={setBio} multiline numberOfLines={3} className="min-h-20" />
+      </Field>
+      <Field label="City">
+        <TextField icon="location-outline" placeholder="Where you're based" value={city} onChangeText={setCity} />
+      </Field>
+      <Field label="Bio">
+        <TextField
+          placeholder="What you're into"
+          value={bio}
+          onChangeText={setBio}
+          multiline
+          numberOfLines={3}
+          className="min-h-20"
+        />
+      </Field>
       <FormMessage>{error}</FormMessage>
-      <FormMessage tone="success">{success && "Profile updated."}</FormMessage>
-      <Button disabled={save.isPending || !usernameValid} onPress={onSave} className="mt-1 py-3">
-        <Text className="text-center font-semibold text-paper">{save.isPending ? "Saving..." : "Save profile"}</Text>
-      </Button>
+      <FormMessage tone="success">{success && !dirty && "Profile updated."}</FormMessage>
+      {dirty && <Text className="text-xs uppercase tracking-widest text-paper/60">Unsaved changes</Text>}
+      <View className="mt-1" />
+      <SaveButton
+        label={save.isPending ? "Saving..." : "Save profile"}
+        disabled={save.isPending || !dirty || !canSaveUsername}
+        onPress={onSave}
+      />
     </View>
   );
 }
@@ -141,8 +307,7 @@ function NotificationSettings() {
   const reengagePush = update.isPending ? !!update.variables.reengagePush : (settings.data?.reengagePush ?? true);
 
   return (
-    <View className="gap-2 border-t border-primary/15 pt-10">
-      <SectionTitle>Notifications</SectionTitle>
+    <Section title="Notifications">
       <View className="flex-row items-center gap-4">
         <View className="flex-1">
           <Text className="text-base text-paper">Reminders</Text>
@@ -165,11 +330,15 @@ function NotificationSettings() {
           accessibilityLabel="Reminders when people I follow log nights and to log my weekend"
         />
       </View>
-      <Text className="text-xs text-muted">
-        Follows, likes, comments and tags are on or off in your phone&apos;s notification settings.
-      </Text>
+      <Rule />
+      <View className="flex-row items-start gap-2">
+        <Icon name="notifications-outline" size={16} className="mt-0.5 text-muted" />
+        <Text className="flex-1 text-xs text-muted">
+          Follows, likes, comments and tags are on or off in your phone&apos;s notification settings.
+        </Text>
+      </View>
       <FormMessage>{error ?? (settings.isError && "Could not load your settings.")}</FormMessage>
-    </View>
+    </Section>
   );
 }
 
@@ -187,6 +356,8 @@ function AccountSettings() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordPending, setPasswordPending] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
+  // The password fields stay folded away until asked for.
+  const [editingPassword, setEditingPassword] = useState(false);
 
   const onChangePassword = async () => {
     setPasswordError(null);
@@ -214,6 +385,7 @@ function AccountSettings() {
       setNewPassword("");
       setConfirmPassword("");
       setPasswordSuccess(true);
+      setEditingPassword(false);
     } catch (err) {
       setPasswordError(clerkErrorMessage(err, "Could not update your password"));
     } finally {
@@ -249,79 +421,113 @@ function AccountSettings() {
   };
 
   return (
-    <View className="gap-2 border-t border-primary/15 pt-10">
-      <SectionTitle>{hasPassword ? "Change password" : "Set a password"}</SectionTitle>
-      {hasPassword && (
-        <TextField
-          secureTextEntry
-          autoComplete="current-password"
-          placeholder="Current password"
-          value={currentPassword}
-          onChangeText={setCurrentPassword}
-        />
-      )}
-      <TextField
-        secureTextEntry
-        autoComplete="new-password"
-        placeholder="New password"
-        value={newPassword}
-        onChangeText={setNewPassword}
-      />
-      <TextField
-        secureTextEntry
-        autoComplete="new-password"
-        placeholder="Confirm new password"
-        value={confirmPassword}
-        onChangeText={setConfirmPassword}
-      />
-      <FormMessage>{passwordError}</FormMessage>
-      <FormMessage tone="success">
-        {passwordSuccess && "Password updated. Other devices have been signed out."}
-      </FormMessage>
-      <Button disabled={passwordPending} onPress={onChangePassword} className="py-3">
-        <Text className="text-center font-semibold text-paper">
-          {passwordPending ? "Saving..." : hasPassword ? "Update password" : "Set password"}
-        </Text>
-      </Button>
-      {hasPassword && (
-        <Pressable onPress={onForgotPassword} className="mt-1 self-center">
-          <Text className="text-sm text-primary-dark">Forgot your current password?</Text>
-        </Pressable>
-      )}
+    <>
+      <Section title="Password">
+        {editingPassword ? (
+          <>
+            {hasPassword && (
+              <Field label="Current password">
+                <TextField
+                  secureTextEntry
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChangeText={setCurrentPassword}
+                />
+              </Field>
+            )}
+            <Field label="New password">
+              <TextField
+                secureTextEntry
+                autoComplete="new-password"
+                value={newPassword}
+                onChangeText={setNewPassword}
+              />
+            </Field>
+            <Field label="Confirm new password">
+              <TextField
+                secureTextEntry
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+              />
+            </Field>
+            <FormMessage>{passwordError}</FormMessage>
+            <SaveButton
+              label={passwordPending ? "Saving..." : hasPassword ? "Update password" : "Set password"}
+              disabled={passwordPending}
+              onPress={onChangePassword}
+            />
+            <View className="flex-row justify-center gap-6">
+              {hasPassword && (
+                <Pressable onPress={onForgotPassword} hitSlop={8}>
+                  <Text className="text-sm text-primary-dark underline">Forgot it?</Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() => {
+                  setEditingPassword(false);
+                  setPasswordError(null);
+                }}
+                hitSlop={8}
+              >
+                <Text className="text-sm text-primary-dark underline">Cancel</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <FormMessage tone="success">
+              {passwordSuccess && "Password updated. Other devices have been signed out."}
+            </FormMessage>
+            <Pressable
+              onPress={() => {
+                setPasswordSuccess(false);
+                setEditingPassword(true);
+              }}
+              accessibilityRole="button"
+              className="flex-row items-center gap-3 active:opacity-70"
+            >
+              <Text className="flex-1 text-base text-paper">{hasPassword ? "Change password" : "Set a password"}</Text>
+              <Icon name="chevron-forward" size={16} className="text-paper/40" />
+            </Pressable>
+          </>
+        )}
+      </Section>
 
-      <Pressable
-        onPress={async () => {
-          await signOut();
-          router.replace(ROUTES.SIGN_IN);
-        }}
-        className="mt-6 rounded-xl border border-primary/30 py-3 active:opacity-80"
-      >
-        <Text className="text-center font-semibold text-paper">Sign out</Text>
-      </Pressable>
+      {/* The rows bring their own padding, so the panel needs little. */}
+      <Section title="About" className="py-1">
+        <View>
+          <LinkRow icon="headset-outline" label="Help & support" onPress={() => router.push(ROUTES.SUPPORT)} />
+          <Rule />
+          <LinkRow icon="document-text-outline" label="Privacy policy" onPress={() => router.push(ROUTES.PRIVACY)} />
+          <Rule />
+          <LinkRow icon="document-text-outline" label="Terms" onPress={() => router.push(ROUTES.TERMS)} />
+        </View>
+      </Section>
 
-      <View className="mt-4 flex-row justify-center gap-6">
-        <Pressable onPress={() => router.push(ROUTES.SUPPORT)}>
-          <Text className="text-sm text-primary-dark">Help & support</Text>
+      <View className="gap-3">
+        <Pressable
+          onPress={async () => {
+            await signOut();
+            router.replace(ROUTES.SIGN_IN);
+          }}
+          className="items-center border-2 border-paper/60 py-3 active:opacity-80"
+        >
+          <Text variant="display" className="text-2xl text-paper">
+            Sign out
+          </Text>
         </Pressable>
-        <Pressable onPress={() => router.push(ROUTES.PRIVACY)}>
-          <Text className="text-sm text-primary-dark">Privacy policy</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push(ROUTES.TERMS)}>
-          <Text className="text-sm text-primary-dark">Terms</Text>
-        </Pressable>
+        <View className="items-center">
+          <LinkRow
+            icon="trash-outline"
+            label={deletePending ? "Deleting..." : "Delete account"}
+            onPress={onDeletePress}
+            disabled={deletePending}
+            danger
+          />
+        </View>
       </View>
-
-      <Text className="mt-6 text-xl font-display text-danger-dark">Danger zone</Text>
-      <Pressable
-        disabled={deletePending}
-        onPress={onDeletePress}
-        className="rounded-xl border py-3 active:opacity-80 border-danger-dark"
-      >
-        <Text className="text-center font-semibold text-danger-dark">
-          {deletePending ? "Deleting..." : "Delete account"}
-        </Text>
-      </Pressable>
-    </View>
+    </>
   );
 }
 
@@ -329,10 +535,10 @@ export default function SettingsScreen() {
   const contentStyle = usePageContentStyle("roomy");
 
   return (
-    <Page fullBleed>
+    <Page underHeader>
       <Stack.Screen options={{ title: "Settings" }} />
       <KeyboardScrollView contentContainerStyle={contentStyle}>
-        <View className="mt-6 gap-6">
+        <View className="gap-10">
           <EditProfile />
           <NotificationSettings />
           <AccountSettings />

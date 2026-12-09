@@ -1,10 +1,10 @@
 import { Redirect, router, useSegments } from "expo-router";
 import { Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Pressable, View } from "react-native";
 
 import { hasPendingLog } from "@/components/log/pendingLog";
-import { SignInPromptModal } from "@/components/SignInPromptModal";
+import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { GlowBar, Icon, Text, useIsDesktopWeb, WallView } from "@/components/ui";
 import { WebNav } from "@/components/WebNav";
 import { useCurrentUser } from "@/lib/auth";
@@ -88,14 +88,14 @@ export default function TabsLayout() {
   const onTab = segments[0] === "(tabs)";
   const activeTab = segments[segments.length - 1];
   const isPublicTab = !onTab || activeTab === "browse" || activeTab === "feed" || activeTab === "review";
-  const [showSignInPrompt, setShowSignInPrompt] = useState(false);
+  const promptSignIn = usePromptSignIn();
 
   const gatedTabListeners = isSignedIn
     ? undefined
     : {
         tabPress: (e: { preventDefault: () => void }) => {
           e.preventDefault();
-          setShowSignInPrompt(true);
+          promptSignIn({ trigger: "profile_tab" });
         },
       };
 
@@ -156,7 +156,6 @@ export default function TabsLayout() {
           }}
         />
       </Tabs>
-      <SignInPromptModal visible={showSignInPrompt} trigger="profile_tab" onClose={() => setShowSignInPrompt(false)} />
     </>
   );
 }

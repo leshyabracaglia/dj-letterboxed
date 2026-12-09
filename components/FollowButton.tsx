@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { Pressable } from "react-native";
 
+import { usePromptSignIn } from "./SignInPromptModal";
 import { Text } from "./ui";
 import { track } from "@/lib/analytics";
 import { useCurrentUser } from "@/lib/auth";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { UserProfile } from "@/lib/api/types";
-import { ROUTES } from "@/lib/routes";
 
 type FollowingSnapshot = { following: boolean } | undefined;
 
@@ -16,6 +15,7 @@ type FollowingSnapshot = { following: boolean } | undefined;
  * pass it when available so the profile's follower count updates in step. */
 export function FollowButton({ userId, username }: { userId: string; username?: string }) {
   const { isSignedIn, me } = useCurrentUser();
+  const promptSignIn = usePromptSignIn();
   const api = useApi();
   const queryClient = useQueryClient();
   const followingKey = queryKeys.follows.isFollowing(userId);
@@ -86,7 +86,9 @@ export function FollowButton({ userId, username }: { userId: string; username?: 
   return (
     <Pressable
       disabled={pending}
-      onPress={() => (isSignedIn ? (isFollowing ? unfollow.mutate() : follow.mutate()) : router.push(ROUTES.SIGN_IN))}
+      onPress={() =>
+        isSignedIn ? (isFollowing ? unfollow.mutate() : follow.mutate()) : promptSignIn({ trigger: "follow" })
+      }
       className={`rounded-lg px-4 py-2 shadow-md active:opacity-80 ${
         isFollowing ? "border-2 border-paper/60 shadow-transparent" : "bg-paper shadow-white/30"
       }`}

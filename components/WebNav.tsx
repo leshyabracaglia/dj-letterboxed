@@ -1,5 +1,4 @@
 import { Link, router, usePathname } from "expo-router";
-import { useState } from "react";
 import { Pressable, type PressableProps, View } from "react-native";
 
 import { useCurrentUser } from "@/lib/auth";
@@ -7,7 +6,7 @@ import { ROUTES } from "@/lib/routes";
 import { emitTabReselect } from "@/lib/tabReselect";
 import { NotificationsBell } from "./NotificationsBell";
 import { BrandWordmark } from "./BrandWordmark";
-import { SignInPromptModal } from "./SignInPromptModal";
+import { usePromptSignIn } from "./SignInPromptModal";
 import { GlowBar, Text } from "./ui";
 
 function HomeLink() {
@@ -79,7 +78,7 @@ function NavItem({
 export function WebNav() {
   const { isSignedIn } = useCurrentUser();
   const pathname = usePathname();
-  const [showSignInPrompt, setShowSignInPrompt] = useState(false);
+  const promptSignIn = usePromptSignIn();
 
   return (
     <View className="flex-row items-center justify-between border-b border-white/5 bg-black/95 px-8 py-3">
@@ -89,7 +88,7 @@ export function WebNav() {
           // Signed out, Log + and Profile pop a sign-in/sign-up prompt
           // instead of navigating to a screen that would just redirect.
           !isSignedIn && link.gated ? (
-            <NavItem key={link.label} link={link} onPress={() => setShowSignInPrompt(true)} />
+            <NavItem key={link.label} link={link} onPress={() => promptSignIn({ trigger: "web_nav" })} />
           ) : (
             <Link
               key={link.label}
@@ -122,7 +121,6 @@ export function WebNav() {
           </View>
         )}
       </View>
-      <SignInPromptModal visible={showSignInPrompt} trigger="web_nav" onClose={() => setShowSignInPrompt(false)} />
     </View>
   );
 }

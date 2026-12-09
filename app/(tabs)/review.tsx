@@ -29,7 +29,7 @@ import { TagPicker } from "@/components/log/TagPicker";
 import { useLogForm } from "@/components/log/useLogForm";
 import { useLogNight } from "@/components/log/useLogNight";
 import { savePendingLog, usePendingLogResume } from "@/components/log/pendingLog";
-import { SignInPromptModal } from "@/components/SignInPromptModal";
+import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { TagFriendsPicker } from "@/components/TagFriendsPicker";
 import { Button, Card, Icon, KeyboardScrollView, Page, Text, usePageContentStyle } from "@/components/ui";
 import { track } from "@/lib/analytics";
@@ -55,7 +55,7 @@ export default function CreateReviewScreen() {
   const { me, isSignedIn } = useCurrentUser();
   // Signed out and tried to post: asked to make an account, with the night
   // kept for after (see pendingLog).
-  const [askToSignUp, setAskToSignUp] = useState(false);
+  const promptSignIn = usePromptSignIn();
   const { logNight, pending } = useLogNight();
   const { state, dispatch, caught, listedLineup, editingEntry, editingTrack } = useLogForm();
   const { draft, lineup } = state;
@@ -236,7 +236,12 @@ export default function CreateReviewScreen() {
     }
     if (!isSignedIn) {
       await savePendingLog({ draft, lineup, source: state.source });
-      setAskToSignUp(true);
+      promptSignIn({
+        trigger: "log_post",
+        title: "Your night's ready to go up",
+        message:
+          "Make an account and it posts straight away, with the club stamped in your passport. It's saved till then.",
+      });
       return;
     }
 
@@ -505,13 +510,6 @@ export default function CreateReviewScreen() {
           onSave={(input) => dispatch({ type: "saveArtist", input })}
         />
       )}
-      <SignInPromptModal
-        visible={askToSignUp}
-        trigger="log_post"
-        onClose={() => setAskToSignUp(false)}
-        title="Your night's ready to go up"
-        message="Make an account and it posts straight away, with the club stamped in your passport. It's saved till then."
-      />
     </Page>
   );
 }

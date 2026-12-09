@@ -71,7 +71,14 @@ export function useUpdateProfile({
   return useMutation({
     mutationFn: (input: UpdateProfileInput) => unwrap(api.PATCH("/api/users/me", { body: input })),
     onSuccess: (updated) => {
+      const before = queryClient.getQueryData<User>(queryKeys.users.me());
       queryClient.setQueryData(queryKeys.users.me(), updated);
+      // A profile page (/user/<username>) carries its own copy of the user,
+      // under the old username and, if it changed, the new one.
+      for (const username of new Set([before?.username, updated.username])) {
+        if (username)
+          void queryClient.invalidateQueries({ queryKey: queryKeys.users.byUsername(username), exact: true });
+      }
       onSuccess?.(updated);
     },
     onError: (err) => {

@@ -1,15 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
-import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
+import { usePromptSignIn } from "./SignInPromptModal";
 import { Icon, type IconName, Sheet, Text } from "./ui";
 import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { useBlockedUsers, useSetBlocked } from "@/lib/api/hooks";
 import type { CreateReportInput, ReportReason, User } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
-import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
 
 type ReportTarget = { reviewId: string } | { commentId: string } | { trackId: string } | { userId: string };
@@ -153,12 +152,13 @@ function ModerationSheet({ user, target, onClose }: { user: User; target: Report
 }
 
 /** Opens the report/block sheet: an ellipsis icon, or with `label` a text
- * button. Signed-out users go to sign in instead. */
+ * button. Signed-out users get the sign-in prompt instead. */
 export function ModerationButton({ user, target, label }: { user: User; target: ReportTarget; label?: string }) {
   const { isSignedIn } = useCurrentUser();
+  const promptSignIn = usePromptSignIn();
   const [isOpen, setIsOpen] = useState(false);
 
-  const onPress = () => (isSignedIn ? setIsOpen(true) : router.push(ROUTES.SIGN_IN));
+  const onPress = () => (isSignedIn ? setIsOpen(true) : promptSignIn({ trigger: "report" }));
 
   return (
     <>
