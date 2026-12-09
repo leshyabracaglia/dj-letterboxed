@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { Pressable, TextInput, View, type TextInputInstance } from "react-native";
 
 import { FIELD_CLASS, Icon, type IconName, Skeleton, Text } from "@/components/ui";
+import { useDictation } from "@/lib/dictation";
 import { isWeb } from "@/lib/platform";
 
 // Small form and sheet pieces shared across the log screen.
@@ -64,13 +65,17 @@ export function LinedInput({
   placeholder,
   lines = 4,
   autoFocus,
+  vocabulary,
 }: {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
   lines?: number;
   autoFocus?: boolean;
+  /** Words dictation should expect, like the lineup's names. */
+  vocabulary?: string[];
 }) {
+  const dictation = useDictation({ value, onChangeText, vocabulary });
   return (
     <View style={{ minHeight: RULE_HEIGHT * lines }}>
       {Array.from({ length: lines }, (_, i) => (
@@ -86,11 +91,25 @@ export function LinedInput({
         value={value}
         onChangeText={onChangeText}
         autoFocus={autoFocus}
+        editable={!dictation.listening}
         multiline
         textAlignVertical="top"
-        className="p-0 text-base text-paper placeholder:text-paper/40"
+        className={`p-0 text-base text-paper placeholder:text-paper/40 ${dictation.available ? "pr-10" : ""}`}
         style={[NO_WEB_OUTLINE, { lineHeight: RULE_HEIGHT, minHeight: RULE_HEIGHT * lines }]}
       />
+      {dictation.available && (
+        <Pressable
+          onPress={dictation.toggle}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={dictation.listening ? "Stop dictating" : "Dictate"}
+          className={`absolute right-0 top-0 h-8 w-8 items-center justify-center rounded-full active:opacity-70 ${
+            dictation.listening ? "bg-primary" : "border border-paper/40"
+          }`}
+        >
+          <Icon name={dictation.listening ? "stop" : "mic-outline"} size={16} className="text-paper" />
+        </Pressable>
+      )}
     </View>
   );
 }

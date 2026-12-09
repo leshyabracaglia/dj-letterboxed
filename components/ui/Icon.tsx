@@ -38,6 +38,7 @@ import { PlusIcon } from "phosphor-react-native/src/icons/Plus";
 import { ProhibitIcon } from "phosphor-react-native/src/icons/Prohibit";
 import { QuestionIcon } from "phosphor-react-native/src/icons/Question";
 import { StarIcon } from "phosphor-react-native/src/icons/Star";
+import { StopIcon } from "phosphor-react-native/src/icons/Stop";
 import { StopCircleIcon } from "phosphor-react-native/src/icons/StopCircle";
 import { SunIcon } from "phosphor-react-native/src/icons/Sun";
 import { TrashIcon } from "phosphor-react-native/src/icons/Trash";
@@ -87,6 +88,7 @@ const ICONS = {
   location: [MapPinIcon, "fill"],
   "location-sharp": [MapPinIcon, "fill"],
   "logo-instagram": [InstagramLogoIcon],
+  "mic-outline": [MicrophoneIcon],
   mic: [MicrophoneIcon, "fill"],
   "moon-outline": [MoonIcon],
   "musical-notes-outline": [MusicNotesIcon],
@@ -104,6 +106,7 @@ const ICONS = {
   send: [PaperPlaneRightIcon, "fill"],
   "settings-outline": [GearSixIcon],
   star: [StarIcon, "fill"],
+  stop: [StopIcon, "fill"],
   "stop-circle": [StopCircleIcon, "fill"],
   "sunny-outline": [SunIcon],
   "trash-outline": [TrashIcon],

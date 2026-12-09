@@ -244,6 +244,7 @@ function TrackDetails({
               : "When it dropped, and what happened in the room"
           }
           lines={3}
+          vocabulary={lineup.map((e) => artistPickName(e.pick))}
         />
       </View>
 

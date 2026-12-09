@@ -76,6 +76,7 @@ export function CaughtList({
                     onChangeText={(reviewText) => onChange(entry.key, { reviewText })}
                     placeholder={`How was ${name}'s set?`}
                     lines={2}
+                    vocabulary={[name]}
                     autoFocus={entry.reviewing && !entry.reviewText}
                   />
                 </View>

@@ -426,6 +426,7 @@ export default function CreateReviewScreen() {
                 onChangeText={(reviewText) => updateDraft({ reviewText })}
                 placeholder="How was the night?"
                 lines={3}
+                vocabulary={lineup.map((e) => artistPickName(e.pick))}
               />
             </View>
             {/* Friends come with an account; they can be tagged after posting. */}
