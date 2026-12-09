@@ -58,3 +58,28 @@ func TestArtistNames(t *testing.T) {
 		t.Error("RAAreaQuery mismatch")
 	}
 }
+
+// TestRAEventImage: an event takes an RA night's flyer only from RA's own
+// hosts, and only when the night is that party.
+func TestRAEventImage(t *testing.T) {
+	flyer := func(u string) *string { return &u }
+	serum := RAEvent{Title: "Serum: Dixon", Artists: []RAArtist{{Name: "Dixon"}}, FlyerURL: flyer("https://images.ra.co/abc.jpg")}
+	for _, tc := range []struct {
+		name  string
+		event RAEvent
+		named string
+		want  string
+	}{
+		{"its own party", serum, "Serum", "https://images.ra.co/abc.jpg"},
+		{"named loosely", serum, "SERUM", "https://images.ra.co/abc.jpg"},
+		{"another event", serum, "Innervisions", ""},
+		{"no flyer", RAEvent{Title: "Serum: Dixon"}, "Serum", ""},
+		{"lineup-only title", RAEvent{Title: "Dixon", Artists: []RAArtist{{Name: "Dixon"}}, FlyerURL: flyer("https://images.ra.co/abc.jpg")}, "Dixon", ""},
+		{"not RA's host", RAEvent{Title: "Serum", FlyerURL: flyer("https://images.ra.co.evil.example/a.jpg")}, "Serum", ""},
+		{"plain http", RAEvent{Title: "Serum", FlyerURL: flyer("http://images.ra.co/a.jpg")}, "Serum", ""},
+	} {
+		if got := RAEventImage(tc.event, tc.named); got != tc.want {
+			t.Errorf("%s: RAEventImage = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

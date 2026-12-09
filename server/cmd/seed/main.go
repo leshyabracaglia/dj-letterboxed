@@ -112,6 +112,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	// Events logged from Resident Advisor carry its flyer as their picture.
+	for _, e := range []*db.Event{innervisions, dixonAllNight} {
+		if err := queries.SetEventImageIfUnset(ctx, pool, e.ID, seedFlyer(e.Slug)); err != nil {
+			return err
+		}
+	}
 
 	// logNight saves one person's night out: its text and tags, the DJs they
 	// saw, with anything they wrote about each set, and their tracks.
@@ -331,6 +337,9 @@ func optStr(s string) *string {
 }
 
 // seedArt is stand-in cover art (seeded tracks' ids aren't real).
+// seedFlyer stands in for an RA flyer on an event.
+func seedFlyer(slug string) string { return "https://picsum.photos/seed/flyer-" + slug + "/800/800" }
+
 func seedArt(id string) string { return "https://picsum.photos/seed/track-" + id + "/300/300" }
 
 func onSpotify(dj *db.Dj, id, title, artist, note string) track {
@@ -427,6 +436,11 @@ func seedVariations(ctx context.Context, pool queries.DBTX, alice, bob *db.User,
 	basementEvent := event("Basement", "basement", bob)
 	marathon := event("Floating Points All Night Long - Twelve Hour Marathon Edition", "floating-points-all-night-long-twelve-hour-marathon-edition", bob)
 	fabricLive := event("FABRICLIVE", "fabriclive", dev)
+	// Flyers on most; Basement and FABRICLIVE were named by hand, so they
+	// show the no-picture look.
+	for _, e := range []*db.Event{rush, misterSat, marathon} {
+		must(0, queries.SetEventImageIfUnset(ctx, pool, e.ID, seedFlyer(e.Slug)))
+	}
 
 	log := func(n night) *db.Review { return must(logNight(n)) }
 

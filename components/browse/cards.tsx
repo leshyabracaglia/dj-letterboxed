@@ -55,11 +55,13 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
   );
 }
 
-// An event ("Innervisions NY") with its totals across every night of it.
+// An event ("Innervisions NY") with its totals across every night of it,
+// and its flyer when it was logged from Resident Advisor.
 export function EventCard({ event }: { event: EventSummary }) {
   return (
     <Card href={ROUTES.EVENT(event.slug)} tint="accent">
       <View className="flex-row items-center gap-3">
+        {!!event.imageUrl && <Photo uri={event.imageUrl} width={64} height={72} framed rotate={-2} />}
         <View className="flex-1">
           <Text variant="display" className="text-3xl leading-8 text-paper">
             {event.name}

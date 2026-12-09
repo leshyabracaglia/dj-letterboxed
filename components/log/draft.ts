@@ -78,6 +78,9 @@ export type ReviewDraft = {
   reviewText: string;
   tracks: DraftTrack[];
   taggedUsers: User[];
+  // The Resident Advisor night it started from: its flyer becomes the
+  // event's picture if the event doesn't have one yet.
+  raEventId?: string;
 };
 
 // Which slot of the poster is being edited in a sheet.
@@ -271,6 +274,7 @@ export function draftFromRA(match: RAEventMatch): { draft: ReviewDraft; lineup: 
       seenAt: match.seenAt > toDateInputValue(new Date()) ? toDateInputValue(new Date()) : match.seenAt,
       isDay: match.isDay,
       isNight: match.isNight || !match.isDay,
+      raEventId: match.event.id,
     },
     lineup,
   };

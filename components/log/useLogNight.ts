@@ -51,6 +51,7 @@ function whereAndWhen(draft: ReviewDraft): WhereAndWhen {
     seenAt: seenAt.toISOString(),
     isDay: draft.isDay,
     isNight: draft.isNight,
+    raEventId: draft.raEventId,
   };
 }
 

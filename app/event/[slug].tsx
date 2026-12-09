@@ -13,6 +13,7 @@ import {
   Skeleton,
   Text,
   PaperCardSeparator,
+  Photo,
   usePageContentStyle,
 } from "@/components/ui";
 import { useEventDetail } from "@/lib/api/hooks";
@@ -23,6 +24,8 @@ import { ReactNode } from "react";
 
 // How many of the most-logged DJs the poster lists as its lineup.
 const POSTER_LINEUP = 6;
+// The flyer's side, small enough to sit beside the record without touching it.
+const FLYER_SIZE = 128;
 
 function EventSkeleton() {
   const contentStyle = usePageContentStyle("roomy");
@@ -64,7 +67,7 @@ function DjAvatarRow({ items }: { items: { dj: Dj; caption?: ReactNode }[] }) {
 }
 
 // The event as a gig poster, like the one you fill in when logging a night:
-// its name headlining, the DJs people saw as the lineup (each a link), the record showing
+// its flyer pinned up top when it has one (from Resident Advisor), its name headlining, the DJs people saw as the lineup (each a link), the record showing
 // how many nights of it people logged, and where it's been along the bottom strip.
 function EventPoster({ data }: { data: EventDetail }) {
   const { event } = data;
@@ -87,7 +90,13 @@ function EventPoster({ data }: { data: EventDetail }) {
         <Text className="font-display text-xs leading-3 text-paper/80">{pluralWord(event.reviewCount, "night")}</Text>
       </View>
 
-      <View className="px-3 pb-3 pt-24">
+      {!!event.imageUrl && (
+        <View className="px-3 pt-4">
+          <Photo uri={event.imageUrl} width={FLYER_SIZE} height={FLYER_SIZE} framed rotate={-2} />
+        </View>
+      )}
+
+      <View className={`px-3 pb-3 ${event.imageUrl ? "pt-4" : "pt-24"}`}>
         <View style={{ paddingRight: 72 }}>
           <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-stamp-red">
             {event.name}
