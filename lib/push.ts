@@ -1,10 +1,11 @@
 import { useAuth } from "@clerk/expo";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
-import { useCallback, useEffect } from "react";
-import { Platform } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { AppState, Linking, Platform } from "react-native";
 
 import { useApi, unwrap } from "./api/client";
 import { queryKeys } from "./api/queryKeys";
@@ -14,7 +15,8 @@ import { isAndroid } from "@/lib/platform";
 
 // Push notifications for follows, likes, comments and tags (sent by
 // server/internal/httpapi/notify.go), and the nudge that people you follow
-// logged nights while you were away (reengage.go). Native only: lib/push.web.ts stubs
+// logged nights while you were away (reengage.go), and the Sunday "how was
+// your weekend?" reminder (weekend.go). Native only: lib/push.web.ts stubs
 // this out, since expo-notifications doesn't support web.
 
 // Show notifications that arrive while the app is open, too.
@@ -29,6 +31,9 @@ Notifications.setNotificationHandler({
 
 // This device's token once registered, so sign-out can unregister it.
 let registeredToken: string | undefined;
+// Registers this device for the signed-in user, while one is; for when
+// notifications get turned on from the app's own pop-up.
+let registerAgain: (() => void) | undefined;
 
 async function getPushToken(): Promise<string | undefined> {
   // Android 13+ won't show the permission prompt until a channel exists.
@@ -40,6 +45,9 @@ async function getPushToken(): Promise<string | undefined> {
   }
   let { status } = await Notifications.getPermissionsAsync();
   if (status === "undetermined") {
+    // The system prompt counts as an ask, so the "turn them on" sheet waits
+    // a full NUDGE_EVERY_MS before following up a "Don't Allow".
+    await markNudged();
     ({ status } = await Notifications.requestPermissionsAsync());
   }
   if (status !== "granted") return undefined;
@@ -56,6 +64,7 @@ function routeFor(data: Record<string, unknown> | undefined) {
   // Anything about a night (a like, comment, tag or ID).
   if (typeof data?.reviewId === "string") return ROUTES.REVIEW_DETAIL(data.reviewId);
   if (data?.type === "following_logs") return ROUTES.FEED;
+  if (data?.type === "weekend_log") return ROUTES.REVIEW;
   return undefined;
 }
 
@@ -75,20 +84,31 @@ export function usePushNotifications() {
   useEffect(() => {
     if (!isSignedIn) return;
     let cancelled = false;
-    (async () => {
+    const register = async () => {
       try {
         const token = await getPushToken();
         if (!token || cancelled) return;
-        const body: PushTokenInput = { token, platform: Platform.OS };
+        // The time zone, so the weekend reminder arrives at 1pm local.
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const body: PushTokenInput = { token, platform: Platform.OS, timezone };
         await unwrap(api.POST("/api/users/me/push-tokens", { body }));
         registeredToken = token;
       } catch (err) {
         // No token on simulators or Expo Go; the app works fine without.
         console.warn("Push notification registration failed", err);
       }
-    })();
+    };
+    register();
+    registerAgain = register;
+    // Coming back to the app, maybe from turning notifications on in
+    // Settings: register then, if this device isn't yet.
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && !registeredToken) register();
+    });
     return () => {
       cancelled = true;
+      registerAgain = undefined;
+      sub.remove();
     };
   }, [isSignedIn, api]);
 
@@ -126,4 +146,61 @@ export function useSignOut() {
     }
     await signOut();
   }, [api, signOut]);
+}
+
+// How often someone with notifications off is asked to turn them on.
+const NUDGE_EVERY_MS = 7 * 24 * 60 * 60 * 1000;
+const NUDGE_STORAGE_KEY = "push-nudge-at";
+
+async function markNudged() {
+  await AsyncStorage.setItem(NUDGE_STORAGE_KEY, String(Date.now())).catch(() => {});
+}
+
+/** Whether to show the sheet asking someone with notifications turned off
+ * to turn them on: at most once every NUDGE_EVERY_MS on this device, and
+ * never before they've answered the system prompt. iOS shows that prompt
+ * only once, so after a "Don't Allow" turning them on means Settings; on
+ * Android the app can sometimes ask again itself. Pass `enabled` false
+ * until the person is set up and nothing else is showing. */
+export function usePushPermissionNudge(enabled: boolean) {
+  const [show, setShow] = useState(false);
+  const [canAskAgain, setCanAskAgain] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const permission = await Notifications.getPermissionsAsync();
+        if (permission.status !== "denied") return;
+        const last = Number(await AsyncStorage.getItem(NUDGE_STORAGE_KEY));
+        if (Date.now() - last < NUDGE_EVERY_MS || cancelled) return;
+        await markNudged();
+        if (cancelled) return;
+        setCanAskAgain(permission.canAskAgain);
+        setShow(true);
+      } catch {
+        // No nudge this time.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
+
+  const dismiss = useCallback(() => setShow(false), []);
+  // The app's own pop-up where the system still allows it, otherwise the
+  // app's page in Settings; usePushNotifications registers the device once
+  // they're on.
+  const turnOn = useCallback(async () => {
+    setShow(false);
+    if (canAskAgain) {
+      const { status } = await Notifications.requestPermissionsAsync().catch(() => ({ status: "denied" }));
+      if (status === "granted") registerAgain?.();
+      return;
+    }
+    await Linking.openSettings().catch(() => {});
+  }, [canAskAgain]);
+
+  return { show, dismiss, turnOn };
 }

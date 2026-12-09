@@ -7,11 +7,14 @@ import (
 
 // UpsertPushToken registers a device's token for userID, taking it over
 // from whoever had it before (a device signed in to a different account).
-func UpsertPushToken(ctx context.Context, q DBTX, userID, token, platform string) error {
+// timezone is the device's IANA zone; one Postgres doesn't know is stored as
+// null, so it can't break the queries that convert times into it.
+func UpsertPushToken(ctx context.Context, q DBTX, userID, token, platform, timezone string) error {
 	_, err := q.Exec(ctx, `
-		INSERT INTO push_tokens (token, user_id, platform) VALUES ($1, $2, $3)
-		ON CONFLICT (token) DO UPDATE SET user_id = $2, platform = $3, updated_at = now()`,
-		token, userID, platform)
+		INSERT INTO push_tokens (token, user_id, platform, timezone)
+		VALUES ($1, $2, $3, (SELECT name FROM pg_timezone_names WHERE name = $4))
+		ON CONFLICT (token) DO UPDATE SET user_id = $2, platform = $3, timezone = EXCLUDED.timezone, updated_at = now()`,
+		token, userID, platform, timezone)
 	return err
 }
 

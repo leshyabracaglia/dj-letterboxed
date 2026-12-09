@@ -14,12 +14,13 @@ import (
 
 // A re-engagement push: someone who hasn't opened the app in reengageAway
 // gets told when people they follow log nights, at most once per
-// reengageAway. "Opened the app" is any signed-in request (see Auth.touch).
+// reengageGap. "Opened the app" is any signed-in request (see Auth.touch).
 // Unlike the notifications in notify.go it isn't recorded in the in-app
 // list; tapping it opens the feed.
 
 const (
 	reengageAway  = 48 * time.Hour
+	reengageGap   = 7 * 24 * time.Hour
 	reengageEvery = 30 * time.Minute
 )
 
@@ -42,12 +43,12 @@ func RunReengagement(ctx context.Context, pool *pgxpool.Pool, push *domain.PushC
 }
 
 func (h *Handlers) sendReengagement(ctx context.Context) error {
-	candidates, err := queries.ListReengageCandidates(ctx, h.Pool, reengageAway)
+	candidates, err := queries.ListReengageCandidates(ctx, h.Pool, reengageAway, reengageGap)
 	if err != nil {
 		return err
 	}
 	for _, c := range candidates {
-		claimed, err := queries.ClaimReengage(ctx, h.Pool, c.UserID, reengageAway)
+		claimed, err := queries.ClaimReengage(ctx, h.Pool, c.UserID, reengageGap)
 		if err != nil {
 			return err
 		}

@@ -130,7 +130,8 @@ function EditProfileForm({ me }: { me: User }) {
 
 // Notifications about activity on your own account (follows, likes,
 // comments, tags) are controlled from the phone's settings; the
-// re-engagement push is optional on top of those, so it gets its own switch.
+// reminders (the re-engagement push and the Sunday weekend one) are optional
+// on top of those, so they get their own switch.
 function NotificationSettings() {
   const [error, setError] = useState<string | null>(null);
 
@@ -144,9 +145,10 @@ function NotificationSettings() {
       <SectionTitle>Notifications</SectionTitle>
       <View className="flex-row items-center gap-4">
         <View className="flex-1">
-          <Text className="text-base text-paper">While you&apos;re away</Text>
+          <Text className="text-base text-paper">Reminders</Text>
           <Text className="text-sm text-muted">
-            A heads-up when people you follow log nights and you haven&apos;t opened Beatboxd in a couple of days.
+            A heads-up when people you follow log nights and you haven&apos;t opened Beatboxd in a couple of days, and a
+            nudge on Sunday afternoon to log the weekend if you haven&apos;t yet.
           </Text>
         </View>
         <Switch
@@ -160,7 +162,7 @@ function NotificationSettings() {
           }}
           disabled={!settings.data || update.isPending}
           trackColor={{ false: colors.muted, true: colors.primary }}
-          accessibilityLabel="Notify me when people I follow log nights while I'm away"
+          accessibilityLabel="Reminders when people I follow log nights and to log my weekend"
         />
       </View>
       <Text className="text-xs text-muted">

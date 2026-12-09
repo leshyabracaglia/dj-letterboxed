@@ -11,6 +11,9 @@ type pushTokenRequest struct {
 	Token string `json:"token"`
 	// "ios" or "android"; ignored on unregister.
 	Platform string `json:"platform"`
+	// The device's IANA time zone ("America/New_York"), so reminders arrive
+	// at a sensible local time. Ignored on unregister.
+	Timezone string `json:"timezone,omitempty"`
 }
 
 func (req pushTokenRequest) validToken() bool {
@@ -47,7 +50,10 @@ func (h *Handlers) RegisterPushToken(w http.ResponseWriter, r *http.Request) {
 		BadRequest(w, "platform must be ios or android")
 		return
 	}
-	if err := queries.UpsertPushToken(r.Context(), h.Pool, user.ID, req.Token, req.Platform); err != nil {
+	if len(req.Timezone) > 64 {
+		req.Timezone = ""
+	}
+	if err := queries.UpsertPushToken(r.Context(), h.Pool, user.ID, req.Token, req.Platform, req.Timezone); err != nil {
 		InternalError(w, err)
 		return
 	}

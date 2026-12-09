@@ -21,7 +21,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AppState, Linking, Pressable, View } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, Icon, Page, Text, useIsDesktopWeb } from "@/components/ui";
+import { Button, Icon, Page, Sheet, Text, useIsDesktopWeb } from "@/components/ui";
 import { WebNav } from "@/components/WebNav";
 import { WHATS_NEW_VERSION, WhatsNewSheet } from "@/components/WhatsNewSheet";
 import { ApiError, useApi, unwrap } from "@/lib/api/client";
@@ -29,7 +29,7 @@ import { Analytics, captureRenderError } from "@/lib/analytics";
 import { useSettings, useUpdateSettings } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { AuthProvider, useCurrentUser } from "@/lib/auth";
-import { usePushNotifications } from "@/lib/push";
+import { usePushNotifications, usePushPermissionNudge } from "@/lib/push";
 import { tokenCache } from "@/lib/clerk-token-cache";
 import { isIos } from "@/lib/platform";
 import { colors } from "@/lib/colors";
@@ -133,14 +133,18 @@ function PushNotifications() {
 }
 
 // Shows the "What's new" sheet once per account (on whichever device opens
-// the new build first) to a set-up user who hasn't closed this version yet.
+// the new build first) to a set-up user who hasn't closed this version yet,
+// and otherwise, now and then, the ask to turn notifications on if they're
+// off (never both at once).
 function WhatsNew() {
   const { me, isSignedIn } = useCurrentUser();
   const settings = useSettings(isSignedIn && !!me && !needsOnboarding(me.username));
   const update = useUpdateSettings();
   const [closed, setClosed] = useState(false);
+  const whatsNewDue = !closed && !!settings.data && settings.data.whatsNewSeen < WHATS_NEW_VERSION;
+  const nudge = usePushPermissionNudge(!!settings.data && !whatsNewDue);
 
-  if (closed || !settings.data || settings.data.whatsNewSeen >= WHATS_NEW_VERSION) return null;
+  if (!whatsNewDue) return nudge.show && <TurnOnNotificationsSheet onClose={nudge.dismiss} onTurnOn={nudge.turnOn} />;
   return (
     <WhatsNewSheet
       onClose={() => {
@@ -148,6 +152,27 @@ function WhatsNew() {
         update.mutate({ whatsNewSeen: WHATS_NEW_VERSION });
       }}
     />
+  );
+}
+
+function TurnOnNotificationsSheet({ onClose, onTurnOn }: { onClose: () => void; onTurnOn: () => void }) {
+  return (
+    <Sheet title="Notifications are off" onClose={onClose}>
+      <View className="gap-4 px-4">
+        <View className="items-center gap-3 px-2 py-4">
+          <Icon name="notifications-outline" size={44} className="text-accent-text" />
+          <Text className="text-center text-paper/80">
+            Turn them on to hear when a friend tags you at a night, comments on yours, or names one of your IDs.
+          </Text>
+        </View>
+        <Button onPress={onTurnOn} className="py-3">
+          <Text className="text-center font-semibold text-paper">Turn on</Text>
+        </Button>
+        <Pressable onPress={onClose} className="self-center py-1">
+          <Text className="text-sm text-muted">Not now</Text>
+        </Pressable>
+      </View>
+    </Sheet>
   );
 }
 

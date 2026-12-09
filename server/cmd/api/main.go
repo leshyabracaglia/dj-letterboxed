@@ -67,6 +67,7 @@ func run() error {
 
 	push := domain.NewPushClient(cfg.ExpoAccessToken)
 	go httpapi.RunReengagement(ctx, pool, push)
+	go httpapi.RunWeekendNudge(ctx, pool, push)
 
 	router := httpapi.NewRouter(httpapi.RouterConfig{
 		Pool:                      pool,

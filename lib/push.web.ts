@@ -5,6 +5,10 @@ import { useAuth } from "@clerk/expo";
 
 export function usePushNotifications() {}
 
+export function usePushPermissionNudge(_enabled: boolean) {
+  return { show: false, dismiss: () => {}, turnOn: () => {} };
+}
+
 export function useSignOut() {
   return useAuth().signOut;
 }

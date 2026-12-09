@@ -4265,6 +4265,11 @@ export interface components {
         pushTokenRequest: {
             /** @description "ios" or "android"; ignored on unregister. */
             platform: string;
+            /**
+             * @description The device's IANA time zone ("America/New_York"), so reminders arrive
+             *     at a sensible local time. Ignored on unregister.
+             */
+            timezone?: string;
             /** @description An Expo push token (ExponentPushToken[...]). */
             token: string;
         };
