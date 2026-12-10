@@ -25,7 +25,7 @@ const DAY_NIGHT_OPTIONS: { field: "isDay" | "isNight"; label: string; icon: Icon
 function SlotLabel({ label, filled, className = "" }: { label: string; filled: boolean; className?: string }) {
   return (
     <View className={`flex-row items-center gap-1 ${className}`}>
-      <Text variant="display" className="text-sm leading-4 text-paper/60">
+      <Text variant="label" className="text-[10px] text-paper/60">
         {label}
       </Text>
       {filled && <Icon name="pencil" size={10} className="text-paper/60" />}
@@ -68,11 +68,11 @@ export function NightPoster({
   return (
     <Poster>
       <View className="flex-row items-center justify-between px-3 pt-3">
-        <Text variant="display" className="text-sm tracking-widest text-paper/80">
+        <Text variant="label" className="text-[10px] text-paper/80">
           Beatboxd presents
         </Text>
         {!!username && (
-          <Text variant="display" className="text-sm text-stamp-red">
+          <Text variant="label" className="text-[11px] font-bold text-paper">
             @{username}
           </Text>
         )}
@@ -83,11 +83,11 @@ export function NightPoster({
         accessibilityLabel="Change the date"
         style={POSTER_RECORD_STYLE}
         className={`items-center justify-center active:opacity-80 ${
-          isToday ? "border-2 border-dashed border-paper/50 bg-print" : "bg-zine-purple"
+          isToday ? "border-2 border-dashed border-paper/50 bg-print" : "bg-primary"
         }`}
       >
         <View className="flex-row items-center gap-0.5">
-          <Text variant="display" className="text-sm leading-4 text-paper/80">
+          <Text variant="label" className="text-[10px] text-paper/80">
             {isToday ? "Today" : date.toLocaleDateString(undefined, { weekday: "short" })}
           </Text>
           {!isToday && <Icon name="pencil" size={9} className="text-paper/80" />}
@@ -95,14 +95,16 @@ export function NightPoster({
         <Text className="font-numeric text-3xl leading-8 text-paper">
           {day}.{month}
         </Text>
-        <Text className="font-display text-xs leading-3 text-paper/80">{date.getFullYear()}</Text>
+        <Text variant="label" className="text-[10px] text-paper/80">
+          {date.getFullYear()}
+        </Text>
       </Pressable>
 
       <View className="px-3 pb-3 pt-24">
         <Pressable onPress={() => onEdit("event")} className="gap-1 active:opacity-80" style={{ paddingRight: 72 }}>
           <SlotLabel label="Event · optional" filled={!!headline} />
           {headline ? (
-            <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-stamp-red" headline>
+            <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-primary" headline>
               {headline}
             </FitText>
           ) : (
@@ -119,7 +121,7 @@ export function NightPoster({
               {name} ·{" "}
             </Text>
           ))}
-          <Text onPress={onAddDj} className="font-display text-primary-dark" accessibilityRole="button">
+          <Text onPress={onAddDj} className="font-display text-paper underline" accessibilityRole="button">
             + Who played
           </Text>
         </Text>
@@ -140,7 +142,7 @@ export function NightPoster({
                   {venueName}
                 </Text>
                 {!!venuePickSubtitle(draft.venuePick) && (
-                  <Text numberOfLines={1} className="text-xs text-paper/60">
+                  <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
                     {venuePickSubtitle(draft.venuePick)}
                   </Text>
                 )}
@@ -150,7 +152,9 @@ export function NightPoster({
                 <Text variant="display" className="text-xl leading-5 text-paper/30">
                   Where?
                 </Text>
-                <Text className="text-xs text-danger-dark">Required</Text>
+                <Text variant="label" className="text-[10px] text-danger-dark">
+                  Required
+                </Text>
               </View>
             )}
           </Pressable>
@@ -209,9 +213,11 @@ export function PosterCaption({
         {eventName ?? venueName ?? "Untitled night"}, {year}
       </Text>
       {!!(venueName || by) && (
-        <Text className="text-xs text-ink/70">{[eventName && venueName, by].filter(Boolean).join(" · ")}</Text>
+        <Text variant="label" className="mt-0.5 text-[10px] text-ink/70">
+          {[eventName && venueName, by].filter(Boolean).join(" · ")}
+        </Text>
       )}
-      <Text className="text-xs text-zine-red">
+      <Text className="mt-0.5 text-xs text-primary">
         {filledFrom
           ? `Filled from ${filledFrom} · tap anything to fix it`
           : started

@@ -51,7 +51,7 @@ export function CaughtList({
               >
                 <View
                   className={`h-6 w-6 items-center justify-center border-2 ${
-                    entry.caught ? "border-primary-dark bg-zine-purple" : "border-paper/50"
+                    entry.caught ? "border-primary bg-primary" : "border-paper/50"
                   }`}
                 >
                   {entry.caught && <Icon name="checkmark" size={16} className="text-paper" />}
@@ -62,7 +62,7 @@ export function CaughtList({
               </Pressable>
               {!!edit && (
                 <Pressable onPress={edit} hitSlop={8}>
-                  <Text variant="display" className="text-sm text-primary-dark underline">
+                  <Text variant="display" className="text-sm text-paper underline">
                     Edit
                   </Text>
                 </Pressable>
@@ -123,7 +123,7 @@ function ArtistResultRow({
     <Pressable
       onPress={onPress}
       style={{ height: RESULT_ROW_HEIGHT }}
-      className="flex-row items-center gap-3 border-b border-white/10 px-4 active:bg-zine-purple/20"
+      className="flex-row items-center gap-3 border-b border-white/10 px-4 active:bg-primary/20"
     >
       <Avatar uri={imageUrl} name={name} size={40} />
       <View className="flex-1">
@@ -131,7 +131,7 @@ function ArtistResultRow({
           {name}
         </Text>
         {!!subtitle && (
-          <Text numberOfLines={1} className="text-xs text-paper/60">
+          <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
             {subtitle}
           </Text>
         )}

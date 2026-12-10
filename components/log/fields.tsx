@@ -13,10 +13,11 @@ export const INPUT_CLASS = FIELD_CLASS;
 // browser's focus ring.
 export const NO_WEB_OUTLINE = isWeb ? ({ outlineStyle: "none" } as object) : undefined;
 
-// Small pixel-type label above a field ("WHAT WAS IT LIKE").
+// Small printed label above a field ("WHAT WAS IT LIKE"), mono like a
+// stub's labels.
 export function FieldLabel({ children }: { children: ReactNode }) {
   return (
-    <Text variant="display" className="text-base text-paper/60">
+    <Text variant="label" className="text-[11px] text-paper/60">
       {children}
     </Text>
   );
@@ -135,32 +136,32 @@ export function SheetRow({
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-row items-center gap-3 border-b border-white/10 px-4 py-3 active:bg-zine-purple/20 ${
-        selected ? "bg-zine-purple/20" : ""
+      className={`flex-row items-center gap-3 border-b border-white/10 px-4 py-3 active:bg-primary/20 ${
+        selected ? "bg-primary/20" : ""
       }`}
     >
       <View className="w-8 items-center">{left}</View>
       <View className="flex-1">
         <Text
           numberOfLines={1}
-          className={plain ? "text-primary-dark" : "font-display text-lg uppercase leading-5 text-paper"}
+          className={plain ? "text-paper" : "font-display text-lg uppercase leading-5 text-paper"}
         >
           {title}
         </Text>
         {!!subtitle && (
-          <Text numberOfLines={1} className="text-xs text-paper/60">
+          <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
             {subtitle}
           </Text>
         )}
       </View>
-      {selected && <Icon name="checkmark" size={18} className="text-primary-dark" />}
+      {selected && <Icon name="checkmark" size={18} className="text-primary" />}
     </Pressable>
   );
 }
 
 export function SheetSectionLabel({ children }: { children: ReactNode }) {
   return (
-    <Text variant="display" className="px-4 pb-1 pt-2 text-sm text-paper/50">
+    <Text variant="label" className="px-4 pb-1 pt-2 text-[10px] text-paper/50">
       {children}
     </Text>
   );
@@ -208,7 +209,7 @@ export function SectionHeading({
           {title}
         </Text>
       </View>
-      <Text variant="display" className={`text-sm ${asideClassName}`}>
+      <Text variant="label" className={`text-[10px] ${asideClassName}`}>
         {aside}
       </Text>
     </View>

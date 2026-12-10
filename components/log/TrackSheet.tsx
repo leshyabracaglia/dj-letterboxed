@@ -287,7 +287,7 @@ function PlayedByChip({ label, selected, onPress }: { label: string; selected: b
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      className={`border-2 px-3 py-1.5 active:opacity-80 ${selected ? "border-paper bg-zine-purple" : "border-paper/30"}`}
+      className={`border-2 px-3 py-1.5 active:opacity-80 ${selected ? "border-paper bg-primary" : "border-paper/30"}`}
     >
       <Text variant="display" className={`text-base ${selected ? "text-paper" : "text-paper/70"}`}>
         {label}
@@ -341,7 +341,7 @@ export function DraftTrackList({
             }
           />
           {!!track.djKey && !!playedBy?.(track.djKey) && (
-            <Text variant="display" className="mt-1.5 text-sm text-zine-red-ink">
+            <Text variant="label" className="mt-1.5 text-[10px] text-paper/70">
               Played by {playedBy(track.djKey)}
             </Text>
           )}

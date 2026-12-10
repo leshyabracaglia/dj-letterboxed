@@ -355,7 +355,7 @@ export default function CreateReviewScreen() {
           <SectionHeading
             number="01"
             title="Who did you catch?"
-            numberClassName="text-stamp-red"
+            numberClassName="text-primary"
             aside={listedLineup.length ? `${caught.length} of ${lineup.length}` : undefined}
           />
           <CaughtList
@@ -399,11 +399,11 @@ export default function CreateReviewScreen() {
           <SectionHeading
             number="02"
             title="The tracks"
-            numberClassName="text-primary-dark"
+            numberClassName="text-primary"
             aside={trackCount ? `${trackCount} of ${MAX_TRACKS}` : undefined}
           />
           <Card tint="accent" className="gap-3">
-            <Text className="text-zine-red-ink">The ones that stuck with you, known or request an ID.</Text>
+            <Text className="text-paper/70">The ones that stuck with you, known or request an ID.</Text>
             <DraftTrackList
               tracks={draft.tracks}
               addLabel="Add a track"
@@ -417,7 +417,7 @@ export default function CreateReviewScreen() {
         </View>
 
         <View className="mt-8 gap-4">
-          <SectionHeading number="03" title="The night overall" numberClassName="text-stamp-red" />
+          <SectionHeading number="03" title="The night overall" numberClassName="text-primary" />
           <Card tint="neutral" className="gap-5 pb-5">
             <View className="gap-1">
               <FieldLabel>Review</FieldLabel>

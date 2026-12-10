@@ -70,7 +70,7 @@ export function EventSheet({
             key={event.id}
             left={
               <View
-                className={`h-8 w-8 items-center justify-center rounded-full ${i % 2 ? "bg-zine-red" : "bg-zine-purple"}`}
+                className={`h-8 w-8 items-center justify-center rounded-full ${i % 2 ? "bg-zine-red" : "bg-primary"}`}
               >
                 <Text className="font-numeric text-base leading-5 text-paper">{event.reviewCount}</Text>
               </View>
@@ -203,7 +203,7 @@ export function DateSheet({
                     disabled={isFuture}
                     accessibilityLabel={date.toDateString()}
                     className={`h-9 w-9 items-center justify-center rounded-full ${
-                      isSelected ? "border-2 border-paper bg-zine-purple" : "active:bg-white/10"
+                      isSelected ? "border-2 border-paper bg-primary" : "active:bg-white/10"
                     } ${isFuture ? "opacity-25" : ""}`}
                   >
                     <Text className="font-numeric text-lg leading-5 text-paper">{date.getDate()}</Text>
@@ -312,7 +312,7 @@ export function VenueSheet({
         {locals.map((venue) => (
           <SheetRow
             key={venue.id}
-            left={<Icon name="location" size={20} className="text-primary-dark" />}
+            left={<Icon name="location" size={20} className="text-primary" />}
             title={venue.name}
             subtitle={[venue.city || venue.address, nightsLogged(venue.reviewCount)].filter(Boolean).join(" · ")}
             selected={current?.type === "existing" && current.venue.id === venue.id}

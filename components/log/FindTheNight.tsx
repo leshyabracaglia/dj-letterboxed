@@ -76,7 +76,7 @@ function NotOnTheWall({ query, onStart }: { query: string; onStart: (seed: Blank
       title: "A DJ",
       subtitle: "We'll check Spotify, then ask where you saw them",
       icon: "headset-outline",
-      className: "bg-zine-purple",
+      className: "bg-primary",
     },
     {
       type: "venue",
@@ -196,8 +196,8 @@ function CheckInStrip() {
   if (checkIn.data) {
     const friends = checkIn.data.friendsHere;
     return (
-      <View className="flex-row items-center gap-3 border-2 border-primary-dark bg-ink px-3 py-3">
-        <Icon name="checkmark-circle" size={22} className="text-primary-dark" />
+      <View className="flex-row items-center gap-3 border-2 border-primary bg-ink px-3 py-3">
+        <Icon name="checkmark-circle" size={22} className="text-primary" />
         <View className="flex-1">
           <Text variant="display" className="text-xl leading-5 text-paper">
             Checked in at {checkIn.data.venue.name}
@@ -205,7 +205,7 @@ function CheckInStrip() {
           {/* Friends (mutual follows) who checked in there tonight; you've
               each been told the other's here. */}
           {!!friends.length && (
-            <Text variant="display" className="text-lg leading-5 text-primary-dark">
+            <Text variant="display" className="text-lg leading-5 text-paper">
               {friends.map((u) => `@${u.username}`).join(", ")} {friends.length === 1 ? "is" : "are"} here too
             </Text>
           )}
@@ -393,7 +393,7 @@ export function FindTheNight({
           <View key={day} className="mt-4 gap-2">
             <View className="flex-row items-end justify-between">
               <View className="flex-row items-end gap-2">
-                <Text className="font-numeric text-2xl leading-7 text-stamp-red">
+                <Text className="font-numeric text-2xl leading-7 text-primary">
                   {String(dayIndex + 1).padStart(2, "0")}
                 </Text>
                 <Text variant="display" className="text-xl leading-6 text-paper">
@@ -431,7 +431,7 @@ export function FindTheNight({
                 className="flex-row items-center gap-3 border border-white/10 bg-zine-panel/90 px-3 py-2 active:opacity-80"
               >
                 <View
-                  className={`h-8 w-8 items-center justify-center rounded-full ${i % 2 ? "bg-zine-red" : "bg-zine-purple"}`}
+                  className={`h-8 w-8 items-center justify-center rounded-full ${i % 2 ? "bg-zine-red" : "bg-primary"}`}
                 >
                   <Text className="font-numeric text-base leading-5 text-paper">{event.reviewCount}</Text>
                 </View>
