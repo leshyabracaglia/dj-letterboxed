@@ -25,11 +25,6 @@ const SLIDES: { icon: IconName; title: string; body: string }[] = [
     body: "A night you start logging saves as you go. Pick it back up from the log tab, on any device.",
   },
   {
-    icon: "albums-outline",
-    title: "Flyers",
-    body: "Log a night from Resident Advisor and its flyer goes up on the event's page.",
-  },
-  {
     icon: "people-outline",
     title: "Friends of friends",
     body: "Browse > People starts with people your friends follow, so you can find who you were out with.",
