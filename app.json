@@ -77,6 +77,7 @@
       [
         "expo-audio",
         {
+          "enableBackgroundPlayback": false,
           "microphonePermission": "Beatboxd uses the microphone when you dictate a review instead of typing it, and when you record a short clip of a track you couldn't name so others can help identify it."
         }
       ],
