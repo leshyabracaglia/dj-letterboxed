@@ -2,9 +2,9 @@ import { Stamp } from "@/components/ui";
 import type { Review } from "@/lib/api/types";
 import { formatStampDate } from "@/lib/format";
 
-/** A night's passport stamp: its date, "LOGGED" around the rim. Red and
- * purple alternate by day of the month, so a column of nights reads like a
- * page of stamps. */
+/** A night's passport stamp: its date, "LOGGED" around the rim. The two
+ * violet inks alternate by day of the month, so a column of nights reads
+ * like a page of stamps. */
 export function NightStamp({
   review,
   size = 64,
@@ -22,7 +22,7 @@ export function NightStamp({
       color={Number(day) % 2 === 0 ? "purple" : "red"}
       size={size}
       rotate={rotate}
-      labelScale={0.85}
+      labelScale={0.95}
       accessibilityLabel={`Logged ${month} ${day}`}
     />
   );

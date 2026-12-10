@@ -2,13 +2,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pressable } from "react-native";
 
 import { usePromptSignIn } from "@/components/SignInPromptModal";
-import { Icon, Text } from "@/components/ui";
+import { CLEAR_CONTROL, Icon, Text } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { patchCachedReview } from "@/lib/api/cache";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useCurrentUser } from "@/lib/auth";
-import { ACTION_BOX } from "./actionBox";
+import { ACTION_BOX_SHAPE } from "./actionBox";
 
 export function LikeButton({
   reviewId,
@@ -70,9 +70,10 @@ export function LikeButton({
       accessibilityRole="button"
       accessibilityLabel={isLiked ? "Unlike" : "Like"}
       accessibilityState={{ selected: isLiked }}
-      className={`flex-1 ${ACTION_BOX} ${isLiked ? "border-primary" : ""}`}
+      // Liked, the border and the heart go violet.
+      className={`flex-1 ${ACTION_BOX_SHAPE} ${isLiked ? "border-primary bg-primary/15" : CLEAR_CONTROL}`}
     >
-      <Icon name={isLiked ? "heart" : "heart-outline"} size={16} className="text-paper" />
+      <Icon name={isLiked ? "heart" : "heart-outline"} size={16} className={isLiked ? "text-primary" : "text-paper"} />
       <Text className="font-numeric text-lg leading-5 text-paper">{likeCount}</Text>
     </Pressable>
   );

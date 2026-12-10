@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { usePromptSignIn } from "./SignInPromptModal";
-import { Icon, type IconName, Sheet, Text } from "./ui";
+import { CLEAR_CONTROL, Icon, type IconName, Sheet, Text } from "./ui";
 import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { useBlockedUsers, useSetBlocked } from "@/lib/api/hooks";
@@ -153,7 +153,19 @@ function ModerationSheet({ user, target, onClose }: { user: User; target: Report
 
 /** Opens the report/block sheet: an ellipsis icon, or with `label` a text
  * button. Signed-out users get the sign-in prompt instead. */
-export function ModerationButton({ user, target, label }: { user: User; target: ReportTarget; label?: string }) {
+// `boxed` draws the ⋯ in a square outline the height of a follow button, to
+// sit beside one (a profile's header).
+export function ModerationButton({
+  user,
+  target,
+  label,
+  boxed = false,
+}: {
+  user: User;
+  target: ReportTarget;
+  label?: string;
+  boxed?: boolean;
+}) {
   const { isSignedIn } = useCurrentUser();
   const promptSignIn = usePromptSignIn();
   const [isOpen, setIsOpen] = useState(false);
@@ -174,9 +186,13 @@ export function ModerationButton({ user, target, label }: { user: User; target: 
           onPress={onPress}
           hitSlop={10}
           accessibilityLabel="Report or block"
-          className="p-1 active:opacity-70"
+          className={
+            boxed
+              ? `h-9 w-9 items-center justify-center border-2 active:opacity-70 ${CLEAR_CONTROL}`
+              : "p-1 active:opacity-70"
+          }
         >
-          <Icon name="ellipsis-horizontal" size={18} className="text-paper/60" />
+          <Icon name="ellipsis-horizontal" size={18} className={boxed ? "text-paper" : "text-paper/60"} />
         </Pressable>
       )}
       {isOpen && <ModerationSheet user={user} target={target} onClose={() => setIsOpen(false)} />}

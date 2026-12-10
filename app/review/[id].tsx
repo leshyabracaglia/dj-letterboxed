@@ -155,7 +155,6 @@ function ReviewDetailBody({
           which only works well from the native iOS app. */}
       {isIos && isAuthor && <ShareStoryButton review={review} paper={paper} justLogged={justLogged} />}
 
-      <View className="mt-2" />
       <CommentSection reviewId={review.id} />
       {isAuthor && <DeleteReviewButton reviewId={review.id} />}
       {isSomeoneElses && (
@@ -175,8 +174,8 @@ function ReviewDetailBody({
       ) : (
         <View className="w-full max-w-xl self-center">
           {card}
-          {/* Clear of the passport stamp hanging off the card. */}
-          <View className="mt-10" />
+          {/* Clear of the passport stamp hanging off a DJ card's corner. */}
+          <View className="mt-4" />
           {side}
         </View>
       )}

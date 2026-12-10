@@ -64,7 +64,7 @@ export function AuthField({
             props.onBlur?.(e);
           }}
           secureTextEntry={secureTextEntry && !revealed}
-          className="h-full flex-1 px-3 text-[16px] text-paper"
+          className="h-full flex-1 px-3 font-sans text-[16px] text-paper"
         />
         {secureTextEntry && (
           <Pressable

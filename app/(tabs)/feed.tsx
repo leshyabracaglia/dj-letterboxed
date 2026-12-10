@@ -122,9 +122,9 @@ export default function FeedScreen() {
     // (the bottom tab bar already says "Feed").
     <Page title={isDesktopWeb ? "Feed" : undefined} channel="CH 01 · Feed" header={tabs}>
       {!isDesktopWeb && (
-        <PageHeader>
+        <PageHeader tight>
           <View className="flex-row items-center justify-between">
-            <BrandWordmark dot />
+            <BrandWordmark />
             {isSignedIn ? <NotificationsBell /> : <ChannelLabel label="CH 01 · Feed" />}
           </View>
           {tabs}

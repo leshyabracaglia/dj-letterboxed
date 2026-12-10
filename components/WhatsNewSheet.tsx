@@ -64,7 +64,7 @@ export function WhatsNewSheet({ onClose }: { onClose: () => void }) {
           {index > 0 && (
             <Pressable
               onPress={() => setIndex(index - 1)}
-              className="flex-1 items-center justify-center rounded-lg border border-paper/20 py-3 active:opacity-80"
+              className="flex-1 items-center justify-center border border-paper/20 py-3 active:opacity-80"
             >
               <Text className="font-semibold text-paper">Back</Text>
             </Pressable>

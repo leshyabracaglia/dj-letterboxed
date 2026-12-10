@@ -45,7 +45,7 @@ function BackButton() {
       accessibilityRole="button"
       accessibilityLabel="Back"
       hitSlop={8}
-      className="absolute z-10 h-14 w-14 items-center justify-center rounded-xl bg-black/85 active:opacity-80"
+      className="absolute z-10 h-14 w-14 items-center justify-center bg-black/85 active:opacity-80"
       style={{ top: top + 12, left: gutter }}
     >
       <Icon name="chevron-back" size={24} className="text-paper" />
@@ -254,23 +254,23 @@ function DjNightRow({ review, djId, index }: { review: Review; djId: string; ind
     <Card href={ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
       <View className="flex-row items-center gap-3">
         <View className="flex-1">
-          <Text variant="display" className="text-3xl leading-8 text-paper" numberOfLines={1}>
+          <Text variant="display" className={`text-3xl leading-9 ${paper.textClassName}`} numberOfLines={1}>
             {where}
           </Text>
-          <Text variant="display" className={`text-base ${paper.inkClassName}`}>
+          <Text variant="label" className={`text-[11px] ${paper.inkClassName}`}>
             {meta.join(" · ")}
           </Text>
         </View>
         <NightStamp review={review} size={52} />
       </View>
       {!!reviewText && (
-        <Text className="mt-2 text-base leading-6 text-paper" numberOfLines={4}>
+        <Text className={`mt-2 text-base leading-6 ${paper.textClassName}`} numberOfLines={4}>
           {reviewText}
         </Text>
       )}
       {!!review.tags.length && (
         <View className="mt-3">
-          <ReviewTags tags={review.tags} limit={3} />
+          <ReviewTags tags={review.tags} limit={3} light={paper.light} />
         </View>
       )}
     </Card>

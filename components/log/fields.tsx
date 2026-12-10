@@ -49,7 +49,7 @@ export function SearchField({
         value={value}
         onChangeText={onChangeText}
         autoCorrect={false}
-        className="flex-1 py-3 text-paper placeholder:text-paper/40"
+        className="flex-1 py-3 font-sans text-paper placeholder:text-paper/40"
         style={NO_WEB_OUTLINE}
       />
     </View>
@@ -94,7 +94,7 @@ export function LinedInput({
         editable={!dictation.listening}
         multiline
         textAlignVertical="top"
-        className={`p-0 text-base text-paper placeholder:text-paper/40 ${dictation.available ? "pr-10" : ""}`}
+        className={`p-0 font-sans text-base text-paper placeholder:text-paper/40 ${dictation.available ? "pr-10" : ""}`}
         style={[NO_WEB_OUTLINE, { lineHeight: RULE_HEIGHT, minHeight: RULE_HEIGHT * lines }]}
       />
       {dictation.available && (

@@ -56,7 +56,7 @@ type TopDj struct {
 	TimesSeen int64 `json:"timesSeen"`
 }
 
-// GetTopDjsForUser returns the 3 DJs userID has seen the most (on the lineup
+// GetTopDjsForUser returns the 4 DJs userID has seen the most (on the lineup
 // of their nights), like GetRecentDjsForUser.
 func GetTopDjsForUser(ctx context.Context, q DBTX, userID string) ([]TopDj, error) {
 	rows, err := q.Query(ctx, `
@@ -67,7 +67,7 @@ func GetTopDjsForUser(ctx context.Context, q DBTX, userID string) ([]TopDj, erro
 		WHERE r.user_id = $1
 		GROUP BY d.id
 		ORDER BY times_seen DESC, MAX(r.seen_at) DESC, d.name
-		LIMIT 3`, userID)
+		LIMIT 4`, userID)
 	return collect(rows, err, func(row pgx.CollectableRow) (TopDj, error) {
 		var t TopDj
 		err := row.Scan(&t.Dj.ID, &t.Dj.Name, &t.Dj.Slug, &t.Dj.Bio, &t.Dj.Genres, &t.Dj.ImageURL, &t.Dj.SpotifyID, &t.Dj.CreatedByUserID, &t.Dj.CreatedAt, &t.Dj.UpdatedAt, &t.TimesSeen)
@@ -80,7 +80,7 @@ type RecentDj struct {
 	LastSeenAt time.Time `json:"lastSeenAt"`
 }
 
-// GetRecentDjsForUser returns the last 3 DJs userID saw (on the lineup of
+// GetRecentDjsForUser returns the last 4 DJs userID saw (on the lineup of
 // any of their nights), most recent night first.
 func GetRecentDjsForUser(ctx context.Context, q DBTX, userID string) ([]RecentDj, error) {
 	rows, err := q.Query(ctx, `
@@ -91,7 +91,7 @@ func GetRecentDjsForUser(ctx context.Context, q DBTX, userID string) ([]RecentDj
 		WHERE r.user_id = $1
 		GROUP BY d.id
 		ORDER BY last_seen_at DESC, MAX(r.created_at) DESC, d.name
-		LIMIT 3`, userID)
+		LIMIT 4`, userID)
 	return collect(rows, err, func(row pgx.CollectableRow) (RecentDj, error) {
 		var t RecentDj
 		err := row.Scan(&t.Dj.ID, &t.Dj.Name, &t.Dj.Slug, &t.Dj.Bio, &t.Dj.Genres, &t.Dj.ImageURL, &t.Dj.SpotifyID, &t.Dj.CreatedByUserID, &t.Dj.CreatedAt, &t.Dj.UpdatedAt, &t.LastSeenAt)

@@ -102,7 +102,7 @@ export function NightPoster({
         <Pressable onPress={() => onEdit("event")} className="gap-1 active:opacity-80" style={{ paddingRight: 72 }}>
           <SlotLabel label="Event · optional" filled={!!headline} />
           {headline ? (
-            <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-stamp-red">
+            <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-stamp-red" headline>
               {headline}
             </FitText>
           ) : (

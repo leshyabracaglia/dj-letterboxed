@@ -73,7 +73,10 @@ type Event struct {
 // said about their set, are its lineup (review_lineup); tracks, likes,
 // comments, tagged friends and tags hang off it too.
 type Review struct {
-	ID     string `json:"id"`
+	ID string `json:"id"`
+	// Number is the review's place across the whole app, in the order they
+	// were posted ("No. 0417"); a deleted review leaves a gap.
+	Number int64  `json:"number"`
 	UserID string `json:"userId"`
 	// EventID is nil for a night with no event name (just a venue).
 	EventID *string `json:"eventId" extensions:"x-nullable"`

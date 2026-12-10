@@ -54,10 +54,11 @@ function SeenDjs({ stats }: { stats: UserStats }) {
           );
         })}
       </View>
-      <View className="mt-2 flex-row flex-wrap gap-3">
+      {/* Four to a row, each a quarter of the width. */}
+      <View className="mt-2 flex-row">
         {selectedRankingType === DJ_RANKING_TYPES.RECENT &&
           stats.recentDjs.map(({ dj, lastSeenAt }) => (
-            <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-20 items-center">
+            <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-1/4 items-center px-1">
               <Avatar uri={dj.imageUrl} name={dj.name} size={56} />
               <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
                 {dj.name}
@@ -69,7 +70,7 @@ function SeenDjs({ stats }: { stats: UserStats }) {
           ))}
         {selectedRankingType === DJ_RANKING_TYPES.MOST &&
           stats.topDjs.map(({ dj, timesSeen }) => (
-            <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-20 items-center">
+            <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-1/4 items-center px-1">
               <Avatar uri={dj.imageUrl} name={dj.name} size={56} />
               <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
                 {dj.name}
@@ -103,6 +104,11 @@ const MAX_FAVORITE_VENUES = 3;
 
 // The clubs they've pinned, as big stamps; their own profile can pick them
 // from their passport.
+// Favorite clubs on the profile are switched off for now. Picks people
+// already made stay saved (favorite_venues), so turning this back on shows
+// them again.
+const SHOW_FAVORITE_VENUES = false;
+
 function FavoriteVenues({ stats, username, isSelf }: { stats: UserStats; username: string; isSelf: boolean }) {
   const [editing, setEditing] = useState(false);
   const favorites = stats.favoriteVenues;
@@ -137,6 +143,7 @@ function FavoriteVenues({ stats, username, isSelf }: { stats: UserStats; usernam
                   size={100}
                   color={i % 2 ? "purple" : "red"}
                   rotate={PASSPORT_TILTS[i]}
+                  backed
                   accessibilityLabel={`Favorite #${i + 1}, ${visitLabel(stamp)}`}
                 />
                 <Text variant="display" className="text-center text-base leading-5 text-paper" numberOfLines={2}>
@@ -510,14 +517,16 @@ export function StatsSummary({ username, favorites }: { username: string; favori
       {favorites}
 
       {hasDjs && (
-        <View className="mt-3">
+        <View className={favorites ? "mt-3" : ""}>
           <SeenDjs stats={stats} />
         </View>
       )}
 
-      <View className="mt-3">
-        <FavoriteVenues stats={stats} username={username} isSelf={isSelf} />
-      </View>
+      {SHOW_FAVORITE_VENUES && (
+        <View className="mt-3">
+          <FavoriteVenues stats={stats} username={username} isSelf={isSelf} />
+        </View>
+      )}
 
       {!!stats.passport.length && (
         <View className="mt-3">

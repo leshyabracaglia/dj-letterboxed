@@ -56,6 +56,21 @@ export function formatDayNight(review: { isDay: boolean; isNight: boolean }): st
   return review.isDay ? "Day" : "Night";
 }
 
+/** When in the week someone went, printed over a night's name: "Saturday
+ * night", "Sunday daytime", "Sunday day into night". Weekday names follow
+ * the device locale. */
+export function formatWhenInWeek(review: { seenAt: string; isDay: boolean; isNight: boolean }): string {
+  const weekday = new Date(review.seenAt).toLocaleDateString(undefined, { weekday: "long" });
+  if (review.isDay && review.isNight) return `${weekday} day into night`;
+  return `${weekday} ${review.isDay ? "daytime" : "night"}`;
+}
+
+/** A review's number across the app as printed on its stub: "No. 0417",
+ * padded to four digits (more once there are more). */
+export function formatReviewNumber(n: number): string {
+  return `No. ${String(n).padStart(4, "0")}`;
+}
+
 /** Short day label for the zine cards: "Sat 14 Sep" (uppercased by the
  * cards' pixel type). Weekday/month names follow the device locale. */
 export function formatCardDate(iso: string): string {

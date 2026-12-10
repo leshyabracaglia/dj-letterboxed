@@ -29,7 +29,7 @@ function storyPhoto(review: ReviewDetail) {
 }
 
 // The 9:16 Instagram story image, in the app's zine look: a taped
-// paper card (the same violet or near-black the review was opened on) pinned to the
+// paper card (the same light or dark stub the review was opened on) pinned to the
 // concrete wall, with a framed snapshot and the night's passport stamp. Laid out on a
 // 360-wide design grid and scaled by `width` so the on-screen preview and the
 // 1080×1920 capture are the same drawing. Key content stays clear of the top
@@ -153,7 +153,7 @@ function StoryCard({
             </Text>
             <Text
               variant="display"
-              className="text-paper"
+              className={paper.textClassName}
               style={{ fontSize: u(nameSize), lineHeight: u(nameSize * 0.92), marginTop: u(4) }}
             >
               {subject.name}
@@ -161,7 +161,7 @@ function StoryCard({
             {!!where && (
               <Text
                 variant="display"
-                className="text-paper"
+                className={paper.textClassName}
                 style={{ fontSize: u(19), lineHeight: u(21), marginTop: u(2) }}
               >
                 {where}
@@ -169,7 +169,7 @@ function StoryCard({
             )}
 
             {!!reviewText && (
-              <Text className="text-paper" style={{ fontSize: u(14), lineHeight: u(20), marginTop: u(12) }}>
+              <Text className={paper.textClassName} style={{ fontSize: u(14), lineHeight: u(20), marginTop: u(12) }}>
                 “{snippet(reviewText, 140)}”
               </Text>
             )}
@@ -181,12 +181,16 @@ function StoryCard({
                     key={tag}
                     style={{
                       borderWidth: u(2),
-                      borderColor: "rgba(246,246,249,0.9)",
+                      borderColor: paper.light ? colors.ink : colors.paper,
                       paddingHorizontal: u(6),
                       paddingVertical: u(1),
                     }}
                   >
-                    <Text variant="display" className="text-paper" style={{ fontSize: u(14), lineHeight: u(16) }}>
+                    <Text
+                      variant="display"
+                      className={paper.textClassName}
+                      style={{ fontSize: u(14), lineHeight: u(16) }}
+                    >
                       {tag}
                     </Text>
                   </View>
@@ -280,9 +284,9 @@ function ShareStorySheet({ review, paper, onClose }: { review: ReviewDetail; pap
 
   return (
     <Pressable onPress={onClose} className="flex-1 items-center justify-center bg-ink/70 px-4">
-      <Pressable onPress={(e) => e.stopPropagation()} className="items-center rounded-2xl p-5 bg-surface-dark">
+      <Pressable onPress={(e) => e.stopPropagation()} className="items-center p-5 bg-surface-dark">
         <Text className="text-lg font-display text-paper">Share to your story</Text>
-        <View className="mt-3 overflow-hidden rounded-xl">
+        <View className="mt-3 overflow-hidden">
           <StoryCard
             review={review}
             paper={paper}
@@ -326,18 +330,24 @@ export function ShareStoryButton({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <View
-      className={`w-full max-w-xl items-center gap-3 rounded-2xl p-4 ${
-        justLogged ? "border border-accent/40 bg-accent/10" : ""
-      }`}
-    >
-      {justLogged && (
-        <Text className="text-center text-base text-paper">Set logged! Let your followers know who you saw.</Text>
-      )}
-      <Button onPress={() => setOpen(true)} className="w-full flex-row gap-2 py-3">
-        <Icon name="logo-instagram" size={18} className="text-paper" />
-        <Text className="font-semibold text-paper">Share to Instagram story</Text>
-      </Button>
+    <View className="w-full max-w-xl gap-2">
+      {justLogged && <Text className="text-sm text-paper/80">Logged. Let your followers know who you saw.</Text>}
+      {/* One slim row: the Instagram mark, what it does, an arrow. Violet
+          right after posting, when it's the next thing to do. */}
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Share to Instagram story"
+        className={`flex-row items-center gap-2.5 border px-4 py-3 active:opacity-80 ${
+          justLogged ? "border-primary bg-primary" : "border-white/15"
+        }`}
+      >
+        <Icon name="logo-instagram" size={16} className="text-paper" />
+        <Text variant="label" className="flex-1 text-xs text-paper">
+          Share to your story
+        </Text>
+        <Icon name="arrow-forward" size={14} className="text-paper/70" />
+      </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         {open && <ShareStorySheet review={review} paper={paper} onClose={() => setOpen(false)} />}
       </Modal>

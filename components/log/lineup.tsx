@@ -199,7 +199,7 @@ export function ArtistSearchInput({
           placeholder="Search Spotify for a DJ"
           value={value}
           onChangeText={onChangeText}
-          className="flex-1 py-3 text-paper placeholder:text-paper/40"
+          className="flex-1 py-3 font-sans text-paper placeholder:text-paper/40"
           style={NO_WEB_OUTLINE}
         />
         <Pressable onPress={onCancel} hitSlop={8} accessibilityLabel="Stop adding a DJ">
@@ -218,7 +218,7 @@ export function ArtistSearchInput({
                 style={{ height: RESULT_ROW_HEIGHT }}
                 className="flex-row items-center gap-3 border-b border-white/10 px-4"
               >
-                <Skeleton className="h-10 w-10 rounded-lg" />
+                <Skeleton className="h-10 w-10" />
                 <View>
                   <Skeleton className="h-4 w-36" />
                   <Skeleton className="mt-1.5 h-3 w-24" />

@@ -29,13 +29,13 @@ const reviewVerifiedExpr = `EXISTS (
 
 // reviewCols is qualified, so it can be selected FROM reviews joined to
 // tables with columns of the same name (favorite_reviews' user_id).
-const reviewCols = `reviews.id, reviews.user_id, reviews.event_id, reviews.venue, reviews.venue_id, reviews.city,
+const reviewCols = `reviews.id, reviews.number, reviews.user_id, reviews.event_id, reviews.venue, reviews.venue_id, reviews.city,
 	reviews.seen_at, reviews.is_day, reviews.is_night, reviews.review_text,
 	reviews.created_at, reviews.updated_at, ` + reviewVerifiedExpr
 
 func scanReview(row pgx.Row) (*db.Review, error) {
 	var r db.Review
-	err := row.Scan(&r.ID, &r.UserID, &r.EventID, &r.Venue, &r.VenueID, &r.City,
+	err := row.Scan(&r.ID, &r.Number, &r.UserID, &r.EventID, &r.Venue, &r.VenueID, &r.City,
 		&r.SeenAt, &r.IsDay, &r.IsNight, &r.ReviewText,
 		&r.CreatedAt, &r.UpdatedAt, &r.Verified)
 	if err != nil {

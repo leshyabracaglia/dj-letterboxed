@@ -98,7 +98,7 @@ function EventPoster({ data }: { data: EventDetail }) {
 
       <View className={`px-3 pb-3 ${event.imageUrl ? "pt-4" : "pt-24"}`}>
         <View style={{ paddingRight: 72 }}>
-          <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-stamp-red">
+          <FitText fontSize={52} numberOfLines={4} className="text-paper" lastWordClassName="text-stamp-red" headline>
             {event.name}
           </FitText>
         </View>

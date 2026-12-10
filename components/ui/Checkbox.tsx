@@ -25,7 +25,7 @@ export function Checkbox({
         onCheckedChange={onCheckedChange}
         aria-label={label}
         hitSlop={8}
-        className={`mt-0.5 size-5 shrink-0 overflow-hidden rounded border-2 ${checked ? "border-primary" : "border-white/30 bg-zine-panel/90"}`}
+        className={`mt-0.5 size-5 shrink-0 overflow-hidden border-2 ${checked ? "border-primary" : "border-white/30 bg-zine-panel/90"}`}
       >
         <CheckboxPrimitive.Indicator className="size-full items-center justify-center bg-primary">
           <Icon name="checkmark" size={14} className="text-paper" />

@@ -7,10 +7,18 @@ import { isIos, isWeb } from "@/lib/platform";
 /** Placeholder color for text inputs on the wall (paper at 60%). */
 const PLACEHOLDER_COLOR = "rgba(246,246,249,0.6)";
 
+/** A quiet control's surface, the same see-through paper as the inputs
+ * (with `border-2`): a Following button, a ⋯ menu. Corners are square, as
+ * everywhere in the app; only things that are circles (avatars, stamps) are
+ * round. */
+export const CLEAR_CONTROL = "border-paper/15 bg-paper/[0.07]";
+
 /** The input box: see-through paper so the wall shows through it, with a
- * violet border while focused. */
+ * violet border while focused. Inputs don't go through Text, so each one
+ * names the body font (`font-sans`, Roboto) itself, or it and its
+ * placeholder fall back to the system font. */
 const FIELD_FRAME =
-  "rounded-lg border-2 border-paper/15 bg-paper/[0.07] px-4 text-paper placeholder:text-paper/60 focus:border-accent focus:bg-paper/10";
+  " border-2 border-paper/15 bg-paper/[0.07] px-4 font-sans text-paper placeholder:text-paper/60 focus:border-primary focus:bg-paper/10";
 
 /** The box with room for any number of lines. Shared with the log screen's
  * raw inputs. */
@@ -65,7 +73,7 @@ export function TextField({
 
   return (
     <View
-      className={`flex-row items-center gap-2.5 rounded-lg border-2 px-3.5 ${focused ? "border-accent bg-paper/10" : "border-paper/15 bg-paper/[0.07]"} ${className}`}
+      className={`flex-row items-center gap-2.5 border-2 px-3.5 ${focused ? "border-primary bg-paper/10" : "border-paper/15 bg-paper/[0.07]"} ${className}`}
     >
       {!!icon && <Icon name={icon} size={18} className="text-paper/70" />}
       <TextInput
@@ -79,7 +87,7 @@ export function TextField({
           onBlur?.(event);
         }}
         {...props}
-        className={`flex-1 ${size} text-paper`}
+        className={`flex-1 font-sans ${size} text-paper`}
         style={[NO_WEB_OUTLINE, SINGLE_LINE_STYLE, { height: SINGLE_LINE_HEIGHT }, props.style]}
       />
       {trailing}

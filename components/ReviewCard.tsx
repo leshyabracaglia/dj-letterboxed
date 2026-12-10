@@ -18,8 +18,8 @@ import {
 } from "./ui";
 
 import type { LineupEntry, Review, ReviewTrack, User } from "@/lib/api/types";
-import { pluralWord } from "@/lib/format";
-import { nightDateParts, reviewedSets, reviewSubject, soloSet, tracksFrom } from "@/lib/review";
+import { formatReviewNumber, formatWhenInWeek, pluralWord } from "@/lib/format";
+import { reviewedSets, reviewSubject, soloSet, tracksFrom } from "@/lib/review";
 import { ROUTES } from "@/lib/routes";
 import { NightStamp } from "./NightStamp";
 import { ReviewTags } from "./ReviewTags";
@@ -53,16 +53,16 @@ function Tracks({
     <View className="mt-2 gap-2">
       {shown.map((track) => (
         <View key={track.id}>
-          {/* A named track on a darker panel; an open ID on a white one, so
-              it stands out as a question. */}
-          <View className={track.title ? "bg-black/25 p-2" : "bg-paper p-2"}>
-            <TrackRow track={track} noteLines={expanded ? undefined : 2} light={!track.title} />
+          {/* A named track on its own panel; an open ID boxed apart, so it
+              stands out as a question. */}
+          <View className={`p-2 ${track.title ? paper.trackClassName : paper.idClassName}`}>
+            <TrackRow track={track} noteLines={expanded ? undefined : 2} light={paper.light || !track.title} />
           </View>
           {expanded && trackExtra?.(track)}
         </View>
       ))}
       {!!hidden && (
-        <Text variant="display" className={`text-sm ${paper.inkClassName}`}>
+        <Text variant="label" className={`text-[11px] ${paper.inkClassName}`}>
           +{hidden} more {pluralWord(hidden, "track")}
         </Text>
       )}
@@ -70,17 +70,11 @@ function Tracks({
   );
 }
 
-/** "SAT 14 SEP · NIGHT" (plus "· WHOLE NIGHT" when the night itself is
- * written about). */
-function cardLabel(review: Review, wholeNight: boolean): string {
-  return nightDateParts(review, { wholeNight }).join(" · ");
-}
-
-function PopularMark() {
+function PopularMark({ paper }: { paper: Paper }) {
   return (
-    <View className="flex-row items-center gap-0.5">
-      <Icon name="flame" size={12} className="text-paper" />
-      <Text variant="display" className="text-sm text-paper">
+    <View className="flex-row items-center gap-1">
+      <Icon name="flame" size={11} className={paper.textClassName} />
+      <Text variant="label" className={`text-[11px] ${paper.textClassName}`}>
         Popular
       </Text>
     </View>
@@ -88,76 +82,114 @@ function PopularMark() {
 }
 
 // The reviewer checked in at the venue that night (the review is verified).
-function VerifiedMark() {
+function VerifiedMark({ paper }: { paper: Paper }) {
   return (
     <View
       accessible
       accessibilityLabel="Verified: checked in at the venue"
-      className="flex-row items-center gap-0.5"
+      className="flex-row items-center gap-1"
       testID="verified-mark"
     >
-      <Icon name="checkmark-circle" size={12} className="text-paper" />
-      <Text variant="display" className="text-xs text-paper">
+      <Icon name="checkmark-circle" size={12} className="text-primary" />
+      <Text variant="label" className={`text-[11px] ${paper.light ? "text-primary" : "text-paper"}`}>
         Verified
       </Text>
     </View>
   );
 }
 
+// The row printed across the top of a stub: its number across the app, and
+// on the right whether it's verified, popular, or both. The date is on the
+// night's stamp, and when in the week over the night's name.
+function NumberRow({ review, paper }: { review: Review; paper: Paper }) {
+  return (
+    <View className="flex-row items-center gap-3 px-4 py-3">
+      <Text variant="label" className={`flex-1 text-[11px] ${paper.inkClassName}`}>
+        {formatReviewNumber(review.number)}
+      </Text>
+      {review.isPopular && <PopularMark paper={paper} />}
+      {review.verified && <VerifiedMark paper={paper} />}
+    </View>
+  );
+}
+
+// A full-width rule across the stub.
+function Rule({ paper }: { paper: Paper }) {
+  return <View className={`h-px ${paper.ruleClassName}`} />;
+}
+
+// The tear line above a stub's footer. React Native draws a one-sided dashed
+// border unevenly, so it's a dashed box with all but its top edge clipped off.
+function TearLine({ paper }: { paper: Paper }) {
+  return (
+    <View className="h-px overflow-hidden">
+      <View className={`h-1 border border-dashed ${paper.light ? "border-ink/40" : "border-paper/30"}`} />
+    </View>
+  );
+}
+
 // Like and comment counts, read-only: liking and commenting happen on the
 // review's own page.
-function EngagementCounts({ review }: { review: Review }) {
+function EngagementCounts({ review, paper }: { review: Review; paper: Paper }) {
   return (
     <View className="flex-row items-center gap-3">
       <View className="flex-row items-center gap-1">
-        <Icon name={review.isLikedByMe ? "heart" : "heart-outline"} size={15} className="text-paper" />
-        <Text className="font-numeric text-base leading-5 text-paper">{review.likeCount}</Text>
+        <Icon name={review.isLikedByMe ? "heart" : "heart-outline"} size={14} className={paper.inkClassName} />
+        <Text variant="label" className={`text-xs ${paper.inkClassName}`}>
+          {review.likeCount}
+        </Text>
       </View>
       <View className="flex-row items-center gap-1">
-        <Icon name="chatbubble-outline" size={14} className="text-paper" />
-        <Text className="font-numeric text-base leading-5 text-paper">{review.commentCount}</Text>
+        <Icon name="chatbubble-outline" size={13} className={paper.inkClassName} />
+        <Text variant="label" className={`text-xs ${paper.inkClassName}`}>
+          {review.commentCount}
+        </Text>
       </View>
     </View>
   );
 }
 
 // The review's tags, above the stub.
-function CardTags({ review, expanded }: { review: Review; expanded: boolean }) {
+function CardTags({ review, paper, expanded }: { review: Review; paper: Paper; expanded: boolean }) {
   if (!review.tags.length) return null;
   return (
-    <View className="mt-2.5">
-      <ReviewTags tags={review.tags} limit={expanded ? undefined : 3} />
+    <View className="mt-3">
+      <ReviewTags tags={review.tags} limit={expanded ? undefined : 3} light={paper.light} />
     </View>
   );
 }
 
-// The line the stub sits below: a plain hairline across the card's content.
-// (React Native draws a one-sided dashed border unevenly, and the old notched
-// perforation's black discs never matched the wall behind the card.)
-function StubRule() {
-  return <View className="mt-3 h-px bg-paper/25" />;
-}
-
-// The stub along the bottom of either card: who wrote it (and whether they
-// checked in), who they were with, and on a list card the like and comment
+// The stub's footer, under the tear line: who wrote it (linked to their
+// profile) and who they were with, and on a list card the like and comment
 // counts. Liking and commenting happen under the card on its own page.
-function Stub({ review, expanded }: { review: Review; expanded: boolean }) {
+function Stub({
+  review,
+  paper,
+  expanded,
+  clearStamp = false,
+}: {
+  review: Review;
+  paper: Paper;
+  expanded: boolean;
+  // Leave room on the right for a stamp over the footer's corner.
+  clearStamp?: boolean;
+}) {
   return (
     <View>
-      <StubRule />
-      <View className="mt-2.5 flex-row items-center justify-between gap-3">
-        {review.user && <Reviewer user={review.user} verified={review.verified} tagged={review.taggedUsers} />}
-        {!expanded && <EngagementCounts review={review} />}
+      <TearLine paper={paper} />
+      <View className={`flex-row items-center justify-between gap-3 py-3 pl-4 ${clearStamp ? "pr-24" : "pr-4"}`}>
+        {review.user && <Reviewer user={review.user} tagged={review.taggedUsers} paper={paper} />}
+        {!expanded && <EngagementCounts review={review} paper={paper} />}
       </View>
     </View>
   );
 }
 
-const AVATAR_SIZE = 30;
+const AVATAR_SIZE = 22;
 
-// Who wrote it: their avatar and name (linked to their profile), a verified
-// mark if they checked in, and who they tagged as being there.
-function Reviewer({ user, verified, tagged }: { user: User; verified: boolean; tagged: User[] }) {
+// Who wrote it: a small avatar and their @name, and who they tagged as
+// being there.
+function Reviewer({ user, tagged, paper }: { user: User; tagged: User[]; paper: Paper }) {
   return (
     <Pressable
       hitSlop={4}
@@ -167,21 +199,15 @@ function Reviewer({ user, verified, tagged }: { user: User; verified: boolean; t
         router.push(ROUTES.USER(user.username));
       }}
     >
-      <View
-        className="overflow-hidden rounded-full border-2 border-paper bg-paper"
-        style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-      >
-        <Avatar uri={user.avatarUrl} name={user.username} size={AVATAR_SIZE - 4} />
+      <View className="overflow-hidden rounded-full" style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}>
+        <Avatar uri={user.avatarUrl} name={user.username} size={AVATAR_SIZE} />
       </View>
-      <View className="flex-1">
-        <View className="flex-row flex-wrap items-center gap-x-2">
-          <Text variant="display" className="text-lg leading-5 text-paper" numberOfLines={1}>
-            {user.username}
-          </Text>
-          {verified && <VerifiedMark />}
-        </View>
+      <View className="flex-1 flex-row items-baseline gap-2">
+        <Text className={`font-mono font-bold text-xs ${paper.handleClassName}`} numberOfLines={1}>
+          @{user.username}
+        </Text>
         {!!tagged.length && (
-          <Text className="text-xs text-paper/75" numberOfLines={1}>
+          <Text className={`flex-1 font-mono text-xs ${paper.inkClassName}`} numberOfLines={1}>
             with {tagged.map((u) => `@${u.username}`).join(", ")}
           </Text>
         )}
@@ -201,14 +227,26 @@ function MaybeLink({ href, expanded, children }: { href: Href | null; expanded: 
   );
 }
 
-// "Event @ Venue" under a DJ's name, each part linked on the review's page.
-function WhereLine({ review, set, expanded }: { review: Review; set: LineupEntry; expanded: boolean }) {
+// "Event — Venue — Saturday night" printed above a DJ's name, each part linked on the
+// review's page.
+function WhereLine({
+  review,
+  set,
+  paper,
+  expanded,
+}: {
+  review: Review;
+  set: LineupEntry;
+  paper: Paper;
+  expanded: boolean;
+}) {
   const where = reviewSubject(review, set).where;
-  if (!where.length) return null;
+  const when = formatWhenInWeek(review);
+  const className = `text-[11px] leading-4 ${paper.inkClassName}`;
   if (!expanded) {
     return (
-      <Text variant="display" className="text-lg leading-5 text-paper">
-        {where.join(" @ ")}
+      <Text variant="label" className={className}>
+        {[...where, when].join(" — ")}
       </Text>
     );
   }
@@ -219,22 +257,23 @@ function WhereLine({ review, set, expanded }: { review: Review; set: LineupEntry
         ? ROUTES.VENUE(review.venueId)
         : null;
   return (
-    <Text variant="display" className="text-lg leading-5 text-paper">
-      {where.map((part, i) => {
+    <Text variant="label" className={className}>
+      {where.map((part) => {
         const href = hrefFor(part);
         return (
           <Text key={part}>
-            {!!i && " @ "}
             {href ? (
               <Link href={href}>
-                <Text>{part}</Text>
+                <Text className="underline">{part}</Text>
               </Link>
             ) : (
               part
             )}
+            {" — "}
           </Text>
         );
       })}
+      {when}
     </Text>
   );
 }
@@ -247,9 +286,9 @@ type CardProps = {
   trackExtra?: (track: ReviewTrack) => ReactNode;
 };
 
-const POLAROID_PHOTO = 104;
+const POLAROID_PHOTO = 96;
 
-// The DJ's photo, in a white border, taped onto the card's top edge.
+// The DJ's photo, in a white border, taped onto the stub.
 function Polaroid({ uri, paper }: { uri?: string | null; paper: Paper }) {
   return (
     <View className="mt-2 border-4 border-paper shadow-lg shadow-black/50">
@@ -259,38 +298,55 @@ function Polaroid({ uri, paper }: { uri?: string | null; paper: Paper }) {
         placeholderClassName={paper.photoPlaceholderClassName}
         silhouetteClassName={paper.photoSilhouetteClassName}
       />
-      <Tape style={{ top: -12, left: 22 }} width={64} rotate={-5} />
+      <Tape style={{ top: -12, left: 18 }} width={60} rotate={-5} />
     </View>
   );
 }
 
-// One DJ's set (violet or near-black paper, see paperAt), for a post that's
-// just that DJ's review (see soloSet): big name, and their photo taped to the
-// card's top edge on the right, the night's passport stamp
-// over the bottom corner.
+// What was said, in the stub's body type: bigger on the review's own page.
+function ReviewBody({
+  text,
+  paper,
+  expanded,
+  lines,
+}: {
+  text: string;
+  paper: Paper;
+  expanded: boolean;
+  lines: number;
+}) {
+  return (
+    <Text
+      className={`font-medium ${paper.textClassName} ${expanded ? "text-lg leading-7" : "text-base leading-6"}`}
+      numberOfLines={expanded ? undefined : lines}
+    >
+      {text}
+    </Text>
+  );
+}
+
+// One DJ's set (light or dark stub, see paperAt), for a post that's just that
+// DJ's review (see soloSet): where it was printed over the DJ's big name,
+// their photo taped on the right, and the night's passport stamp over the
+// footer's corner.
 function DjReviewCard({ review, set, paper, expanded, trackExtra }: CardProps & { set: LineupEntry }) {
   const subject = reviewSubject(review, set);
   return (
-    <Card href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
-      <View className="flex-row gap-3">
-        <View className="flex-1">
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text variant="display" className={`text-sm ${paper.inkClassName}`}>
-              {cardLabel(review, false)}
-            </Text>
-            {review.isPopular && <PopularMark />}
+    <Card flush href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
+      <NumberRow review={review} paper={paper} />
+      <Rule paper={paper} />
+      <View className="px-4 pb-4 pt-3">
+        <View className="flex-row gap-3">
+          <View className="flex-1">
+            <WhereLine review={review} set={set} paper={paper} expanded={expanded} />
+            <View className="mt-1.5">
+              <MaybeLink href={subject.href} expanded={expanded}>
+                <FitText fontSize={46} numberOfLines={3} className={paper.textClassName} headline>
+                  {subject.name}
+                </FitText>
+              </MaybeLink>
+            </View>
           </View>
-          <View className="mt-2">
-            <MaybeLink href={subject.href} expanded={expanded}>
-              <FitText fontSize={48} numberOfLines={3} className="text-paper">
-                {subject.name}
-              </FitText>
-            </MaybeLink>
-          </View>
-          <View className="mt-1" />
-          <WhereLine review={review} set={set} expanded={expanded} />
-        </View>
-        <View className="-mt-2">
           {/* Opens the DJ's page from a list card too, unlike MaybeLink. */}
           <Pressable
             disabled={!subject.href}
@@ -303,27 +359,17 @@ function DjReviewCard({ review, set, paper, expanded, trackExtra }: CardProps & 
             <Polaroid uri={subject.imageUrl} paper={paper} />
           </Pressable>
         </View>
-      </View>
-      {!!set.reviewText && (
-        <Text
-          className={`mt-2 pr-16 text-paper ${expanded ? "text-base leading-6" : "text-sm leading-5"}`}
-          numberOfLines={expanded ? undefined : 4}
-        >
-          {set.reviewText}
-        </Text>
-      )}
-      <View className="pr-16">
+        {!!set.reviewText && (
+          <View className="mt-3">
+            <ReviewBody text={set.reviewText} paper={paper} expanded={expanded} lines={4} />
+          </View>
+        )}
         <Tracks tracks={tracksFrom(review, set.dj.id)} paper={paper} expanded={expanded} trackExtra={trackExtra} />
+        <CardTags review={review} paper={paper} expanded={expanded} />
       </View>
-      <View className="pr-16">
-        <CardTags review={review} expanded={expanded} />
-      </View>
-      {/* The stub's right end stays clear of the stamp over its corner. */}
-      <View className="pr-20">
-        <Stub review={review} expanded={expanded} />
-      </View>
+      <Stub review={review} paper={paper} expanded={expanded} clearStamp />
       <View className="absolute -bottom-5 right-1">
-        <NightStamp review={review} size={76} />
+        <NightStamp review={review} size={84} />
       </View>
     </Card>
   );
@@ -349,7 +395,7 @@ function SetReviews({
   return (
     <View>
       {shown.map((set) => (
-        <View key={set.dj.id} className="mt-2.5 flex-row gap-3 border-t-2 border-paper/25 pt-2.5">
+        <View key={set.dj.id} className={`mt-3 flex-row gap-3 border-t pt-3 ${paper.borderClassName}`}>
           <MaybeLink href={ROUTES.DJ(set.dj.slug)} expanded={expanded}>
             <Photo
               uri={set.dj.imageUrl}
@@ -361,13 +407,17 @@ function SetReviews({
           </MaybeLink>
           <View className="flex-1">
             <MaybeLink href={ROUTES.DJ(set.dj.slug)} expanded={expanded}>
-              <Text variant="display" className="text-xl leading-6 text-paper" numberOfLines={expanded ? undefined : 1}>
+              <Text
+                variant="display"
+                className={`text-xl leading-7 ${paper.textClassName}`}
+                numberOfLines={expanded ? undefined : 1}
+              >
                 {set.dj.name}
               </Text>
             </MaybeLink>
             {!!set.reviewText && (
               <Text
-                className={`text-paper ${expanded ? "text-base leading-6" : "text-sm leading-5"}`}
+                className={`${paper.textClassName} ${expanded ? "text-base leading-6" : "text-sm leading-5"}`}
                 numberOfLines={expanded ? undefined : 2}
               >
                 {set.reviewText}
@@ -378,7 +428,7 @@ function SetReviews({
         </View>
       ))}
       {!!hidden && (
-        <Text variant="display" className={`mt-2 text-sm ${paper.inkClassName}`}>
+        <Text variant="label" className={`mt-2 text-[11px] ${paper.inkClassName}`}>
           +{hidden} more {pluralWord(hidden, "set")}
         </Text>
       )}
@@ -386,10 +436,12 @@ function SetReviews({
   );
 }
 
-// A whole night out (violet or near-black paper): the night's name (or, with no
-// event name, its lineup), its passport stamp, review and tracks from the
-// night, then each DJ reviewed on it - or, with none, its lineup as a row of
-// photos.
+// A whole night out (light or dark stub): its number across the top, the
+// venue and when in the week printed over the night's name (or, with no
+// event name, its lineup), its
+// passport stamp, the review and tracks from the night, then each DJ
+// reviewed on it - or, with none, its lineup as a row of photos - and who
+// posted it under the tear line.
 function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
   const sets = reviewedSets(review);
   const lineup = review.lineup.map((entry) => entry.dj);
@@ -399,7 +451,7 @@ function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
   const hidden = sets.length ? 0 : lineup.length - shown.length;
   const subject = reviewSubject(review);
   // A night with no event name is headlined by who played (linking to a
-  // solo DJ's page), with the venue on the line under it.
+  // solo DJ's page), with the venue printed above it.
   const djTitle = !review.event && !!lineup.length;
   const title = djTitle ? lineup.map((dj) => dj.name).join(" · ") : subject.name;
   const titleHref = djTitle ? (lineup.length === 1 ? ROUTES.DJ(lineup[0].slug) : null) : subject.href;
@@ -410,88 +462,80 @@ function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
   );
 
   return (
-    <Card href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
-      <View className="pr-20">
-        <View className="flex-row flex-wrap items-center gap-2">
-          <Text variant="display" className={`text-sm ${paper.inkClassName}`}>
-            {cardLabel(review, !!review.reviewText)}
+    <Card flush href={expanded ? undefined : ROUTES.REVIEW_DETAIL(review.id, { tint: paper.tint })} tint={paper.tint}>
+      <NumberRow review={review} paper={paper} />
+      <Rule paper={paper} />
+      <View className="px-4 pb-4 pt-3">
+        <View className="pr-24">
+          <Text variant="label" className={`text-[11px] leading-4 ${paper.inkClassName}`}>
+            {!!venue &&
+              (expanded && venueHref ? (
+                <Link href={venueHref}>
+                  <Text className="underline">{venue}</Text>
+                </Link>
+              ) : (
+                venue
+              ))}
+            {!!venue && " — "}
+            {formatWhenInWeek(review)}
           </Text>
-          {review.isPopular && <PopularMark />}
+          <View className="mt-1.5">
+            <MaybeLink href={titleHref} expanded={expanded}>
+              <FitText fontSize={44} numberOfLines={3} className={paper.textClassName} headline>
+                {title}
+              </FitText>
+            </MaybeLink>
+          </View>
         </View>
-        <View className="mt-1">
-          <MaybeLink href={titleHref} expanded={expanded}>
-            <FitText fontSize={40} numberOfLines={3} className="text-paper">
-              {title}
-            </FitText>
-          </MaybeLink>
+        <View className="absolute right-3 top-3">
+          <NightStamp review={review} size={84} rotate={-10} />
         </View>
-        {!!venue && (
-          <Text variant="display" className="text-base text-paper/90">
-            @{" "}
-            {expanded && venueHref ? (
-              <Link href={venueHref}>
-                <Text>{venue}</Text>
-              </Link>
-            ) : (
-              venue
-            )}
+        {rows.map((row, r) => (
+          <View key={r} className="mt-3 flex-row gap-3">
+            {row.map((dj) => (
+              <View key={dj.id} className="flex-1">
+                <MaybeLink href={ROUTES.DJ(dj.slug)} expanded={expanded}>
+                  <View className="aspect-[1.25]">
+                    <Photo
+                      uri={dj.imageUrl}
+                      placeholderClassName={paper.photoPlaceholderClassName}
+                      silhouetteClassName={paper.photoSilhouetteClassName}
+                    />
+                  </View>
+                  <Text variant="display" className={`mt-1 text-lg leading-6 ${paper.textClassName}`} numberOfLines={1}>
+                    {dj.name}
+                  </Text>
+                </MaybeLink>
+              </View>
+            ))}
+            {/* Keep tiles the same width when the row is short. */}
+            {Array.from({ length: LINEUP_SHOWN - row.length }).map((_, i) => (
+              <View key={`pad-${i}`} className="flex-1" />
+            ))}
+          </View>
+        ))}
+        {!!hidden && (
+          <Text variant="label" className={`mt-1.5 text-[11px] ${paper.inkClassName}`}>
+            +{hidden} more on the lineup
           </Text>
         )}
-      </View>
-      <View className="absolute right-3 top-3">
-        <NightStamp review={review} size={64} />
-      </View>
-      {rows.map((row, r) => (
-        <View key={r} className="mt-2.5 flex-row gap-3">
-          {row.map((dj) => (
-            <View key={dj.id} className="flex-1">
-              <MaybeLink href={ROUTES.DJ(dj.slug)} expanded={expanded}>
-                <View className="aspect-[1.25]">
-                  <Photo
-                    uri={dj.imageUrl}
-                    placeholderClassName={paper.photoPlaceholderClassName}
-                    silhouetteClassName={paper.photoSilhouetteClassName}
-                  />
-                </View>
-                <Text variant="display" className="mt-1 text-lg leading-5 text-paper" numberOfLines={1}>
-                  {dj.name}
-                </Text>
-              </MaybeLink>
-            </View>
-          ))}
-          {/* Keep tiles the same width when the row is short. */}
-          {Array.from({ length: LINEUP_SHOWN - row.length }).map((_, i) => (
-            <View key={`pad-${i}`} className="flex-1" />
-          ))}
-        </View>
-      ))}
-      {!!hidden && (
-        <Text variant="display" className={`mt-1 text-sm ${paper.inkClassName}`}>
-          +{hidden} more on the lineup
-        </Text>
-      )}
-      {!!review.reviewText && (
-        <Text
-          className={`mt-2 text-paper ${expanded ? "text-base leading-6" : "text-sm leading-5"}`}
-          numberOfLines={expanded ? undefined : 3}
-        >
-          {review.reviewText}
-        </Text>
-      )}
-      <Tracks tracks={tracksFrom(review, null)} paper={paper} expanded={expanded} trackExtra={trackExtra} />
-      {!!sets.length && (
-        <>
-          <View className="mt-2" />
+        {!!review.reviewText && (
+          <View className="mt-3">
+            <ReviewBody text={review.reviewText} paper={paper} expanded={expanded} lines={3} />
+          </View>
+        )}
+        <Tracks tracks={tracksFrom(review, null)} paper={paper} expanded={expanded} trackExtra={trackExtra} />
+        {!!sets.length && (
           <SetReviews review={review} sets={sets} paper={paper} expanded={expanded} trackExtra={trackExtra} />
-        </>
-      )}
-      {!!sets.length && !!unreviewed.length && (
-        <Text variant="display" className={`mt-2.5 text-sm ${paper.inkClassName}`}>
-          Also saw {unreviewed.map((dj) => dj.name).join(", ")}
-        </Text>
-      )}
-      <CardTags review={review} expanded={expanded} />
-      <Stub review={review} expanded={expanded} />
+        )}
+        {!!sets.length && !!unreviewed.length && (
+          <Text variant="label" className={`mt-3 text-[11px] leading-4 ${paper.inkClassName}`}>
+            Also saw {unreviewed.map((dj) => dj.name).join(", ")}
+          </Text>
+        )}
+        <CardTags review={review} paper={paper} expanded={expanded} />
+      </View>
+      <Stub review={review} paper={paper} expanded={expanded} />
     </Card>
   );
 }

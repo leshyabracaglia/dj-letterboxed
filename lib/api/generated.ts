@@ -4265,6 +4265,11 @@ export interface components {
             isPopular?: boolean;
             likeCount: number;
             lineup: components["schemas"]["LineupEntry"][];
+            /**
+             * @description Number is the review's place across the whole app, in the order they
+             *     were posted ("No. 0417"); a deleted review leaves a gap.
+             */
+            number: number;
             reviewText: string | null;
             seenAt: string;
             taggedUsers: components["schemas"]["User"][];

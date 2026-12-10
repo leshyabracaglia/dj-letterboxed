@@ -4,7 +4,16 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, View } from "react-native";
 
 import { SearchField, SheetRow, SheetSkeletonRow } from "@/components/log/fields";
-import { Icon, type IconName, KEYBOARD_DISMISS_PROPS, paperAt, Sheet, Skeleton, Text } from "@/components/ui";
+import {
+  HEADLINE_FONT,
+  Icon,
+  type IconName,
+  KEYBOARD_DISMISS_PROPS,
+  paperAt,
+  Sheet,
+  Skeleton,
+  Text,
+} from "@/components/ui";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { RAArea, RAEvent } from "@/lib/api/types";
@@ -145,16 +154,23 @@ export function RAEventRow({
       ) : (
         <View
           style={{ width: 56, height: 72 }}
-          className={`items-center justify-center ${paper.tint === "accent" ? "bg-zine-red" : "bg-zine-purple"}`}
+          className={`items-center justify-center ${paper.light ? "bg-zine-purple" : "bg-zine-red"}`}
         >
           <View className="h-8 w-8 rounded-full border-2 border-paper/70 bg-ink" />
         </View>
       )}
       <View className="flex-1">
-        <Text numberOfLines={2} variant="display" className="text-xl leading-5 text-paper">
+        {/* The title in Anton like a stub's (left to its own line height, or
+            iOS cuts its tops off), the venue printed under it. */}
+        <Text
+          numberOfLines={2}
+          variant="display"
+          className="text-[19px] text-paper"
+          style={{ fontFamily: HEADLINE_FONT }}
+        >
           {event.title}
         </Text>
-        <Text numberOfLines={1} className="mt-0.5 text-xs text-paper/60">
+        <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
           {[event.venue.name, event.venue.area].filter(Boolean).join(" · ")}
         </Text>
         {!!event.artists.length && (

@@ -60,11 +60,11 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
           <ProfileHeader
             user={profile.user}
             profile={profile}
-            action={
+            actions={
               !isSelf && (
-                <View className="flex-row items-center gap-3">
-                  <ModerationButton user={profile.user} target={{ userId: profile.user.id }} />
+                <View className="flex-row items-center gap-2">
                   {!isBlocked && <FollowButton userId={profile.user.id} username={profile.user.username} />}
+                  <ModerationButton user={profile.user} target={{ userId: profile.user.id }} boxed />
                 </View>
               )
             }

@@ -51,7 +51,7 @@ export function PopularDjFeature({ popular }: { popular: PopularDj }) {
   const [seen, where] = seenLines(popular);
   return (
     <Link href={ROUTES.DJ(dj.slug)} asChild>
-      <Pressable className="h-60 overflow-hidden active:opacity-90">
+      <Pressable className="h-60 active:opacity-90">
         <Photo uri={dj.imageUrl} />
         <LinearGradient
           colors={["transparent", `${colors.ink}CC`]}
@@ -89,7 +89,13 @@ export function CrateDj({ popular, rank }: { popular: PopularDj; rank: number })
         <View className="aspect-square">
           <Photo uri={dj.imageUrl} />
           <View className="absolute left-2 top-2">
-            <Stamp label={`#${rank}`} rim="POPULAR · BEATBOXD · " size={44} accessibilityLabel={`Number ${rank}`} />
+            <Stamp
+              label={`#${rank}`}
+              rim="POPULAR · BEATBOXD · "
+              size={44}
+              backed
+              accessibilityLabel={`Number ${rank}`}
+            />
           </View>
           <View className="absolute bottom-2.5 -left-1.5 right-2">
             <NameSticker name={dj.name} size="md" tint={rank % 2 ? "primary" : "paper"} rotate={rank % 2 ? -3 : 2} />

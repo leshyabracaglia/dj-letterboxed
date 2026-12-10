@@ -2,6 +2,7 @@ import "@/global.css";
 
 import { ClerkProvider } from "@clerk/expo";
 import { Jersey10_400Regular } from "@expo-google-fonts/jersey-10";
+import { JetBrainsMono_400Regular, JetBrainsMono_700Bold } from "@expo-google-fonts/jetbrains-mono";
 import { PermanentMarker_400Regular } from "@expo-google-fonts/permanent-marker";
 import { Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from "@expo-google-fonts/roboto";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -238,6 +239,11 @@ export default function RootLayout() {
     Roboto_500Medium,
     Roboto_700Bold,
     Jersey10_400Regular,
+    // Anton with its line box trimmed to its capitals (scripts/trim-anton.mjs),
+    // so tight line heights don't cut their tops off.
+    Anton_400Regular: require("@/assets/fonts/Anton-Trimmed.ttf"),
+    JetBrainsMono_400Regular,
+    JetBrainsMono_700Bold,
     PermanentMarker_400Regular,
   });
   const { setColorScheme } = useColorScheme();

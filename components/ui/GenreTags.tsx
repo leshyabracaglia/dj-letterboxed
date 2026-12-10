@@ -3,10 +3,11 @@ import { Text } from "./Text";
 
 /** An outlined, uppercase pixel-type label — the tag/genre chip on the zine
  * cards. */
-export function Chip({ label, className = "" }: { label: string; className?: string }) {
+// An outlined tag in small printed type. `light` is for one on light paper.
+export function Chip({ label, light = false, className = "" }: { label: string; light?: boolean; className?: string }) {
   return (
-    <View className={`border-2 border-paper/90 px-1.5 py-0.5 ${className}`}>
-      <Text variant="display" className="text-sm leading-4 text-paper">
+    <View className={`border px-2 py-1 border-primary ${className}`}>
+      <Text variant="label" className={`text-[11px] leading-4 ${light ? "text-ink" : "text-paper"}`}>
         {label}
       </Text>
     </View>

@@ -15,7 +15,9 @@ export function Avatar({ uri, name, size = 40 }: { uri?: string | null; name: st
     <AvatarPrimitive.Root
       alt={name}
       className="relative shrink-0 overflow-hidden"
-      style={{ width: size, height: size, borderRadius: size * 0.22 }}
+      // Square, like every corner in the app (wrap it in a rounded-full
+      // view for a circle).
+      style={{ width: size, height: size }}
     >
       {!!uri && <AvatarPrimitive.Image source={{ uri }} className="aspect-square size-full" />}
       <AvatarPrimitive.Fallback className="size-full items-center justify-center bg-accent">

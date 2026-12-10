@@ -13,7 +13,7 @@ export function Button({
   return (
     <Pressable
       disabled={disabled}
-      className={`items-center justify-center rounded-lg bg-zine-purple shadow-md shadow-black/50 hover:bg-accent-text active:bg-accent-text active:opacity-90 ${
+      className={`items-center justify-center bg-zine-purple shadow-md shadow-black/50 hover:bg-accent-text active:bg-accent-text active:opacity-90 ${
         disabled ? "opacity-50" : ""
       } ${className}`}
       {...props}

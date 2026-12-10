@@ -10,21 +10,25 @@ import { ROUTES } from "@/lib/routes";
 import { StatsSummary } from "./StatsSummary";
 import { ChannelLabel, FadeInView, FitText, Icon, Skeleton, Text } from "./ui";
 
-const PHOTO_SIZE = 88;
+const PHOTO_SIZE = 112;
 
 /** Top of a profile: their photo, and beside it their handle on violet,
  * where they're based and when they joined, and followers and following;
- * then their bio, the night/DJ/club counts and their stats. `action` sits top-right (settings key on your own
- * profile, follow button on someone else's). */
+ * then their bio, the night/DJ/club counts and their stats. `action` sits
+ * top-right, above it all (the settings key on your own profile);
+ * `actions` sit under the follower counts, beside the photo (follow and the
+ * report/block menu on someone else's). */
 export function ProfileHeader({
   user,
   profile,
   action,
+  actions,
   channel,
 }: {
   user: User | null | undefined;
   profile: UserProfile | undefined;
   action?: ReactNode;
+  actions?: ReactNode;
   channel?: string;
 }) {
   const [showAvatarFullScreen, setShowAvatarFullScreen] = useState(false);
@@ -65,7 +69,7 @@ export function ProfileHeader({
             </Pressable>
             <View className="flex-1 items-start gap-1.5">
               <View className="max-w-full bg-zine-purple px-2.5 py-1">
-                <FitText fontSize={36} numberOfLines={1} className="uppercase text-paper">
+                <FitText fontSize={36} numberOfLines={1} className="uppercase text-paper" headline>
                   {`@${user.username}`}
                 </FitText>
               </View>
@@ -73,11 +77,12 @@ export function ProfileHeader({
                 {[user.city, `Joined ${joined}`].filter(Boolean).join(" · ")}
               </Text>
               <FollowCounts profile={profile} />
+              {!!actions && <View className="mt-1">{actions}</View>}
             </View>
           </FadeInView>
         ) : (
           <>
-            <Skeleton className="h-[96px] w-[96px]" />
+            <Skeleton className="h-[120px] w-[120px]" />
             <View className="gap-2">
               <Skeleton className="h-10 w-44" />
               <Skeleton className="h-4 w-36" />
@@ -136,7 +141,7 @@ function Stat({ value, label }: { value: number | undefined; label: string }) {
       {value === undefined ? (
         <Skeleton className="h-8 w-10" />
       ) : (
-        <Text className="font-numeric text-[34px] leading-9 text-paper">{value}</Text>
+        <Text className="pt-1.5 font-numeric text-[34px] leading-9 text-paper">{value}</Text>
       )}
       <Text className="text-[11px] uppercase tracking-widest text-paper/60">{label}</Text>
     </View>
@@ -171,7 +176,7 @@ function ProfileCounts({ profile }: { profile: UserProfile | undefined }) {
   const clubs = userStats?.passport.length;
 
   return (
-    <View className="flex-row border-t border-paper/15 py-3">
+    <View className="flex-row border-t border-paper/15 pb-0.5 pt-1.5">
       <Stat value={nights} label={pluralWord(nights ?? 0, "night")} />
       <Stat value={djs} label={djs === 1 ? "DJ" : "DJs"} />
       <Stat value={clubs} label={pluralWord(clubs ?? 0, "club")} />

@@ -5,7 +5,8 @@ import { Text as RNText, type TextProps } from "react-native";
 // className would otherwise silently fall back to Roboto_400Regular's cut on
 // native. Map them to the loaded weight explicitly; `font-display`,
 // `font-numeric` and `font-hand` opt out entirely since Jersey 10 and
-// Permanent Marker each only ship one weight.
+// Permanent Marker each only ship one weight, and `font-mono` picks JetBrains Mono's
+// regular or bold cut.
 const FONT_BY_WEIGHT_CLASS: Record<string, string> = {
   "font-medium": "Roboto_500Medium",
   "font-semibold": "Roboto_500Medium",
@@ -15,16 +16,21 @@ const FONT_BY_WEIGHT_CLASS: Record<string, string> = {
 
 function resolveFontFamily(className: string): string | undefined {
   const classes = className.split(/\s+/);
+  if (classes.includes("font-mono")) {
+    return classes.includes("font-bold") ? "JetBrainsMono_700Bold" : "JetBrainsMono_400Regular";
+  }
   if (["font-display", "font-numeric", "font-hand"].some((cls) => classes.includes(cls))) return undefined;
   const weightClass = classes.find((cls) => cls in FONT_BY_WEIGHT_CLASS);
   return FONT_BY_WEIGHT_CLASS[weightClass ?? ""] ?? "Roboto_400Regular";
 }
 
-// `display` is the zine's heading and label type: Jersey 10, uppercased.
-// Size, leading and color stay in className.
+// `display` is the heading type: Jersey 10, uppercased. `label` is the small
+// printed type on a stub (dates, venues, who posted, counts): JetBrains Mono,
+// uppercased and spaced out. Size, leading and color stay in className.
 const VARIANT_CLASS = {
   body: "",
   display: "font-display uppercase",
+  label: "font-mono uppercase tracking-widest",
 } as const;
 
 export function Text({

@@ -59,6 +59,7 @@ export function aLineup(...djs: (string | { name: string; reviewText?: string })
 export function aReview(overrides: Partial<Review> = {}): Review {
   return {
     id: "review-1",
+    number: 1,
     userId: "user-1",
     event: null,
     eventId: null,

@@ -38,7 +38,7 @@ export const ROUTES = {
   // `justLogged` marks the landing right after creating the review, so the
   // page can prompt the author to share it. `tint` is the paper color of the
   // card it was opened from, so the detail card matches it.
-  REVIEW_DETAIL: (id: string, opts?: { justLogged?: boolean; tint?: "primary" | "accent" }): Href => {
+  REVIEW_DETAIL: (id: string, opts?: { justLogged?: boolean; tint?: "light" | "outline" }): Href => {
     const params = [opts?.justLogged && "justLogged=1", opts?.tint && `tint=${opts.tint}`].filter(Boolean);
     return `/review/${id}${params.length ? `?${params.join("&")}` : ""}` as Href;
   },

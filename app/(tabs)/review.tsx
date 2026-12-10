@@ -301,7 +301,7 @@ export default function CreateReviewScreen() {
   if (state.stage === "search") {
     return (
       <Page title="Log a night" channel="CH 03 · Log">
-        {!!state.error && <Text className="mx-3 text-stamp-red">{state.error}</Text>}
+        {!!state.error && <Text className="mx-3 text-danger-dark">{state.error}</Text>}
         <FindTheNight
           drafts={!!savedDrafts?.length && <DraftsList drafts={savedDrafts} onResume={resumeDraft} />}
           matchingId={matchingId}

@@ -34,7 +34,7 @@ const NAV_ITEMS = [
 // A white raised key with dark pixel type ("SIGN UP").
 function KeyLabel({ label }: { label: string }) {
   return (
-    <View className="rounded-xl bg-paper px-5 py-2 shadow-lg shadow-white/30">
+    <View className=" bg-paper px-5 py-2 shadow-lg shadow-white/30">
       <Text variant="display" className="text-xl leading-6 text-ink">
         {label}
       </Text>
@@ -111,7 +111,7 @@ export function WebNav() {
           <View className="ml-4 flex-row items-center gap-3">
             <Pressable
               onPress={() => router.push(ROUTES.SIGN_IN)}
-              className="rounded-xl border-2 border-paper/60 px-4 py-1.5 active:opacity-80"
+              className=" border-2 border-paper/60 px-4 py-1.5 active:opacity-80"
             >
               <Text variant="display" className="text-xl leading-6 text-paper">
                 Log in

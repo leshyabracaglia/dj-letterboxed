@@ -15,11 +15,22 @@ export function ChannelLabel({ label }: { label: string }) {
 
 // Top-of-page block aligned to the page gutter. Pass `title` for a standard
 // display heading (with an optional `channel` label beside it), or omit it
-// and pass custom content (profile/detail headers).
-export function PageHeader({ title, channel, children }: { title?: string; channel?: string; children?: ReactNode }) {
+// and pass custom content (profile/detail headers). `tight` closes up the
+// space above it (the feed's wordmark header).
+export function PageHeader({
+  title,
+  channel,
+  tight = false,
+  children,
+}: {
+  title?: string;
+  channel?: string;
+  tight?: boolean;
+  children?: ReactNode;
+}) {
   const gutter = usePageGutter();
   return (
-    <View className="gap-3 pt-6" style={{ paddingHorizontal: gutter }}>
+    <View className={`gap-3 ${tight ? "pt-2" : "pt-6"}`} style={{ paddingHorizontal: gutter }}>
       {!!title && (
         <View className="flex-row items-center justify-between gap-3">
           <Text className="shrink text-4xl font-display text-paper" numberOfLines={1}>

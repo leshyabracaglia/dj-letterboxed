@@ -1,6 +1,8 @@
 import {
   formatFollowedBy,
   formatDayNight,
+  formatReviewNumber,
+  formatWhenInWeek,
   formatStampDate,
   formatTimeAgo,
   parseDateInputValue,
@@ -77,5 +79,27 @@ describe("formatFollowedBy", () => {
     expect(formatFollowedBy(["a", "b"], 2)).toBe("Followed by @a and @b");
     expect(formatFollowedBy(["a", "b"], 5)).toBe("Followed by @a, @b and 3 more");
     expect(formatFollowedBy([], 0)).toBe("");
+  });
+});
+
+describe("formatReviewNumber", () => {
+  it("pads to four digits", () => {
+    expect(formatReviewNumber(7)).toBe("No. 0007");
+    expect(formatReviewNumber(417)).toBe("No. 0417");
+  });
+
+  it("grows past four digits", () => {
+    expect(formatReviewNumber(12345)).toBe("No. 12345");
+  });
+});
+
+describe("formatWhenInWeek", () => {
+  // Noon local time on Saturday 14 September 2024, as the log form sends it.
+  const seenAt = new Date(2024, 8, 14, 12).toISOString();
+
+  it("says the weekday and when in the day", () => {
+    expect(formatWhenInWeek({ seenAt, isDay: false, isNight: true })).toMatch(/night$/);
+    expect(formatWhenInWeek({ seenAt, isDay: true, isNight: false })).toMatch(/daytime$/);
+    expect(formatWhenInWeek({ seenAt, isDay: true, isNight: true })).toMatch(/day into night$/);
   });
 });

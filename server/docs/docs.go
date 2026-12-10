@@ -4540,6 +4540,7 @@ const docTemplate = `{
                 "isNight",
                 "likeCount",
                 "lineup",
+                "number",
                 "reviewText",
                 "seenAt",
                 "taggedUsers",
@@ -4599,6 +4600,10 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/LineupEntry"
                     }
+                },
+                "number": {
+                    "description": "Number is the review's place across the whole app, in the order they\nwere posted (\"No. 0417\"); a deleted review leaves a gap.",
+                    "type": "integer"
                 },
                 "reviewText": {
                     "type": "string",

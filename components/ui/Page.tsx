@@ -5,6 +5,7 @@ import { cssInterop } from "nativewind";
 import { Image, StyleSheet, View } from "react-native";
 
 import { PageHeader } from "./PageHeader";
+import { colors } from "@/lib/colors";
 
 // NativeWind only maps className -> style for components it knows about, and
 // safe-area-context's SafeAreaView isn't one: without this, its flex-1 and
@@ -17,8 +18,8 @@ cssInterop(SafeAreaView, { className: "style" });
 const WALL = require("@/assets/concrete-wall.jpg");
 
 /** The concrete wall every screen sits on: the (white) wall photo under a
- * heavy neutral black wash, so its cracks and pitting read as faint texture,
- * darkening toward the bottom. Also used by screens that don't render inside
+ * near-opaque black wash, so the page reads as black with its cracks and
+ * pitting only just showing through, darkening toward the bottom. Also used by screens that don't render inside
  * a Page (e.g. full-bleed detail headers). */
 export function WallBackground() {
   return (
@@ -36,7 +37,7 @@ export function WallBackground() {
           height: "100%",
         }}
       />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(14,13,15,0.72)" }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.wash }]} />
       <LinearGradient
         colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.45)"]}
         locations={[0.6, 1]}

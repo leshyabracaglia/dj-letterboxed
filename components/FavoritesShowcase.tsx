@@ -39,7 +39,7 @@ export function FavoritesShowcase({
         <View className="mt-2 flex-row gap-2">
           {Array.from({ length: MAX_FAVORITES }).map((_, i) => (
             <View key={i} className="w-[72px] items-center">
-              <Skeleton className="h-12 w-12 rounded-[11px]" />
+              <Skeleton className="h-12 w-12" />
               <Skeleton className="mt-1.5 h-3 w-14" />
             </View>
           ))}
@@ -67,7 +67,7 @@ export function FavoritesShowcase({
               <Pressable
                 key={i}
                 onPress={() => setEditing(true)}
-                className="h-[72px] w-[72px] items-center justify-center rounded-xl border border-dashed border-primary/30"
+                className="h-[72px] w-[72px] items-center justify-center border border-dashed border-primary/30"
               >
                 <Text className="text-2xl text-primary/40">+</Text>
               </Pressable>
@@ -146,7 +146,7 @@ function EditFavoritesModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable onPress={onClose} className="flex-1 justify-end bg-ink/40">
-        <Pressable onPress={(e) => e.stopPropagation()} className="max-h-[70%] rounded-t-2xl bg-surface-dark p-5">
+        <Pressable onPress={(e) => e.stopPropagation()} className="max-h-[70%] bg-surface-dark p-5">
           <Text className="text-center text-lg font-display text-paper">Pin your top {MAX_FAVORITES} shows</Text>
           <Text className="mt-1 text-center text-xs text-muted">
             Tap to pin, in the order you want them shown. Tap again to unpin.
@@ -164,7 +164,7 @@ function EditFavoritesModal({
                   <Pressable
                     key={review.id}
                     onPress={() => toggle(review.id)}
-                    className={`flex-row items-center gap-3 rounded-xl border px-3 py-2 ${
+                    className={`flex-row items-center gap-3 border px-3 py-2 ${
                       isSelected ? "border-primary bg-primary-dark/15" : "border-primary/15"
                     }`}
                   >
@@ -191,10 +191,7 @@ function EditFavoritesModal({
             <Button onPress={save} disabled={saving} className="flex-1 py-3">
               <Text className="text-center font-semibold text-paper">{saving ? "Saving…" : "Save"}</Text>
             </Button>
-            <Pressable
-              onPress={onClose}
-              className="flex-1 items-center justify-center rounded-xl border border-primary/30 py-3"
-            >
+            <Pressable onPress={onClose} className="flex-1 items-center justify-center border border-primary/30 py-3">
               <Text className="text-center font-semibold text-paper">Cancel</Text>
             </Pressable>
           </View>

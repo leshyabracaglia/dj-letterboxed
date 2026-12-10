@@ -98,7 +98,8 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
   return (
     <View className="gap-3">
       <SectionTitle>{comments?.length ? `Comments · ${comments.length}` : "Comments"}</SectionTitle>
-      <View className="gap-2">
+      {/* Comments run straight on the wall, split by hairlines. */}
+      <View>
         {comments?.map((comment) => (
           <CommentRow
             key={comment.id}
@@ -109,8 +110,8 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
         ))}
         {!comments &&
           Array.from({ length: 2 }).map((_, i) => (
-            <View key={i} className="flex-row items-start gap-3 border border-white/5 bg-zine-panel/50 p-3">
-              <Skeleton className="h-8 w-8 rounded-full" />
+            <View key={i} className="flex-row items-start gap-3 border-b border-white/10 py-3">
+              <Skeleton className="h-7 w-7 rounded-full" />
               <View className="flex-1">
                 <Skeleton className="h-3.5 w-24" />
                 <Skeleton className="mt-2 h-3.5 w-3/4" />
@@ -118,18 +119,15 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
             </View>
           ))}
         {!!comments && !comments.length && (
-          <View className="items-center gap-1 border border-dashed border-white/20 px-4 py-5">
-            <Icon name="chatbubbles-outline" size={22} className="text-paper/50" />
-            <Text className="text-center text-sm text-paper/60">No comments yet. Were you there too?</Text>
-          </View>
+          <Text className="py-1 text-sm text-paper/60">No comments yet. Were you there too?</Text>
         )}
       </View>
 
       {isSignedIn ? (
-        // One bar: the text grows as you type, the send button sits at its
-        // bottom right.
+        // One bar: the text grows as you type, "Comment" sits at its bottom
+        // right.
         <View
-          className={`flex-row items-end gap-2 border-2 bg-zine-panel/90 py-1.5 pl-3 pr-1.5 ${focused ? "border-paper" : "border-white/15"}`}
+          className={`flex-row items-end gap-2 border bg-ink/60 py-1 pl-3 pr-1 ${focused ? "border-primary" : "border-white/15"}`}
         >
           <TextInput
             value={body}
@@ -141,26 +139,27 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
             accessibilityLabel="Comment"
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            className="max-h-32 flex-1 py-2 text-[16px] text-paper"
+            className="max-h-32 flex-1 py-2 font-sans text-[15px] text-paper"
           />
           <Pressable
             onPress={post}
             disabled={!body.trim() || addComment.isPending}
             accessibilityRole="button"
             accessibilityLabel="Post comment"
-            className={`h-10 w-10 items-center justify-center bg-zine-purple active:opacity-80 ${
-              body.trim() ? "" : "opacity-40"
-            }`}
+            hitSlop={6}
+            className={`h-9 justify-center px-2 active:opacity-70 ${body.trim() ? "" : "opacity-30"}`}
           >
-            <Icon name="send" size={17} className="text-paper" />
+            <Text variant="label" className="text-xs font-bold text-paper">
+              Comment
+            </Text>
           </Pressable>
         </View>
       ) : (
         <Pressable
           onPress={() => promptSignIn({ trigger: "comment" })}
-          className="items-center border border-white/15 bg-zine-panel/90 py-3 active:opacity-80"
+          className="items-center border border-white/15 py-3 active:opacity-80"
         >
-          <Text variant="display" className="text-lg text-paper">
+          <Text variant="label" className="text-xs text-paper">
             Sign in to comment
           </Text>
         </Pressable>
@@ -172,7 +171,7 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
 // The longest comment the API takes.
 const MAX_COMMENT = 500;
 
-// One comment on its panel: who (linked to their profile) and how long ago,
+// One comment, a row on the wall: who (linked to their profile) and how long ago,
 // what they said, and a way to delete your own or report someone else's.
 // A comment still on its way up is faded with "Posting…".
 function CommentRow({ comment, isMine, onDelete }: { comment: ReviewComment; isMine: boolean; onDelete: () => void }) {
@@ -180,22 +179,22 @@ function CommentRow({ comment, isMine, onDelete }: { comment: ReviewComment; isM
   const user = comment.user;
   const openProfile = () => user && router.push(ROUTES.USER(user.username));
   return (
-    <View
-      className={`flex-row items-start gap-3 border border-white/10 bg-zine-panel/90 p-3 ${pending ? "opacity-60" : ""}`}
-    >
+    <View className={`flex-row items-start gap-3 border-b border-white/10 py-3 ${pending ? "opacity-60" : ""}`}>
       <Pressable onPress={openProfile} disabled={!user} accessibilityRole="link" className="active:opacity-80">
         <View className="overflow-hidden rounded-full">
-          <Avatar uri={user?.avatarUrl} name={user?.username ?? "?"} size={32} />
+          <Avatar uri={user?.avatarUrl} name={user?.username ?? "?"} size={28} />
         </View>
       </Pressable>
-      <View className="flex-1 gap-0.5">
+      <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-2">
           <Pressable onPress={openProfile} disabled={!user} className="shrink active:opacity-80">
-            <Text variant="display" className="text-lg leading-5 text-paper" numberOfLines={1}>
-              {user?.username ?? "someone"}
+            <Text variant="label" className="text-[11px] font-bold text-paper" numberOfLines={1}>
+              @{user?.username ?? "someone"}
             </Text>
           </Pressable>
-          <Text className="text-xs text-paper/50">{pending ? "Posting…" : formatTimeAgo(comment.createdAt)}</Text>
+          <Text variant="label" className="text-[10px] text-paper/45">
+            {pending ? "Posting…" : formatTimeAgo(comment.createdAt)}
+          </Text>
         </View>
         <Text className="text-[15px] leading-5 text-paper/90">{comment.body}</Text>
       </View>
@@ -208,7 +207,7 @@ function CommentRow({ comment, isMine, onDelete }: { comment: ReviewComment; isM
             accessibilityLabel="Delete comment"
             className="p-1 active:opacity-70"
           >
-            <Icon name="trash-outline" size={16} className="text-paper/50" />
+            <Icon name="trash-outline" size={15} className="text-paper/40" />
           </Pressable>
         ) : (
           !!user && <ModerationButton user={user} target={{ commentId: comment.id }} />

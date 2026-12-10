@@ -25,8 +25,8 @@ const TAB_LABELS: Record<string, string> = {
 export const unstable_settings = { anchor: "feed" };
 
 // The phone tab bar from the zine mockups: pixel-type labels with a short
-// glowing bar over the active one, and logging a night as the logo's
-// violet stamp, raised out of the middle of the bar.
+// glowing bar over the active one, and logging a night as a flat violet +
+// key in the middle of the bar.
 function ZineTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   return (
     <View
@@ -52,13 +52,7 @@ function ZineTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bott
             className="flex-1 items-center active:opacity-80"
           >
             {isLog ? (
-              // As tall as the other tabs, with the stamp raised out of the
-              // top of the bar.
-              <View className="h-[31px] items-center">
-                <View style={{ marginTop: -30 }}>
-                  <LogStamp />
-                </View>
-              </View>
+              <LogStamp />
             ) : (
               <>
                 <GlowBar isActive={isFocused} />

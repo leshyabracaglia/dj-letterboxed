@@ -3,14 +3,24 @@ import { View } from "react-native";
 
 import { Text } from "./Text";
 
-// Uppercase Jersey 10 advance widths, in ems (measured from the font): most
-// letters are ~0.42em, M and W run wider. Used to estimate a word's width
-// without rendering it, which works the same on native and web.
+/** The big titles' face (a night's name on its stub, an event's title, the
+ * logo wordmark): Anton, with its line box trimmed to its capitals
+ * (scripts/trim-anton.mjs). Everything else in display type is Jersey 10. */
+export const HEADLINE_FONT = "Anton_400Regular";
+
+// Uppercase advance widths, in ems (measured from each font): M and W, the
+// narrow letters, and the rest. Used to estimate a word's width without
+// rendering it, which works the same on native and web.
+const WIDTHS = {
+  jersey: { wide: 0.59, narrow: 0.2, other: 0.43 },
+  anton: { wide: 0.68, narrow: 0.25, other: 0.5 },
+};
 const WIDE = /[MW]/;
 const NARROW = /[I1.,'·:;!| ]/;
-function emWidth(word: string): number {
+function emWidth(word: string, widths: (typeof WIDTHS)[keyof typeof WIDTHS]): number {
   let w = 0;
-  for (const ch of word.toUpperCase()) w += WIDE.test(ch) ? 0.59 : NARROW.test(ch) ? 0.2 : 0.43;
+  for (const ch of word.toUpperCase())
+    w += WIDE.test(ch) ? widths.wide : NARROW.test(ch) ? widths.narrow : widths.other;
   return w;
 }
 
@@ -20,26 +30,28 @@ function emWidth(word: string): number {
  * breaking it mid-word. Multi-word names still wrap normally at full size.
  * `className` sets color/margins; size comes from `fontSize`.
  * `lastWordClassName` sets the last of several words apart (a poster title's
- * red last line). */
+ * red last line). `headline` sets it in Anton (HEADLINE_FONT) instead of
+ * Jersey 10. */
 export function FitText({
   children,
   fontSize,
   minFontSize = fontSize * 0.5,
-  lineHeightRatio = 0.94,
   numberOfLines,
   className = "",
   lastWordClassName,
+  headline = false,
 }: {
   children: string;
   fontSize: number;
   minFontSize?: number;
-  lineHeightRatio?: number;
   numberOfLines?: number;
   className?: string;
   lastWordClassName?: string;
+  headline?: boolean;
 }) {
   const [width, setWidth] = useState(0);
-  const longest = Math.max(...children.split(/\s+/).map(emWidth), 0.01);
+  const widths = headline ? WIDTHS.anton : WIDTHS.jersey;
+  const longest = Math.max(...children.split(/\s+/).map((word) => emWidth(word, widths)), 0.01);
   // 4% slack for rounding and the font's side bearings.
   const fitting = width ? Math.min(fontSize, (width * 0.96) / longest) : fontSize;
   const size = Math.max(minFontSize, Math.floor(fitting));
@@ -51,12 +63,24 @@ export function FitText({
       <Text
         variant="display"
         className={className}
-        style={{ fontSize: size, lineHeight: Math.round(size * lineHeightRatio) }}
+        // Anton is left to its own line height: a tighter one cuts the tops
+        // of its capitals off on iOS.
+        style={
+          headline
+            ? { fontFamily: HEADLINE_FONT, fontSize: size }
+            : { fontSize: size, lineHeight: Math.round(size * 0.94) }
+        }
         numberOfLines={numberOfLines}
       >
         {lastWord ? (
           <>
-            {words.join(" ")} <Text className={`font-display ${lastWordClassName}`}>{lastWord}</Text>
+            {words.join(" ")}{" "}
+            <Text
+              className={`font-display ${lastWordClassName}`}
+              style={headline ? { fontFamily: HEADLINE_FONT } : undefined}
+            >
+              {lastWord}
+            </Text>
           </>
         ) : (
           children

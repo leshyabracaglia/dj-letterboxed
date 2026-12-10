@@ -4,10 +4,10 @@ import { Icon, Text } from "@/components/ui";
 
 const GLOW = "0 0 8px 0 rgba(91,61,245,0.3)";
 
-// The key for logging a night, drawn as the logo's seal: violet with a white
-// ring inside. Logging a night is stamping it. Bare, it's the + disc raised
-// over the phone tab bar (cut out of the bar by a black border); with a
-// label, a pill for the desktop web nav ("LOG +").
+// The key for logging a night. With a label, the logo's seal as a pill for
+// the desktop web nav ("LOG +"). Bare, the phone tab bar's middle key: a
+// flat violet square with a +, sitting in the bar like the cards sit on the
+// wall (square edges, no glow).
 export function LogStamp({ label }: { label?: string }) {
   if (label) {
     return (
@@ -21,10 +21,8 @@ export function LogStamp({ label }: { label?: string }) {
     );
   }
   return (
-    <View className="h-[72px] w-[72px] rounded-full border-4 border-ink bg-zine-purple p-1" style={{ boxShadow: GLOW }}>
-      <View className="flex-1 items-center justify-center rounded-full border-2 border-paper">
-        <Icon name="add" size={28} className="text-paper" />
-      </View>
+    <View className="h-11 w-11 items-center justify-center bg-primary">
+      <Icon name="add" size={24} className="text-paper" />
     </View>
   );
 }

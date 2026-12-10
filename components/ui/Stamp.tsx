@@ -13,8 +13,8 @@ function rimText(rim: string): string {
   return rim.repeat(Math.max(1, Math.round(RIM_GLYPHS / rim.length)));
 }
 
-/** A rubber-stamp seal: `label` (one line, or a few) in the middle of a
- * black disc, or with `star` the logo's star, and `rim` set around its edge.
+/** A rubber-stamp seal in violet ink: `label` (one line, or a few) in the
+ * middle, or with `star` the logo's star, and `rim` set around its edge.
  * `labelScale` shrinks (or grows) the label from the size that fills the
  * inner ring. */
 export function Stamp({
@@ -25,6 +25,7 @@ export function Stamp({
   color = "red",
   rotate = -8,
   labelScale = 1,
+  backed = false,
   accessibilityLabel,
 }: {
   label?: string | string[];
@@ -32,16 +33,18 @@ export function Stamp({
   star?: boolean;
   rim?: string;
   size?: number;
-  color?: keyof typeof colors.stamp;
+  color?: "red" | "purple";
   rotate?: number;
   labelScale?: number;
+  // Stamped on white, for one over a photo, where the ink alone is lost.
+  backed?: boolean;
   accessibilityLabel: string;
 }) {
   const ring = colors.stamp[color];
   const chars = rimText(rim.toUpperCase()).split("");
   // A long rim (a club's name and city) sets its glyphs a little smaller so
   // they still fit the whole way round.
-  const charSize = Math.max(5, size * 0.1 * Math.min(1, RIM_GLYPHS / chars.length));
+  const charSize = Math.max(5, size * 0.115 * Math.min(1, RIM_GLYPHS / chars.length));
   const inset = size * 0.2;
   const lines = typeof label === "string" ? [label] : label;
   const longest = Math.max(1, ...lines.map((line) => line.length));
@@ -59,13 +62,8 @@ export function Stamp({
         borderRadius: size / 2,
         borderWidth: Math.max(1.5, size * 0.025),
         borderColor: ring,
-        backgroundColor: colors.well,
+        backgroundColor: backed ? colors.paper : colors.stamp.wash,
         transform: [{ rotate: `${rotate}deg` }],
-        shadowColor: "#000",
-        shadowOpacity: 0.5,
-        shadowRadius: 6,
-        shadowOffset: { width: 0, height: 3 },
-        elevation: 6,
       }}
     >
       {/* Each glyph sits at the top of its own full-size, rotated layer,
@@ -106,13 +104,16 @@ export function Stamp({
           justifyContent: "center",
         }}
       >
-        {star && <Icon name="star" size={size * 0.32} className="text-white" />}
+        {star && <Icon name="star" size={size * 0.32} className="text-primary" />}
         {!star &&
           lines.map((line, i) => (
             <Text
               key={i}
-              className="font-display uppercase text-white"
-              style={{ fontSize, lineHeight: fontSize * 1.05 }}
+              className="font-display uppercase"
+              // Jersey 10's capitals fill about half its line, so stacked
+              // lines (DEC over 8) are pulled together; the line height
+              // itself stays, or iOS cuts their tops off.
+              style={{ color: ring, fontSize, lineHeight: fontSize * 1.05, marginTop: i ? -fontSize * 0.3 : 2 }}
               numberOfLines={1}
             >
               {line}

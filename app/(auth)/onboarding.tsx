@@ -189,7 +189,7 @@ export default function OnboardingScreen() {
                     onChangeText={setCity}
                     returnKeyType="done"
                     accessibilityLabel="City you're based in"
-                    className="min-w-0 flex-1 py-2 text-sm text-paper"
+                    className="min-w-0 flex-1 py-2 font-sans text-sm text-paper"
                   />
                   <Pressable
                     onPress={onUseLocation}
@@ -213,7 +213,7 @@ export default function OnboardingScreen() {
                   multiline
                   blurOnSubmit
                   accessibilityLabel="Bio"
-                  className="min-h-10 border-b border-paper/40 py-2 text-sm text-paper"
+                  className="min-h-10 border-b border-paper/40 py-2 font-sans text-sm text-paper"
                 />
               </View>
             </View>

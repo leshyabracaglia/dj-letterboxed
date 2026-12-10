@@ -894,6 +894,11 @@ definitions:
         items:
           $ref: '#/definitions/LineupEntry'
         type: array
+      number:
+        description: |-
+          Number is the review's place across the whole app, in the order they
+          were posted ("No. 0417"); a deleted review leaves a gap.
+        type: integer
       reviewText:
         type: string
         x-nullable: true
@@ -951,6 +956,7 @@ definitions:
     - isNight
     - likeCount
     - lineup
+    - number
     - reviewText
     - seenAt
     - taggedUsers

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pressable } from "react-native";
 
 import { usePromptSignIn } from "./SignInPromptModal";
-import { Text } from "./ui";
+import { CLEAR_CONTROL, Icon, Text } from "./ui";
 import { track } from "@/lib/analytics";
 import { useCurrentUser } from "@/lib/auth";
 import { useApi, unwrap } from "@/lib/api/client";
@@ -89,11 +89,16 @@ export function FollowButton({ userId, username }: { userId: string; username?: 
       onPress={() =>
         isSignedIn ? (isFollowing ? unfollow.mutate() : follow.mutate()) : promptSignIn({ trigger: "follow" })
       }
-      className={`rounded-lg px-4 py-2 shadow-md active:opacity-80 ${
-        isFollowing ? "border-2 border-paper/60 shadow-transparent" : "bg-paper shadow-white/30"
+      accessibilityRole="button"
+      accessibilityState={{ selected: isFollowing }}
+      // Following is a main action, so violet like Button; once you follow,
+      // see-through like the text inputs (CLEAR_CONTROL).
+      className={`h-9 flex-row items-center gap-1.5 border-2 px-3.5 active:opacity-80 ${
+        isFollowing ? CLEAR_CONTROL : "border-primary bg-primary"
       }`}
     >
-      <Text variant="display" className={`text-lg leading-5 ${isFollowing ? "text-paper" : "text-ink"}`}>
+      <Icon name={isFollowing ? "checkmark" : "add"} size={14} className="text-paper" />
+      <Text variant="label" className="text-[11px] font-bold text-paper">
         {isFollowing ? "Following" : "Follow"}
       </Text>
     </Pressable>
