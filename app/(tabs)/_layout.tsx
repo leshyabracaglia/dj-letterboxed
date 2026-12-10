@@ -129,6 +129,7 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
+        backBehavior="initialRoute"
         tabBar={isDesktopWeb ? () => <WebNav /> : (props) => <ZineTabBar {...props} />}
         screenOptions={{
           headerShown: false,
