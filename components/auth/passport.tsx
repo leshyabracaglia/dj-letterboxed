@@ -28,8 +28,8 @@ export function UsernameStatus({
   if (!result.available) return <Text className="text-xs text-danger-dark">@{username} is taken</Text>;
   return (
     <View className="flex-row items-center gap-1">
-      <Icon name="checkmark" size={13} className="text-zine-red-ink" />
-      <Text className="text-xs text-zine-red-ink">{username} is free</Text>
+      <Icon name="checkmark" size={13} className="text-primary" />
+      <Text className="text-xs text-paper">@{username} is free</Text>
     </View>
   );
 }

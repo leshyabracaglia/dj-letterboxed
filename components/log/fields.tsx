@@ -67,6 +67,7 @@ export function LinedInput({
   lines = 4,
   autoFocus,
   vocabulary,
+  light = false,
 }: {
   value: string;
   onChangeText: (text: string) => void;
@@ -75,6 +76,8 @@ export function LinedInput({
   autoFocus?: boolean;
   /** Words dictation should expect, like the lineup's names. */
   vocabulary?: string[];
+  // Ink on light paper (the log form's stub) instead of white on the wall.
+  light?: boolean;
 }) {
   const dictation = useDictation({ value, onChangeText, vocabulary });
   return (
@@ -83,7 +86,7 @@ export function LinedInput({
         <View
           key={i}
           pointerEvents="none"
-          className="absolute left-0 right-0 border-b border-paper/15"
+          className={`absolute left-0 right-0 border-b ${light ? "border-ink/15" : "border-paper/15"}`}
           style={{ top: RULE_HEIGHT * (i + 1) - 1 }}
         />
       ))}
@@ -95,7 +98,7 @@ export function LinedInput({
         editable={!dictation.listening}
         multiline
         textAlignVertical="top"
-        className={`p-0 font-sans text-base text-paper placeholder:text-paper/40 ${dictation.available ? "pr-10" : ""}`}
+        className={`p-0 font-sans text-base ${light ? "font-medium text-ink placeholder:text-ink/40" : "text-paper placeholder:text-paper/40"} ${dictation.available ? "pr-10" : ""}`}
         style={[NO_WEB_OUTLINE, { lineHeight: RULE_HEIGHT, minHeight: RULE_HEIGHT * lines }]}
       />
       {dictation.available && (
@@ -105,10 +108,14 @@ export function LinedInput({
           accessibilityRole="button"
           accessibilityLabel={dictation.listening ? "Stop dictating" : "Dictate"}
           className={`absolute right-0 top-0 h-8 w-8 items-center justify-center rounded-full active:opacity-70 ${
-            dictation.listening ? "bg-primary" : "border border-paper/40"
+            dictation.listening ? "bg-primary" : light ? "border border-ink/40" : "border border-paper/40"
           }`}
         >
-          <Icon name={dictation.listening ? "stop" : "mic-outline"} size={16} className="text-paper" />
+          <Icon
+            name={dictation.listening ? "stop" : "mic-outline"}
+            size={16}
+            className={light && !dictation.listening ? "text-ink" : "text-paper"}
+          />
         </Pressable>
       )}
     </View>
@@ -183,35 +190,6 @@ export function SheetSkeletonRow() {
         <Skeleton className="h-4 w-40" />
         <Skeleton className="mt-1.5 h-3 w-24" />
       </View>
-    </View>
-  );
-}
-
-// "01 THE SETS ………… OPTIONAL"
-export function SectionHeading({
-  number,
-  title,
-  numberClassName,
-  aside = "Optional",
-  asideClassName = "text-paper/50",
-}: {
-  number: string;
-  title: string;
-  numberClassName: string;
-  aside?: string;
-  asideClassName?: string;
-}) {
-  return (
-    <View className="flex-row items-end justify-between">
-      <View className="flex-row items-end gap-2">
-        <Text className={`font-numeric text-4xl leading-9 ${numberClassName}`}>{number}</Text>
-        <Text variant="display" className="text-2xl leading-7 text-paper">
-          {title}
-        </Text>
-      </View>
-      <Text variant="label" className={`text-[10px] ${asideClassName}`}>
-        {aside}
-      </Text>
     </View>
   );
 }

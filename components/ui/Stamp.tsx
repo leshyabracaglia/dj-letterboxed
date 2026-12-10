@@ -143,11 +143,7 @@ export function StampSlot({
       }`}
       style={{ width: size, height: size }}
     >
-      <Text
-        variant="display"
-        className={highlight ? "text-zine-red-ink" : "text-paper/45"}
-        style={{ fontSize: size * 0.26 }}
-      >
+      <Text variant="display" className={highlight ? "text-paper" : "text-paper/45"} style={{ fontSize: size * 0.26 }}>
         {label}
       </Text>
     </View>

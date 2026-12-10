@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { track } from "@/lib/analytics";
 import { ROUTES } from "@/lib/routes";
-import { Button, Icon, type IconName, StampSlot, Text } from "./ui";
+import { Button, HEADLINE_FONT, Icon, type IconName, StampSlot, Text } from "./ui";
 
 const REASONS: { icon: IconName; title: string; body: string }[] = [
   {
@@ -31,7 +31,8 @@ const SLOTS = ["You", "Club", "Club", "City"];
 
 // What a signed-out user tapped that needs an account, for analytics: which
 // prompts turn into accounts.
-export type SignInTrigger = "log_post" | "profile_tab" | "web_nav" | "like" | "follow" | "comment" | "report" | "discover";
+export type SignInTrigger =
+  "log_post" | "profile_tab" | "web_nav" | "like" | "follow" | "comment" | "report" | "discover";
 
 type SignInPrompt = {
   trigger: SignInTrigger;
@@ -96,8 +97,9 @@ function SignInPromptModal({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable onPress={onClose} className="flex-1 bg-ink/60" accessibilityLabel="Close" />
-      <View className="max-h-[90%] w-full max-w-[520px] self-center bg-zine-panel pt-3">
-        <View className="h-1 w-10 self-center rounded-full bg-paper/25" />
+      <View className="max-h-[90%] w-full max-w-[520px] self-center border-x border-stub-edge bg-stub-dark">
+        <View className="h-[3px] bg-primary" />
+        <View className="mt-3 h-1 w-10 self-center bg-paper/25" />
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 16 + bottom, gap: 18 }}>
           <View className="flex-row gap-2.5">
             {SLOTS.map((slot, i) => (
@@ -105,7 +107,8 @@ function SignInPromptModal({
             ))}
           </View>
           <View className="gap-2">
-            <Text variant="display" className="text-4xl leading-9 text-paper">
+            {/* Anton like the app's big titles, left to its own line height. */}
+            <Text variant="display" className="text-4xl text-paper" style={{ fontFamily: HEADLINE_FONT }}>
               {title}
             </Text>
             <Text className="text-[15px] leading-[22px] text-paper/85">{message}</Text>
@@ -113,17 +116,19 @@ function SignInPromptModal({
           <View className="gap-3.5">
             {REASONS.map((reason) => (
               <View key={reason.title} className="flex-row items-start gap-3">
-                <Icon name={reason.icon} size={22} className="text-primary-dark" />
-                <View className="flex-1">
-                  <Text className="font-bold text-paper">{reason.title}</Text>
-                  <Text className="mt-0.5 text-sm leading-5 text-paper/75">{reason.body}</Text>
+                <Icon name={reason.icon} size={20} className="text-primary" />
+                <View className="flex-1 gap-1">
+                  <Text variant="label" className="text-[11px] font-bold text-paper">
+                    {reason.title}
+                  </Text>
+                  <Text className="text-sm leading-5 text-paper/75">{reason.body}</Text>
                 </View>
               </View>
             ))}
           </View>
           <View className="gap-3">
             <AppleSignIn buttonStyle="white" onDone={onClose} />
-            <Button onPress={() => go(ROUTES.SIGN_UP)} className="w-full rounded-none py-3">
+            <Button onPress={() => go(ROUTES.SIGN_UP)} className="w-full py-3">
               <Text variant="display" className="text-2xl text-paper">
                 Sign up with email
               </Text>
@@ -132,11 +137,11 @@ function SignInPromptModal({
           <View className="flex-row justify-center gap-1.5">
             <Text className="text-sm text-paper/75">Have an account?</Text>
             <Pressable onPress={() => go(ROUTES.SIGN_IN)} hitSlop={8}>
-              <Text className="text-sm text-primary-dark underline">Log in</Text>
+              <Text className="text-sm text-paper underline">Log in</Text>
             </Pressable>
             <Text className="text-sm text-paper/75">·</Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Text className="text-sm text-primary-dark underline">Not now</Text>
+              <Text className="text-sm text-paper underline">Not now</Text>
             </Pressable>
           </View>
         </ScrollView>

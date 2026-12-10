@@ -97,17 +97,15 @@ export default function SignInScreen() {
     return (
       <WallPanelScreen>
         <AuthBrand />
-        <AuthTitle className="text-[52px] leading-[48px]">
-          {isSignInCode ? "Check your email" : "Verify it's you"}
-        </AuthTitle>
-        <Text className="text-zine-purple-ink">
+        <AuthTitle className="text-[44px]">{isSignInCode ? "Check your email" : "Verify it's you"}</AuthTitle>
+        <Text className="text-paper/70">
           {isSignInCode
             ? `We sent a sign-in code to ${email.trim()}.`
             : `We sent a code to ${email.trim()} to confirm this new device.`}
         </Text>
         <AuthField
           label={isSignInCode ? "Sign-in code" : "Verification code"}
-          labelClassName="text-zine-purple-ink"
+
           keyboardType="number-pad"
           autoComplete="one-time-code"
           value={code}
@@ -126,7 +124,7 @@ export default function SignInScreen() {
                 setCodeStep(null);
               }}
             >
-              <Text className="text-zine-purple-ink">Use your password instead</Text>
+              <Text className="text-paper/70">Use your password instead</Text>
             </Pressable>
           </View>
         )}
@@ -137,11 +135,11 @@ export default function SignInScreen() {
   return (
     <WallPanelScreen>
       <AuthBrand />
-      <AuthTitle className="text-[52px] leading-[48px]">Welcome back</AuthTitle>
-      <AppleSignIn buttonStyle="black" />
+      <AuthTitle className="text-[44px]">Welcome back</AuthTitle>
+      <AppleSignIn buttonStyle="white" />
       <AuthField
         label="Email"
-        labelClassName="text-zine-purple-ink"
+
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
@@ -151,7 +149,7 @@ export default function SignInScreen() {
       />
       <AuthField
         label="Password"
-        labelClassName="text-zine-purple-ink"
+
         aside={
           <Link href={ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined)}>
             <Text className="text-sm text-paper">Forgot?</Text>
@@ -179,7 +177,7 @@ export default function SignInScreen() {
           </Text>
         </Link>
         <Link href={ROUTES.FEED} replace>
-          <Text className="text-sm text-zine-purple-ink">Just browse</Text>
+          <Text className="text-sm text-paper/70">Just browse</Text>
         </Link>
       </View>
     </WallPanelScreen>

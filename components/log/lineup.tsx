@@ -7,8 +7,8 @@ import { useApi, unwrap } from "@/lib/api/client";
 import { useDjSearch } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { CreateDjInput, Dj } from "@/lib/api/types";
-import { artistPickName, type ArtistPick, type DraftLineupEntry } from "./draft";
-import { CircleIcon, FieldLabel, INPUT_CLASS, LinedInput, NO_WEB_OUTLINE, SheetRow } from "./fields";
+import type { ArtistPick } from "./draft";
+import { CircleIcon, FieldLabel, INPUT_CLASS, NO_WEB_OUTLINE, SheetRow } from "./fields";
 
 // The night's DJs: ticking off who you caught, adding artists, and a few
 // words about each set.
@@ -16,86 +16,6 @@ import { CircleIcon, FieldLabel, INPUT_CLASS, LinedInput, NO_WEB_OUTLINE, SheetR
 // Fixed row height so the dropdown can cap itself at exactly five rows.
 const RESULT_ROW_HEIGHT = 64;
 const VISIBLE_RESULT_ROWS = 5;
-
-// "Who did you catch?": every DJ on the log as a checklist. Listed DJs (from
-// the night's lineup) tick on and off; unticking one you added takes them
-// off. A ticked DJ can have a few words about their set, and a hand-made
-// artist can be edited.
-export function CaughtList({
-  lineup,
-  onToggle,
-  onChange,
-  onEdit,
-}: {
-  lineup: DraftLineupEntry[];
-  onToggle: (entry: DraftLineupEntry) => void;
-  onChange: (key: string, changes: Partial<DraftLineupEntry>) => void;
-  onEdit: (entry: DraftLineupEntry) => (() => void) | undefined;
-}) {
-  if (!lineup.length) return null;
-  return (
-    <View className="border border-white/10 bg-zine-panel/90">
-      {lineup.map((entry) => {
-        const name = artistPickName(entry.pick);
-        const edit = onEdit(entry);
-        const writing = entry.reviewing || !!entry.reviewText;
-        return (
-          <View key={entry.key} className="border-b border-white/10 px-3 py-3">
-            <View className="flex-row items-center gap-3">
-              <Pressable
-                onPress={() => onToggle(entry)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: entry.caught }}
-                accessibilityLabel={name}
-                className="flex-1 flex-row items-center gap-3 active:opacity-70"
-              >
-                <View
-                  className={`h-6 w-6 items-center justify-center border-2 ${
-                    entry.caught ? "border-primary bg-primary" : "border-paper/50"
-                  }`}
-                >
-                  {entry.caught && <Icon name="checkmark" size={16} className="text-paper" />}
-                </View>
-                <Text numberOfLines={1} variant="display" className="flex-1 text-xl leading-6 text-paper">
-                  {name}
-                </Text>
-              </Pressable>
-              {!!edit && (
-                <Pressable onPress={edit} hitSlop={8}>
-                  <Text variant="display" className="text-sm text-paper underline">
-                    Edit
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            {entry.caught &&
-              (writing ? (
-                <View className="ml-9 mt-2">
-                  <LinedInput
-                    value={entry.reviewText}
-                    onChangeText={(reviewText) => onChange(entry.key, { reviewText })}
-                    placeholder={`How was ${name}'s set?`}
-                    lines={2}
-                    vocabulary={[name]}
-                    autoFocus={entry.reviewing && !entry.reviewText}
-                  />
-                </View>
-              ) : (
-                <Pressable
-                  onPress={() => onChange(entry.key, { reviewing: true })}
-                  hitSlop={6}
-                  className="ml-9 mt-1.5 flex-row items-center gap-1.5 self-start active:opacity-70"
-                >
-                  <Icon name="pencil" size={13} className="text-paper/60" />
-                  <Text className="text-sm text-paper/60">Say something about their set</Text>
-                </Pressable>
-              ))}
-          </View>
-        );
-      })}
-    </View>
-  );
-}
 
 // ---- Adding a DJ -------------------------------------------------------
 

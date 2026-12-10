@@ -17,10 +17,10 @@ import {
   type DraftLineupEntry,
   type ReviewDraft,
 } from "@/components/log/draft";
-import { FieldLabel, LinedInput, SectionHeading } from "@/components/log/fields";
+import { FieldLabel, LinedInput } from "@/components/log/fields";
 import { FindTheNight } from "@/components/log/FindTheNight";
-import { ArtistSearchInput, CaughtList, CreateArtistSheet } from "@/components/log/lineup";
-import { NightPoster, PosterCaption } from "@/components/log/NightPoster";
+import { ArtistSearchInput, CreateArtistSheet } from "@/components/log/lineup";
+import { NightStub, type StubExtra } from "@/components/log/NightStub";
 import { DraftsList } from "@/components/log/DraftsList";
 import { useDraftAutosave, useSavedDrafts, withAvailableClips, type SavedDraft } from "@/components/log/savedDrafts";
 import { DateSheet, EventSheet, VenueSheet } from "@/components/log/sheets";
@@ -31,18 +31,19 @@ import { useLogNight } from "@/components/log/useLogNight";
 import { savePendingLog, usePendingLogResume } from "@/components/log/pendingLog";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { TagFriendsPicker } from "@/components/TagFriendsPicker";
-import { Button, Card, Icon, KeyboardScrollView, Page, Text, usePageContentStyle } from "@/components/ui";
+import { Button, Icon, KeyboardScrollView, Page, Text, usePageContentStyle } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { ApiError, errorMessage, useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { RAEvent } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
+import { confirmDestructive } from "@/lib/dialog";
 import { isWeb } from "@/lib/platform";
 import { needsOnboarding } from "@/lib/user";
 
-// The log tab: find the night, then fill in its poster, the sets and tracks
-// you caught, and what you thought of it. The
+// The log tab: find the night, then fill in its stub (where and when, who
+// played, how it was), with tracks, tags, friends and set notes behind links. The
 // form's pieces (and its state, useLogForm) live in components/log/.
 export default function CreateReviewScreen() {
   const api = useApi();
@@ -51,13 +52,15 @@ export default function CreateReviewScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const djInputRef = useRef<TextInputInstance>(null);
   const [shake] = useState(() => new Animated.Value(0));
+  // The stub's extras (tracks, tags, friends, set notes) opened this time.
+  const [openedExtras, setOpenedExtras] = useState<StubExtra[]>([]);
 
   const { me, isSignedIn } = useCurrentUser();
   // Signed out and tried to post: asked to make an account, with the night
   // kept for after (see pendingLog).
   const promptSignIn = usePromptSignIn();
   const { logNight, pending } = useLogNight();
-  const { state, dispatch, caught, listedLineup, editingEntry, editingTrack } = useLogForm();
+  const { state, dispatch, caught, editingEntry, editingTrack } = useLogForm();
   const { draft, lineup } = state;
   const { data: savedDrafts } = useSavedDrafts();
   // Signed in, the form is kept as a draft as it's filled in, to finish
@@ -104,6 +107,40 @@ export default function CreateReviewScreen() {
   // Adding, editing and removing tracks; the tracks of the DJs caught, or the
   // night's, count towards the limit.
   const trackCount = trackInputCount(draft.tracks, caught);
+  // The stub's extras: open once tapped, or once they hold something (a
+  // resumed draft, a night filled in from a review).
+  const openExtras: StubExtra[] = [
+    ...new Set<StubExtra>([
+      ...openedExtras,
+      ...(caught.some((entry) => !!entry.reviewText) ? (["notes"] as const) : []),
+      ...(draft.tracks.length ? (["tracks"] as const) : []),
+      ...(draft.tags.length ? (["tags"] as const) : []),
+      ...(draft.taggedUsers.length ? (["friends"] as const) : []),
+    ]),
+  ];
+  // Taking an extra back off the night: what's in it goes too (asked first
+  // if there's anything), and its link comes back under the stub.
+  const removeExtra = async (extra: StubExtra) => {
+    const filled = {
+      notes: caught.some((entry) => !!entry.reviewText),
+      tracks: !!draft.tracks.length,
+      tags: !!draft.tags.length,
+      friends: !!draft.taggedUsers.length,
+    }[extra];
+    if (filled) {
+      const confirmed = await confirmDestructive({
+        title: "Remove this?",
+        message: "What you've added here comes off the night.",
+        confirmLabel: "Remove",
+      });
+      if (!confirmed) return;
+    }
+    if (extra === "notes") caught.forEach((entry) => updateEntry(entry.key, { reviewText: "", reviewing: false }));
+    if (extra === "tracks") updateDraft({ tracks: [] });
+    if (extra === "tags") updateDraft({ tags: [] });
+    if (extra === "friends") updateDraft({ taggedUsers: [] });
+    setOpenedExtras((open) => open.filter((e) => e !== extra));
+  };
   const trackActions = (djKey?: string) => ({
     canAdd: trackCount < MAX_TRACKS,
     onAdd: () => dispatch({ type: "openTrackSheet", djKey }),
@@ -321,6 +358,7 @@ export default function CreateReviewScreen() {
             onPress={() => {
               // Kept as a draft, listed on the search.
               autosave.flush();
+              setOpenedExtras([]);
               dispatch({ type: "reset" });
             }}
             hitSlop={8}
@@ -336,74 +374,76 @@ export default function CreateReviewScreen() {
             <Text className="text-xs text-paper/60">{DRAFT_STATUS[autosave.status]}</Text>
           )}
         </View>
+        {!!state.filledFrom && (
+          <Text variant="label" className="mt-3 text-[10px] text-paper/60">
+            Filled from {state.filledFrom} · tap anything to fix it
+          </Text>
+        )}
         <View className="mt-2">
-          <NightPoster
+          <NightStub
             draft={draft}
-            lineup={lineup.map((e) => ({ name: artistPickName(e.pick), dim: !e.caught }))}
-            username={me?.username}
+            lineup={lineup}
+            addingDj={state.addingDj}
             venueMissing={state.venueMissing}
             shake={shake}
+            openExtras={openExtras}
             onEdit={(sheet) => dispatch({ type: "openSheet", sheet })}
             onAddDj={() => startAddingDj()}
-            onToggle={(field) => updateDraft({ [field]: !draft[field] })}
-          />
-          <View className="-mt-2" />
-          <PosterCaption draft={draft} username={me?.username} filledFrom={state.filledFrom} />
-        </View>
-
-        <View className="mt-8 gap-4">
-          <SectionHeading
-            number="01"
-            title="Who did you catch?"
-            numberClassName="text-primary"
-            aside={listedLineup.length ? `${caught.length} of ${lineup.length}` : undefined}
-          />
-          <CaughtList
-            lineup={lineup}
-            onToggle={(entry) =>
+            onToggleDj={(entry) =>
               entry.listed
                 ? updateEntry(entry.key, { caught: !entry.caught })
                 : dispatch({ type: "removeEntry", key: entry.key })
             }
-            onChange={updateEntry}
-            // Only hand-made artists (not yet saved, not from Spotify) are editable.
-            onEdit={(entry) =>
-              entry.pick.type === "new" && !entry.pick.input.spotifyId
-                ? () => dispatch({ type: "openArtistSheet", editingKey: entry.key })
-                : undefined
+            onReviewText={(reviewText) => updateDraft({ reviewText })}
+            onOpenExtra={(extra) => setOpenedExtras((open) => [...open, extra])}
+            djSearch={
+              <ArtistSearchInput
+                inputRef={djInputRef}
+                value={state.djQuery}
+                onChangeText={(query) => dispatch({ type: "setDjQuery", query })}
+                onSelect={(pick) => dispatch({ type: "addToLineup", pick })}
+                onCreate={() => dispatch({ type: "openArtistSheet", editingKey: null })}
+                onCancel={() => dispatch({ type: "cancelAddingDj" })}
+              />
             }
           />
-          {state.addingDj ? (
-            <ArtistSearchInput
-              inputRef={djInputRef}
-              value={state.djQuery}
-              onChangeText={(query) => dispatch({ type: "setDjQuery", query })}
-              onSelect={(pick) => dispatch({ type: "addToLineup", pick })}
-              onCreate={() => dispatch({ type: "openArtistSheet", editingKey: null })}
-              onCancel={() => dispatch({ type: "cancelAddingDj" })}
-            />
-          ) : (
-            <Pressable
-              onPress={() => startAddingDj()}
-              className="flex-row items-center gap-2 border border-dashed border-paper/50 bg-black/30 px-4 py-3 active:opacity-70"
-            >
-              <Icon name="add" size={18} className="text-paper/80" />
-              <Text variant="display" className="text-xl text-paper/80">
-                {lineup.length ? "Add another DJ you saw" : "Add a DJ you saw"}
-              </Text>
-            </Pressable>
-          )}
         </View>
 
-        <View className="mt-8 gap-4">
-          <SectionHeading
-            number="02"
-            title="The tracks"
-            numberClassName="text-primary"
-            aside={trackCount ? `${trackCount} of ${MAX_TRACKS}` : undefined}
-          />
-          <Card tint="accent" className="gap-3">
-            <Text className="text-paper/70">The ones that stuck with you, known or request an ID.</Text>
+        {/* What the links under the stub's tear line open, on the wall below
+            it: each shows once opened, or once it has something in it. */}
+        {openExtras.includes("notes") && (
+          <View className="mt-6 gap-3">
+            <ExtraHeader label="Set notes" onRemove={() => void removeExtra("notes")} />
+            {caught.length ? (
+              caught.map((entry) => {
+                const name = artistPickName(entry.pick);
+                return (
+                  <View key={entry.key} className="gap-1">
+                    <Text variant="display" className="text-xl text-paper">
+                      {name}
+                    </Text>
+                    <LinedInput
+                      value={entry.reviewText}
+                      onChangeText={(reviewText) => updateEntry(entry.key, { reviewText })}
+                      placeholder={`How was ${name}'s set?`}
+                      lines={2}
+                      vocabulary={[name]}
+                    />
+                  </View>
+                );
+              })
+            ) : (
+              <Text className="text-sm text-paper/60">Add who played first, then say something about each set.</Text>
+            )}
+          </View>
+        )}
+        {openExtras.includes("tracks") && (
+          <View className="mt-6 gap-3">
+            <ExtraHeader
+              label="Tracks that stuck with you"
+              aside={trackCount ? `${trackCount} of ${MAX_TRACKS}` : undefined}
+              onRemove={() => void removeExtra("tracks")}
+            />
             <DraftTrackList
               tracks={draft.tracks}
               addLabel="Add a track"
@@ -413,51 +453,40 @@ export default function CreateReviewScreen() {
               }}
               {...trackActions()}
             />
-          </Card>
-        </View>
-
-        <View className="mt-8 gap-4">
-          <SectionHeading number="03" title="The night overall" numberClassName="text-primary" />
-          <Card tint="neutral" className="gap-5 pb-5">
-            <View className="gap-1">
-              <FieldLabel>Review</FieldLabel>
-              <LinedInput
-                value={draft.reviewText}
-                onChangeText={(reviewText) => updateDraft({ reviewText })}
-                placeholder="How was the night?"
-                lines={3}
-                vocabulary={lineup.map((e) => artistPickName(e.pick))}
+          </View>
+        )}
+        {openExtras.includes("tags") && (
+          <View className="mt-6 gap-3">
+            <ExtraHeader label="What it was like" onRemove={() => void removeExtra("tags")} />
+            <TagPicker
+              tags={draft.tags}
+              onAdd={(tag) => updateDraft({ tags: [...draft.tags, tag] })}
+              onRemove={(tag) => updateDraft({ tags: draft.tags.filter((t) => t !== tag) })}
+            />
+          </View>
+        )}
+        {openExtras.includes("friends") && (
+          <View className="mt-6 gap-3">
+            <ExtraHeader label="Who you went with" onRemove={() => void removeExtra("friends")} />
+            {isSignedIn ? (
+              <TagFriendsPicker
+                taggedUsers={draft.taggedUsers}
+                onAdd={(user) => updateDraft({ taggedUsers: [...draft.taggedUsers, user] })}
+                onRemoveTaggedUser={(userId) =>
+                  updateDraft({ taggedUsers: draft.taggedUsers.filter((u) => u.id !== userId) })
+                }
               />
-            </View>
-            {/* Friends come with an account; they can be tagged after posting. */}
-            {isSignedIn && (
-              <View className="gap-2">
-                <FieldLabel>Who you went with</FieldLabel>
-                <TagFriendsPicker
-                  taggedUsers={draft.taggedUsers}
-                  onAdd={(user) => updateDraft({ taggedUsers: [...draft.taggedUsers, user] })}
-                  onRemoveTaggedUser={(userId) =>
-                    updateDraft({ taggedUsers: draft.taggedUsers.filter((u) => u.id !== userId) })
-                  }
-                />
-              </View>
+            ) : (
+              // Friends come with an account; they can be tagged after posting.
+              <Text className="text-sm text-paper/60">Sign in when you post, then tag who you went with.</Text>
             )}
-            <View className="gap-2">
-              <FieldLabel>What was it like</FieldLabel>
-              <TagPicker
-                tags={draft.tags}
-                onAdd={(tag) => updateDraft({ tags: [...draft.tags, tag] })}
-                onRemove={(tag) => updateDraft({ tags: draft.tags.filter((t) => t !== tag) })}
-              />
-            </View>
-          </Card>
-        </View>
-
+          </View>
+        )}
         <View className="mt-6 gap-3">
           {!!state.error && <Text className="text-danger-dark">{state.error}</Text>}
           <Button disabled={pending} onPress={onSubmit} className="flex-row gap-2 py-3">
             <Text variant="display" className="text-2xl text-paper">
-              {pending ? "Pinning it up…" : "Pin it to the wall"}
+              {pending ? "Posting…" : "Post it"}
             </Text>
             {!pending && <Icon name="arrow-forward" size={20} className="text-paper" />}
           </Button>
@@ -477,6 +506,11 @@ export default function CreateReviewScreen() {
       {state.sheet === "date" && (
         <DateSheet
           value={draft.seenAt}
+          dayNight={{
+            isDay: draft.isDay,
+            isNight: draft.isNight,
+            onToggle: (field) => updateDraft({ [field]: !draft[field] }),
+          }}
           onPick={(seenAt) => {
             updateDraft({ seenAt });
             closeSheet();
@@ -520,3 +554,32 @@ const DRAFT_STATUS = {
   saved: "Draft saved",
   error: "Couldn't save the draft",
 } as const;
+
+// The header of an extra opened from under the stub: its label, an aside
+// (a track count), and a remove button that takes it back off.
+function ExtraHeader({ label, aside, onRemove }: { label: string; aside?: string; onRemove: () => void }) {
+  return (
+    <View className="flex-row items-center gap-3">
+      <View className="flex-1">
+        <FieldLabel>{label}</FieldLabel>
+      </View>
+      {!!aside && (
+        <Text variant="label" className="text-[10px] text-paper/50">
+          {aside}
+        </Text>
+      )}
+      <Pressable
+        onPress={onRemove}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${label.toLowerCase()}`}
+        className="flex-row items-center gap-1 active:opacity-60"
+      >
+        <Icon name="close" size={14} className="text-paper/60" />
+        <Text variant="label" className="text-[10px] text-paper/60">
+          Remove
+        </Text>
+      </Pressable>
+    </View>
+  );
+}

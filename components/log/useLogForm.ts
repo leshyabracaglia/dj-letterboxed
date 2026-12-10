@@ -210,7 +210,6 @@ export function useLogForm() {
   const derived = useMemo(
     () => ({
       caught: state.lineup.filter((e) => e.caught),
-      listedLineup: state.lineup.filter((e) => e.listed),
       editingEntry: state.lineup.find((e) => e.key === state.artistSheet?.editingKey),
       editingTrack: state.draft.tracks.find((t) => t.key === state.trackSheet?.editingKey),
     }),

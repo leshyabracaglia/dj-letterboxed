@@ -4,6 +4,7 @@ import { ArrowRightIcon } from "phosphor-react-native/src/icons/ArrowRight";
 import { BellIcon } from "phosphor-react-native/src/icons/Bell";
 import { CalendarBlankIcon } from "phosphor-react-native/src/icons/CalendarBlank";
 import { CameraIcon } from "phosphor-react-native/src/icons/Camera";
+import { CaretDownIcon } from "phosphor-react-native/src/icons/CaretDown";
 import { CaretLeftIcon } from "phosphor-react-native/src/icons/CaretLeft";
 import { CaretRightIcon } from "phosphor-react-native/src/icons/CaretRight";
 import { ChatCircleIcon } from "phosphor-react-native/src/icons/ChatCircle";
@@ -68,6 +69,7 @@ const ICONS = {
   "checkmark-circle": [CheckCircleIcon, "fill"],
   checkmark: [CheckIcon],
   "chevron-back": [CaretLeftIcon],
+  "chevron-down": [CaretDownIcon],
   "chevron-forward": [CaretRightIcon],
   close: [XIcon],
   "disc-outline": [DiscIcon],

@@ -94,13 +94,11 @@ export default function ForgotPasswordScreen() {
     return (
       <WallPanelScreen>
         <AuthBrand />
-        <AuthTitle className="text-[52px] leading-[48px]">Reset password</AuthTitle>
-        <Text className="text-zine-purple-ink">
-          We sent a code to {email.trim()}. Enter it below with your new password.
-        </Text>
+        <AuthTitle className="text-[44px]">Reset password</AuthTitle>
+        <Text className="text-paper/70">We sent a code to {email.trim()}. Enter it below with your new password.</Text>
         <AuthField
           label="Reset code"
-          labelClassName="text-zine-purple-ink"
+
           keyboardType="number-pad"
           autoComplete="one-time-code"
           value={code}
@@ -108,7 +106,7 @@ export default function ForgotPasswordScreen() {
         />
         <AuthField
           label="New password"
-          labelClassName="text-zine-purple-ink"
+
           secureTextEntry
           autoComplete="new-password"
           placeholder="••••••••"
@@ -117,7 +115,7 @@ export default function ForgotPasswordScreen() {
         />
         <AuthField
           label="Confirm new password"
-          labelClassName="text-zine-purple-ink"
+
           secureTextEntry
           autoComplete="new-password"
           placeholder="••••••••"
@@ -138,13 +136,13 @@ export default function ForgotPasswordScreen() {
   return (
     <WallPanelScreen>
       <AuthBrand />
-      <AuthTitle className="text-[52px] leading-[48px]">Forgot password</AuthTitle>
-      <Text className="text-zine-purple-ink">
+      <AuthTitle className="text-[44px]">Forgot password</AuthTitle>
+      <Text className="text-paper/70">
         Enter the email on your account and we&apos;ll send you a code to reset your password.
       </Text>
       <AuthField
         label="Email"
-        labelClassName="text-zine-purple-ink"
+
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"

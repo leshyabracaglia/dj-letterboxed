@@ -65,11 +65,11 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
       <Text className="text-xs text-paper/70">
         By continuing with Apple you confirm you&apos;re 16 or older and agree to the{" "}
         <Link href={ROUTES.TERMS} asChild>
-          <Text className="text-xs text-primary-dark underline">Terms</Text>
+          <Text className="text-xs text-paper underline">Terms</Text>
         </Link>{" "}
         and{" "}
         <Link href={ROUTES.PRIVACY} asChild>
-          <Text className="text-xs text-primary-dark underline">Privacy Policy</Text>
+          <Text className="text-xs text-paper underline">Privacy Policy</Text>
         </Link>
         .
       </Text>

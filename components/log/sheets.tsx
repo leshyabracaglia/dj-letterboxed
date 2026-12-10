@@ -124,10 +124,13 @@ export function DateSheet({
   value,
   onPick,
   onClose,
+  dayNight,
 }: {
   value: string;
   onPick: (value: string) => void;
   onClose: () => void;
+  // When you went (day, night or both), toggled at the top.
+  dayNight?: { isDay: boolean; isNight: boolean; onToggle: (field: "isDay" | "isNight") => void };
 }) {
   const today = startOfToday();
   const selected = parseDateInputValue(value) ?? today;
@@ -146,6 +149,34 @@ export function DateSheet({
   return (
     <Sheet title="When was it?" onClose={onClose}>
       <ScrollView className="shrink" contentContainerClassName="gap-4 px-4">
+        {!!dayNight && (
+          <View className="flex-row gap-2">
+            {(
+              [
+                { field: "isDay", label: "Day", icon: "sunny-outline" },
+                { field: "isNight", label: "Night", icon: "moon-outline" },
+              ] as const
+            ).map(({ field, label, icon }) => {
+              const on = dayNight[field];
+              return (
+                <Pressable
+                  key={field}
+                  onPress={() => dayNight.onToggle(field)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  className={`h-11 flex-1 flex-row items-center justify-center gap-2 border-2 active:opacity-80 ${
+                    on ? "border-primary bg-primary" : "border-paper/15 bg-paper/[0.07]"
+                  }`}
+                >
+                  <Icon name={icon} size={16} className="text-paper" />
+                  <Text variant="label" className="text-xs text-paper">
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         <View className="flex-row flex-wrap gap-2">
           {quickPicks().map(({ label, date }) => {
             const isSelected = toDateInputValue(date) === value;

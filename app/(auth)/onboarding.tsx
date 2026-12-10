@@ -134,15 +134,16 @@ export default function OnboardingScreen() {
       <View className="w-full max-w-md flex-grow gap-[18px] self-center">
         <View className="gap-1">
           <FieldLabel className="text-paper/60">Last step</FieldLabel>
-          <AuthTitle className="text-[46px] leading-[44px]">Issue your passport</AuthTitle>
+          <AuthTitle className="text-[40px]">Issue your passport</AuthTitle>
           <Text className="text-sm leading-5 text-paper/70">
             We picked you a username. Keep it, or change it here or later in Settings.
           </Text>
         </View>
 
-        <View className="bg-zine-panel shadow-2xl shadow-black/50">
-          <View className="flex-row items-center justify-between bg-zine-purple px-4 py-3">
-            <Text variant="display" className="text-[22px] uppercase text-paper">
+        <View className="border border-stub-edge bg-stub-dark">
+          <View className="h-[3px] bg-primary" />
+          <View className="flex-row items-center justify-between bg-stub-light px-4 py-3">
+            <Text variant="display" className="text-[22px] uppercase text-ink">
               BeatBox&apos;d passport
             </Text>
             <Image source={LOGO} style={{ width: 30, height: 30 }} accessibilityIgnoresInvertColors />
@@ -153,7 +154,7 @@ export default function OnboardingScreen() {
               <View className="gap-1">
                 <FieldLabel className="text-[10px] text-paper/55">Username</FieldLabel>
                 <View className="h-11 flex-row items-center border-b border-paper/40">
-                  <Text variant="display" className="text-2xl text-zine-red-ink">
+                  <Text variant="display" className="text-2xl text-paper/60">
                     @
                   </Text>
                   <TextInput
@@ -199,7 +200,7 @@ export default function OnboardingScreen() {
                     accessibilityLabel="Use my location"
                     className="active:opacity-70"
                   >
-                    <Icon name={locating ? "ellipsis-horizontal" : "locate"} size={18} className="text-zine-red-ink" />
+                    <Icon name={locating ? "ellipsis-horizontal" : "locate"} size={18} className="text-paper/70" />
                   </Pressable>
                 </View>
               </View>
@@ -220,7 +221,7 @@ export default function OnboardingScreen() {
           </View>
           <View className="overflow-hidden border-t border-paper/10 px-4 pb-4 pt-2.5">
             {machineLines(displayUsername || me?.username || "").map((line) => (
-              <Text key={line} numberOfLines={1} className="text-[11px] leading-4 tracking-[2px] text-paper/45">
+              <Text key={line} numberOfLines={1} variant="label" className="text-[10px] leading-4 text-paper/45">
                 {line}
               </Text>
             ))}

@@ -5,7 +5,7 @@ import { Image, View } from "react-native";
 
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { AuthButton, AuthField, AuthScreen, FieldLabel, LOGO } from "@/components/auth/parts";
-import { Checkbox, FormMessage, Text } from "@/components/ui";
+import { Checkbox, FormMessage, HEADLINE_FONT, Text } from "@/components/ui";
 
 import { track } from "@/lib/analytics";
 import { clerkErrorMessage } from "@/lib/clerk";
@@ -88,7 +88,6 @@ export default function SignUpScreen() {
         <Text className="text-paper/70">We sent a code to {email.trim()}.</Text>
         <AuthField
           label="Verification code"
-          variant="outlined"
           keyboardType="number-pad"
           autoComplete="one-time-code"
           value={code}
@@ -110,7 +109,7 @@ export default function SignUpScreen() {
             </Text>
           </Link>
           <Link href={ROUTES.FEED} replace>
-            <Text className="text-sm text-primary-dark">Just browse</Text>
+            <Text className="text-sm text-paper/70">Just browse</Text>
           </Link>
         </>
       }
@@ -121,7 +120,6 @@ export default function SignUpScreen() {
       <AppleSignIn buttonStyle="white" />
       <AuthField
         label="Email"
-        variant="outlined"
         autoCapitalize="none"
         keyboardType="email-address"
         autoComplete="email"
@@ -131,7 +129,6 @@ export default function SignUpScreen() {
       />
       <AuthField
         label="Password"
-        variant="outlined"
         secureTextEntry
         autoComplete="new-password"
         placeholder="••••••••"
@@ -150,11 +147,11 @@ export default function SignUpScreen() {
           <Text className="text-sm text-paper">
             I agree to the{" "}
             <Link href={ROUTES.TERMS} asChild>
-              <Text className="text-sm text-primary-dark underline">Terms</Text>
+              <Text className="text-sm text-paper underline">Terms</Text>
             </Link>{" "}
             and{" "}
             <Link href={ROUTES.PRIVACY} asChild>
-              <Text className="text-sm text-primary-dark underline">Privacy Policy</Text>
+              <Text className="text-sm text-paper underline">Privacy Policy</Text>
             </Link>
             , including the zero-tolerance rules for abusive content
           </Text>
@@ -178,7 +175,7 @@ const PERFORATION_DASHES = Array.from({ length: 48 }, (_, i) => i);
 // showed as black dots on the wall since they can't be cut out of it.
 function Perforation() {
   return (
-    <View className="h-0.5 flex-row gap-1.5 overflow-hidden bg-zine-panel px-[18px]">
+    <View className="h-0.5 flex-row gap-1.5 overflow-hidden bg-stub-dark px-[18px]">
       {PERFORATION_DASHES.map((i) => (
         <View key={i} className="h-0.5 w-2 bg-paper/35" />
       ))}
@@ -186,7 +183,7 @@ function Perforation() {
   );
 }
 
-// Sign up as an "admit one" ticket: a violet stub with the logo stamped half
+// Sign up as an "admit one" ticket: a light stub with the logo stamped half
 // over its edge, a perforation, and the form on the dark half. `footer` is
 // the row of links under it.
 function TicketScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
@@ -195,17 +192,18 @@ function TicketScreen({ children, footer }: { children: ReactNode; footer?: Reac
     .toUpperCase();
   return (
     <AuthScreen contentClassName="flex-grow px-[22px] pb-7 pt-12">
-      <View className="w-full max-w-md self-center shadow-2xl shadow-black/60">
-        <View className="h-[168px] justify-between bg-zine-purple px-[22px] py-5">
+      <View className="w-full max-w-md self-center">
+        <View className="h-[3px] bg-primary" />
+        <View className="min-h-[168px] justify-between gap-3 bg-stub-light px-[22px] py-5">
           <View className="flex-row justify-between">
-            <FieldLabel className="text-zine-purple-ink">Admit one</FieldLabel>
-            <FieldLabel className="text-zine-purple-ink">{issued}</FieldLabel>
+            <FieldLabel className="font-bold text-ink">Admit one</FieldLabel>
+            <FieldLabel className="text-ink/60">{issued}</FieldLabel>
           </View>
-          <View>
-            <Text variant="display" className="text-[22px] text-zine-purple-ink">
+          <View className="gap-1 pr-20">
+            <Text variant="label" className="text-[10px] text-ink/60">
               BeatBox&apos;d presents
             </Text>
-            <Text variant="display" className="text-[46px] uppercase leading-[42px] text-paper">
+            <Text variant="display" className="text-[40px] uppercase text-ink" style={{ fontFamily: HEADLINE_FONT }}>
               Your nights,{"\n"}logged
             </Text>
           </View>
@@ -217,7 +215,7 @@ function TicketScreen({ children, footer }: { children: ReactNode; footer?: Reac
           />
         </View>
         <Perforation />
-        <View className="gap-3 bg-zine-panel p-[22px]">{children}</View>
+        <View className="gap-3 border-x border-b border-stub-edge bg-stub-dark p-[22px]">{children}</View>
       </View>
       {!!footer && (
         <>

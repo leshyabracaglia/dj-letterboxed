@@ -10,32 +10,34 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Icon, KeyboardScrollView, Stamp, Tape, Text, WallView } from "@/components/ui";
+import { HEADLINE_FONT, Icon, KeyboardScrollView, Stamp, Tape, Text, WallView } from "@/components/ui";
 import { colors } from "@/lib/colors";
 
 export const PLACEHOLDER_COLOR = "rgba(246,246,249,0.4)";
 export const LOGO = require("@/assets/logo-mark.png");
 
-/** The small spaced-out caps over a field ("EMAIL", "PASSWORD"). */
+/** The small printed caps over a field ("EMAIL", "PASSWORD"), mono like a
+ * stub's labels. */
 export function FieldLabel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <Text className={`text-[11px] uppercase tracking-widest ${className}`}>{children}</Text>;
+  return (
+    <Text variant="label" className={`text-[10px] ${className}`}>
+      {children}
+    </Text>
+  );
 }
 
-/** A labelled input. `solid` is a plain near-black well (on violet paper);
- * `outlined` adds a faint border (on a dark panel). `aside` sits at the
- * label's right (a "Forgot?" link). A password field (`secureTextEntry`)
+/** A labelled input, see-through like the app's other inputs, with a violet
+ * border while focused. `aside` sits at the label's right (a "Forgot?" link). A password field (`secureTextEntry`)
  * gets an eye button that shows what's been typed. */
 export function AuthField({
   label,
   aside,
-  variant = "solid",
   labelClassName = "text-paper/60",
   secureTextEntry,
   ...props
 }: TextInputProps & {
   label: string;
   aside?: ReactNode;
-  variant?: "solid" | "outlined";
   labelClassName?: string;
 }) {
   const [revealed, setRevealed] = useState(false);
@@ -47,8 +49,8 @@ export function AuthField({
         {aside}
       </View>
       <View
-        className={`h-[46px] flex-row items-center ${
-          variant === "solid" ? "bg-zine-panel" : `border bg-well ${focused ? "border-paper/60" : "border-paper/20"}`
+        className={`h-[46px] flex-row items-center border-2 ${
+          focused ? "border-primary bg-paper/10" : "border-paper/15 bg-paper/[0.07]"
         }`}
       >
         <TextInput
@@ -82,8 +84,8 @@ export function AuthField({
   );
 }
 
-/** The one big white key on an auth screen ("SIGN IN", "STAMP IT"). */
-/** The big white button at the bottom of an auth form. `loading` shows a
+/** The big violet button at the bottom of an auth form ("SIGN IN", "STAMP
+ * IT"), the app's main-action button. `loading` shows a
  * spinner beside the label and holds the button while a request runs, so a
  * slow one doesn't look like a dead tap. */
 export function AuthButton({
@@ -104,11 +106,10 @@ export function AuthButton({
       disabled={inactive}
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
-      className={`h-[50px] flex-row items-center justify-center gap-2.5 bg-paper active:opacity-80 ${inactive ? "opacity-60" : ""}`}
-      style={{ boxShadow: "0 0 16px 1px rgba(246,246,249,0.35)" }}
+      className={`h-[50px] flex-row items-center justify-center gap-2.5 bg-primary active:opacity-80 ${inactive ? "opacity-60" : ""}`}
     >
-      {loading && <ActivityIndicator size="small" color={colors.ink} />}
-      <Text variant="display" className="text-2xl uppercase text-ink">
+      {loading && <ActivityIndicator size="small" color={colors.paper} />}
+      <Text variant="display" className="text-2xl uppercase text-paper">
         {label}
       </Text>
     </Pressable>
@@ -203,14 +204,15 @@ export function AuthScreen({
   );
 }
 
-/** Sign in's screen: nights stuck up on the wall, and the form on a sheet of
- * violet paper filling the rest of the screen. */
+/** Sign in's screen: nights stuck up on the wall, and the form on a dark
+ * stub under a violet rule, filling the rest of the screen. */
 export function WallPanelScreen({ children }: { children: ReactNode }) {
   return (
     <AuthScreen edges={["top"]}>
       <View className="pt-4" />
       <NightsCollage />
-      <View className="flex-grow bg-zine-purple px-6 pb-10 pt-6">
+      <View className="h-[3px] bg-primary" />
+      <View className="flex-grow border-x border-stub-edge bg-stub-dark px-6 pb-10 pt-6">
         <View className="w-full max-w-md gap-3 self-center">{children}</View>
       </View>
     </AuthScreen>
@@ -222,17 +224,23 @@ export function AuthBrand() {
   return (
     <View className="flex-row items-center gap-2.5">
       <Image source={LOGO} style={{ width: 36, height: 36 }} accessibilityIgnoresInvertColors />
-      <Text variant="display" className="text-[30px] leading-[32px] text-paper">
+      <Text variant="display" className="text-[30px] text-paper" style={{ fontFamily: HEADLINE_FONT }}>
         BeatBox&apos;d
       </Text>
     </View>
   );
 }
 
-/** A big shouted heading ("WELCOME BACK"). */
+/** A big shouted heading ("WELCOME BACK"), in Anton like the app's big
+ * titles (left to its own line height, or iOS cuts its tops off). */
 export function AuthTitle({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <Text variant="display" accessibilityRole="header" className={`uppercase text-paper ${className}`}>
+    <Text
+      variant="display"
+      accessibilityRole="header"
+      className={`uppercase text-paper ${className}`}
+      style={{ fontFamily: HEADLINE_FONT }}
+    >
       {children}
     </Text>
   );
