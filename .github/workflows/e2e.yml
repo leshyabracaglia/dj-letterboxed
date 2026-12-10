@@ -23,7 +23,9 @@ concurrency:
 jobs:
   playwright:
     name: Playwright
-    runs-on: ubuntu-latest
+    # Pinned: Playwright's --with-deps installs packages by Ubuntu release,
+    # and ubuntu-latest moved to 26.04, whose font packages it can't find yet.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       # The app (Expo reads EXPO_PUBLIC_* at bundle time) and the test's Clerk
