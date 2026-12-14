@@ -212,7 +212,7 @@ export default function BrowseScreen() {
           ListEmptyComponent={
             <ListEmpty
               loading={!venues}
-              skeleton={<BrowseCardSkeleton tint="neutral" />}
+              skeleton={<BrowseCardSkeleton tint="neutral" stamp />}
               message={
                 trimmed.length
                   ? "No venues found. Add one when you review a set."

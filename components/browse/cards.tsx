@@ -7,6 +7,7 @@ import {
   Card,
   type CardTint,
   EmptyState,
+  FitText,
   GenreTags,
   Icon,
   Photo,
@@ -41,16 +42,40 @@ export function DjCard({ dj }: { dj: Dj }) {
   );
 }
 
+// A club as a ticket: its name big in Anton, where it is in small print, and
+// a passport stamp with its name round the rim and how many nights people
+// have logged there in the middle.
 export function VenueCard({ venue }: { venue: VenueSummary }) {
+  const street = venue.address?.split(",")[0]?.trim();
   return (
     <Card href={ROUTES.VENUE(venue.id)}>
-      <Text variant="display" className="text-3xl leading-8 text-paper">
-        {venue.name}
-      </Text>
-      <Text variant="display" className="mt-1 text-base text-paper/60">
-        {venue.city ? `${venue.city} · ` : ""}
-        {plural(venue.reviewCount, "night")} logged
-      </Text>
+      <View className="flex-row items-center gap-4">
+        <View className="flex-1 gap-1.5">
+          {!!venue.city && (
+            <View className="flex-row items-center gap-1">
+              <Icon name="location-sharp" size={11} className="text-primary-dark" />
+              <Text variant="label" className="text-[10px] text-primary-dark" numberOfLines={1}>
+                {venue.city}
+              </Text>
+            </View>
+          )}
+          <FitText fontSize={30} numberOfLines={2} className="uppercase text-paper" headline>
+            {venue.name}
+          </FitText>
+          {!!street && street !== venue.name && (
+            <Text variant="label" className="text-[10px] text-paper/45" numberOfLines={1}>
+              {street}
+            </Text>
+          )}
+        </View>
+        <Stamp
+          label={[String(venue.reviewCount), venue.reviewCount === 1 ? "night" : "nights"]}
+          rim={`${venue.name} · ${venue.city ? `${venue.city} · ` : ""}`}
+          size={66}
+          rotate={-8}
+          accessibilityLabel={`${plural(venue.reviewCount, "night")} logged at ${venue.name}`}
+        />
+      </View>
     </Card>
   );
 }
@@ -146,18 +171,20 @@ export function Hairline() {
   return <View className="h-px bg-paper/[0.12]" />;
 }
 
-export function BrowseCardSkeleton({ tint }: { tint: CardTint }) {
+// `stamp` for venues: a stamp on the right instead of a photo on the left.
+export function BrowseCardSkeleton({ tint, stamp = false }: { tint: CardTint; stamp?: boolean }) {
   const tone = skeletonTone(tint);
   return (
     <View className="gap-4">
       {Array.from({ length: 4 }).map((_, i) => (
         <Card key={i} blank tint={tint}>
           <View className="flex-row items-center gap-4">
-            {tint !== "accent" && <Skeleton tone={tone} className="h-[72px] w-16" />}
+            {tint !== "accent" && !stamp && <Skeleton tone={tone} className="h-[72px] w-16" />}
             <View className="flex-1">
               <Skeleton tone={tone} className="h-7 w-40" />
               <Skeleton tone={tone} className="mt-2 h-4 w-28" />
             </View>
+            {stamp && <Skeleton tone={tone} className="h-[66px] w-[66px] rounded-full" />}
           </View>
         </Card>
       ))}
