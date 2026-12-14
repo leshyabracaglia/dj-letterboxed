@@ -363,10 +363,18 @@ definitions:
         type: array
       score:
         type: integer
+      seenArtists:
+        items:
+          type: string
+        type: array
+      venueVisits:
+        type: integer
     required:
     - event
     - reasons
     - score
+    - seenArtists
+    - venueVisits
     type: object
   LineupEntry:
     properties:

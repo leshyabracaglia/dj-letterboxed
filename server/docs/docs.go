@@ -3826,7 +3826,9 @@ const docTemplate = `{
             "required": [
                 "event",
                 "reasons",
-                "score"
+                "score",
+                "seenArtists",
+                "venueVisits"
             ],
             "properties": {
                 "event": {
@@ -3839,6 +3841,15 @@ const docTemplate = `{
                     }
                 },
                 "score": {
+                    "type": "integer"
+                },
+                "seenArtists": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "venueVisits": {
                     "type": "integer"
                 }
             }

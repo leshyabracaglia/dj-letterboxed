@@ -44,11 +44,18 @@ type Taste struct {
 
 // ForYouNight is an upcoming RA night with how well it fits someone's
 // history. Score 0 means nothing they've logged is on it; Reasons says
-// what is, strongest first, at most two.
+// which of the DJs on it they or their friends have seen, strongest first,
+// at most two (the venue counts toward Score but is VenueVisits, not a
+// reason). SeenArtists are the lineup's
+// artists (as RA names them) they've logged a night with, so the card can
+// pick them out; VenueVisits is how many nights they've been to the venue
+// (0 = a club not in their passport yet).
 type ForYouNight struct {
-	Event   RAEvent  `json:"event"`
-	Score   int      `json:"score"`
-	Reasons []string `json:"reasons"`
+	Event       RAEvent  `json:"event"`
+	Score       int      `json:"score"`
+	Reasons     []string `json:"reasons"`
+	SeenArtists []string `json:"seenArtists"`
+	VenueVisits int      `json:"venueVisits"`
 }
 
 const (
@@ -107,6 +114,7 @@ func RankForYou(events []RAEvent, taste Taste) []ForYouNight {
 	out := make([]ForYouNight, 0, len(events))
 	for _, e := range events {
 		var reasons []forYouReason
+		seen := []string{}
 		seenArtist := map[string]bool{}
 		for _, a := range e.Artists {
 			name := RAArtistName(a.Name)
@@ -116,21 +124,26 @@ func RankForYou(events []RAEvent, taste Taste) []ForYouNight {
 			}
 			seenArtist[k] = true
 			if d, ok := djs[k]; ok && d.Nights > 0 {
+				seen = append(seen, a.Name)
 				weight := min(d.Nights+d.Wrote, forYouMaxDjWeight)
 				reasons = append(reasons, forYouReason{djReason(name, d.Nights), forYouDjPoints * weight})
 			} else if us := friends[k]; len(us) > 0 {
 				reasons = append(reasons, forYouReason{friendReason(name, us), min(len(us), forYouMaxFriends)})
 			}
 		}
+		visits := 0
 		if v, ok := venues[LooseKey(e.Venue.Name)]; ok && v.Visits > 0 && e.Venue.Name != "" {
-			reasons = append(reasons, forYouReason{venueReason(e.Venue.Name, v.Visits), min(v.Visits, forYouMaxVenueScore)})
+			// The venue counts toward the score but isn't written out as a
+			// reason: the card marks it with VenueVisits ("in your passport").
+			visits = v.Visits
+			reasons = append(reasons, forYouReason{"", min(v.Visits, forYouMaxVenueScore)})
 		}
 
 		sort.SliceStable(reasons, func(i, j int) bool { return reasons[i].points > reasons[j].points })
-		night := ForYouNight{Event: e, Reasons: []string{}}
-		for i, r := range reasons {
+		night := ForYouNight{Event: e, Reasons: []string{}, SeenArtists: seen, VenueVisits: visits}
+		for _, r := range reasons {
 			night.Score += r.points
-			if i < forYouMaxReasons {
+			if r.text != "" && len(night.Reasons) < forYouMaxReasons {
 				night.Reasons = append(night.Reasons, r.text)
 			}
 		}
@@ -150,13 +163,6 @@ func djReason(name string, nights int) string {
 		return fmt.Sprintf("You've seen %s", name)
 	}
 	return fmt.Sprintf("You've seen %s %d times", name, nights)
-}
-
-func venueReason(name string, visits int) string {
-	if visits == 1 {
-		return fmt.Sprintf("You've been to %s", name)
-	}
-	return fmt.Sprintf("You've been to %s %d times", name, visits)
 }
 
 func friendReason(name string, usernames []string) string {

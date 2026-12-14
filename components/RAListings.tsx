@@ -124,15 +124,46 @@ export function EventRowSkeleton() {
   );
 }
 
+// RA's mark on a night: a little square stamp, inked slightly crooked.
+function RAStamp() {
+  return (
+    <View style={{ transform: [{ rotate: "-6deg" }] }} className="border-2 border-paper/80 px-[3px]">
+      <Text variant="display" className="text-[11px] leading-[13px] text-paper">
+        RA
+      </Text>
+    </View>
+  );
+}
+
+// Whether the venue is in your passport: a ringed stamp and how many nights
+// you've been if you have, a dashed ring (an empty stamp slot) if it'd be a
+// new club.
+function PassportMark({ visits }: { visits: number }) {
+  return (
+    <View className="flex-row items-center gap-1">
+      <View
+        className={`h-2.5 w-2.5 rounded-full border-[1.5px] ${visits ? "border-paper" : "border-dashed border-paper/50"}`}
+      />
+      <Text variant="label" className={`text-[9px] ${visits ? "text-paper" : "text-paper/50"}`}>
+        {visits > 1 ? `In your passport · ${visits} nights` : visits ? "In your passport" : "New club"}
+      </Text>
+    </View>
+  );
+}
+
 // A night from RA as a row: its flyer (or a little ringed poster), name,
 // venue, lineup, and how many people said they were going. Discover adds
-// the reasons it fits you under the lineup.
+// why it fits you as violet strips, picks out the DJs you've seen
+// (`seenArtists`, listed first) and marks whether the club is in your
+// passport (`venueVisits`; left out when there's no history to go on).
 export function RAEventRow({
   event,
   index,
   loading = false,
   disabled = false,
   reasons,
+  seenArtists = [],
+  venueVisits,
   onPress,
 }: {
   event: RAEvent;
@@ -140,9 +171,14 @@ export function RAEventRow({
   loading?: boolean;
   disabled?: boolean;
   reasons?: string[];
+  seenArtists?: string[];
+  venueVisits?: number;
   onPress: () => void;
 }) {
   const paper = paperAt(index);
+  const seen = new Set(seenArtists);
+  // The DJs you've seen lead, so a one-line lineup never cuts them off.
+  const lineup = [...event.artists.filter((a) => seen.has(a.name)), ...event.artists.filter((a) => !seen.has(a.name))];
   return (
     <Pressable
       onPress={onPress}
@@ -173,26 +209,35 @@ export function RAEventRow({
         <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
           {[event.venue.name, event.venue.area].filter(Boolean).join(" · ")}
         </Text>
-        {!!event.artists.length && (
-          <Text numberOfLines={1} variant="display" className="mt-0.5 text-sm leading-4 text-primary-dark">
-            {event.artists.map((a) => a.name).join(" · ")}
+        {!!lineup.length && (
+          <Text numberOfLines={1} variant="display" className="mt-0.5 text-sm leading-4 text-paper/50">
+            {lineup.map((a, i) => (
+              <Text
+                key={`${a.name}-${i}`}
+                variant="display"
+                className={`text-sm leading-4 ${seen.has(a.name) ? "text-primary-dark" : seen.size ? "text-paper/45" : "text-paper/75"}`}
+              >
+                {i ? " · " : ""}
+                {a.name}
+              </Text>
+            ))}
           </Text>
         )}
         {reasons?.map((reason) => (
-          <View key={reason} className="mt-1 flex-row items-center gap-1">
-            <Icon name="star" size={11} className="text-paper" />
-            <Text numberOfLines={1} className="flex-1 text-xs text-paper">
+          <View key={reason} className="mt-1.5 self-start bg-primary px-1.5 py-0.5">
+            <Text variant="label" numberOfLines={1} className="text-[9px] leading-3 text-paper">
               {reason}
             </Text>
           </View>
         ))}
-        <View className="mt-1 flex-row items-center gap-2">
-          <View className="border border-paper/60 px-1">
-            <Text variant="display" className="text-xs leading-4 text-paper">
-              RA
+        <View className="mt-2 flex-row flex-wrap items-center gap-x-3 gap-y-1">
+          <RAStamp />
+          {!!event.attending && (
+            <Text variant="label" className="text-[9px] text-paper/60">
+              {event.attending.toLocaleString()} going
             </Text>
-          </View>
-          {!!event.attending && <Text className="text-xs text-paper/60">{event.attending.toLocaleString()} going</Text>}
+          )}
+          {venueVisits !== undefined && <PassportMark visits={venueVisits} />}
         </View>
       </View>
       <View className="justify-center pr-1">

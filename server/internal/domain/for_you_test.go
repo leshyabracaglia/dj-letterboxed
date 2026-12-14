@@ -47,7 +47,7 @@ func TestRankForYou(t *testing.T) {
 	}
 	wantReasons := map[string][]string{
 		"ben":     {"You've seen Ben UFO 4 times", "@jane and @sam saw Batu"},
-		"venue":   {"You've been to nowadays 9 times"},
+		"venue":   {},
 		"call":    {"You've seen Call Super"},
 		"friends": {"@jane and @sam saw BATU"},
 		"popular": {},
@@ -55,6 +55,20 @@ func TestRankForYou(t *testing.T) {
 	for _, n := range got {
 		if !reflect.DeepEqual(n.Reasons, wantReasons[n.Event.ID]) {
 			t.Errorf("%s reasons = %q, want %q", n.Event.ID, n.Reasons, wantReasons[n.Event.ID])
+		}
+	}
+	// The artists you've seen, as RA names them (so the card can match its
+	// own lineup), and how often you've been to the venue.
+	wantSeen := map[string][]string{
+		"ben": {"Ben UFO (extended)"}, "venue": {}, "call": {"Call Super"}, "friends": {}, "popular": {},
+	}
+	wantVisits := map[string]int{"venue": 9}
+	for _, n := range got {
+		if !reflect.DeepEqual(n.SeenArtists, wantSeen[n.Event.ID]) {
+			t.Errorf("%s seenArtists = %q, want %q", n.Event.ID, n.SeenArtists, wantSeen[n.Event.ID])
+		}
+		if n.VenueVisits != wantVisits[n.Event.ID] {
+			t.Errorf("%s venueVisits = %d, want %d", n.Event.ID, n.VenueVisits, wantVisits[n.Event.ID])
 		}
 	}
 }
@@ -78,5 +92,22 @@ func TestRankForYouNoTaste(t *testing.T) {
 	got := RankForYou([]RAEvent{raNight("a", "X", 1), raNight("b", "Y", 5)}, Taste{})
 	if got[0].Event.ID != "b" || got[0].Score != 0 || len(got[0].Reasons) != 0 {
 		t.Errorf("got %+v, want b first with no score", got[0])
+	}
+}
+
+// The venue scores but isn't a reason (the card marks it), so it never
+// takes one of the two reason slots from a DJ or a friend.
+func TestRankForYouVenueLeavesReasonsToDjs(t *testing.T) {
+	taste := Taste{
+		Venues:    []TasteVenue{{Name: "Good Room", Visits: 5}},
+		Djs:       []TasteDj{{Name: "A", Nights: 1}},
+		FriendDjs: []FriendDj{{Name: "B", Username: "kaia"}},
+	}
+	got := RankForYou([]RAEvent{raNight("x", "Good Room", 0, "A", "B")}, taste)[0]
+	if want := []string{"You've seen A", "@kaia saw B"}; !reflect.DeepEqual(got.Reasons, want) {
+		t.Errorf("reasons = %q, want %q", got.Reasons, want)
+	}
+	if got.Score != 3+3+1 || got.VenueVisits != 5 {
+		t.Errorf("score = %d, venueVisits = %d; want 7, 5", got.Score, got.VenueVisits)
 	}
 }

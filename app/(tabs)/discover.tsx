@@ -158,10 +158,17 @@ export default function DiscoverScreen() {
                 <View className="gap-3">
                   {forYou.map((night, i) => (
                     <View key={night.event.id} className="gap-1">
-                      <Text variant="display" className="text-sm leading-4 text-paper/50">
+                      <Text variant="label" className="text-[10px] text-paper/50">
                         {dayLabel(night.event.date)}
                       </Text>
-                      <RAEventRow event={night.event} index={i} reasons={night.reasons} onPress={() => open(night)} />
+                      <RAEventRow
+                        event={night.event}
+                        index={i}
+                        reasons={night.reasons}
+                        seenArtists={night.seenArtists}
+                        venueVisits={night.venueVisits}
+                        onPress={() => open(night)}
+                      />
                     </View>
                   ))}
                 </View>
@@ -181,7 +188,16 @@ export default function DiscoverScreen() {
                   {rest
                     .filter((n) => n.event.date === day)
                     .map((night, i) => (
-                      <RAEventRow key={night.event.id} event={night.event} index={i} onPress={() => open(night)} />
+                      <RAEventRow
+                        key={night.event.id}
+                        event={night.event}
+                        index={i}
+                        seenArtists={night.seenArtists}
+                        // Only with some history to go on: otherwise every
+                        // club would read "new".
+                        venueVisits={data.personalized ? night.venueVisits : undefined}
+                        onPress={() => open(night)}
+                      />
                     ))}
                 </View>
               </View>

@@ -4063,6 +4063,8 @@ export interface components {
             event: components["schemas"]["RAEvent"];
             reasons: string[];
             score: number;
+            seenArtists: string[];
+            venueVisits: number;
         };
         LineupEntry: {
             dj: components["schemas"]["Dj"];
