@@ -1,70 +1,162 @@
 import { Link, useLocalSearchParams } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
 
+import { DetailPage } from "@/components/DetailPage";
+import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
+import { SectionHead } from "@/components/SectionHead";
 import {
   Avatar,
-  Card,
   EmptyState,
   FadeInView,
   FitText,
-  SectionTitle,
-  Skeleton,
-  Text,
+  Icon,
   PaperCardSeparator,
+  Skeleton,
+  Stamp,
+  StampSlot,
+  Text,
   usePageContentStyle,
 } from "@/components/ui";
-import { DetailPage } from "@/components/DetailPage";
-import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { useVenueDetail } from "@/lib/api/hooks";
 import type { VenueDetail } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
-// Who's been here by checking in: everyone counted, your friends by face
-// and name (only friends are named; see GET /api/venues/{id}).
-function WhosBeenHere({ checkIns }: { checkIns: VenueDetail["checkIns"] }) {
-  if (!checkIns.people) return null;
-  const { friends } = checkIns;
+// The club's name in Anton under where it is, its street in small print,
+// and Google's credit when the details came from Places.
+function VenueHeading({ venue }: { venue: VenueDetail["venue"] }) {
+  const street = venue.address?.split(",")[0]?.trim();
   return (
-    <View className="mt-6 gap-2">
-      <SectionTitle>Who&apos;s been here</SectionTitle>
-      <Card className="gap-3">
-        <Text variant="display" className="text-lg text-paper/80">
-          {plural(checkIns.people, "person", "people")} checked in
-          {!!friends.length && ` · ${plural(friends.length, "friend")}`}
+    <View className="gap-1.5">
+      <View className="flex-row items-center gap-1">
+        <Icon name="location-sharp" size={12} className="text-primary-dark" />
+        <Text variant="label" className="text-[11px] text-primary-dark" numberOfLines={1}>
+          {venue.city ?? "Venue"}
         </Text>
-        {!!friends.length && (
-          <View className="flex-row flex-wrap gap-3">
-            {friends.map((friend) => (
-              <Link key={friend.id} href={ROUTES.USER(friend.username)} asChild>
-                <Pressable className="items-center gap-1 active:opacity-80" accessibilityLabel={`@${friend.username}`}>
-                  <Avatar uri={friend.avatarUrl} name={friend.username} size={44} />
-                  <Text className="max-w-16 text-xs text-paper/70" numberOfLines={1}>
-                    @{friend.username}
-                  </Text>
-                </Pressable>
-              </Link>
-            ))}
-          </View>
-        )}
-      </Card>
+      </View>
+      <FitText fontSize={60} numberOfLines={3} className="uppercase text-paper" headline>
+        {venue.name}
+      </FitText>
+      {!!street && street !== venue.name && (
+        <Text variant="label" className="text-[11px] text-paper/55" numberOfLines={2}>
+          {venue.address}
+        </Text>
+      )}
+      {/* Google's terms require crediting Places data wherever it's shown. */}
+      {!!venue.googlePlaceId && (
+        <Text variant="label" className="text-[9px] text-paper/30">
+          Venue details from Google Maps
+        </Text>
+      )}
     </View>
   );
 }
 
-// A named event people have logged at this venue, linking to its page.
-function VenueEventRow({ item }: { item: VenueDetail["events"][number] }) {
+// One of the counts across the page: the number over its printed label.
+function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <Link href={ROUTES.EVENT(item.event.slug)} asChild>
-      <Pressable className="border border-white/10 bg-zine-panel/90 p-4 active:opacity-80">
+    <View className="flex-1 items-center">
+      <Text className="pt-1.5 font-numeric text-[40px] leading-[42px] text-paper">{value}</Text>
+      <Text variant="label" className="text-[10px] text-paper/50">
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function VenueStats({ data }: { data: VenueDetail }) {
+  return (
+    <View className="mt-6 flex-row border-y border-paper/15 py-3">
+      <Stat value={data.venue.reviewCount} label={data.venue.reviewCount === 1 ? "Night" : "Nights"} />
+      <Stat value={data.checkIns.people} label="Checked in" />
+      <Stat value={data.events.length} label={data.events.length === 1 ? "Event" : "Events"} />
+    </View>
+  );
+}
+
+// Whether this club is in your passport (signed in only): its stamp, inked,
+// with how many times you've been, or an empty slot waiting for one.
+function YourPassport({ venue }: { venue: VenueDetail["venue"] }) {
+  const visits = venue.yourVisits;
+  if (visits === undefined) return null;
+  return (
+    <View
+      className={`mt-6 flex-row items-center gap-4 border-2 p-4 ${visits ? "border-primary bg-primary/10" : "border-dashed border-paper/20"}`}
+    >
+      {visits ? (
+        <Stamp
+          label={[String(visits), visits === 1 ? "night" : "nights"]}
+          rim={`${venue.name} · ${venue.city ? `${venue.city} · ` : ""}`}
+          size={72}
+          accessibilityLabel={`In your passport, ${plural(visits, "night")}`}
+        />
+      ) : (
+        <StampSlot label="?" size={72} />
+      )}
+      <View className="flex-1 gap-1">
         <Text variant="display" className="text-2xl leading-7 text-paper">
-          {item.event.name}
+          {visits ? "In your passport" : "Not in your passport yet"}
         </Text>
-        <Text variant="display" className="mt-1 text-base text-zine-red-ink">
-          {plural(item.reviewCount, "night")} logged here
+        <Text variant="label" className="text-[10px] leading-4 text-paper/55">
+          {visits
+            ? `You've been ${visits === 1 ? "once" : `${visits} times`}`
+            : "Check in or log a night here to stamp it"}
         </Text>
-      </Pressable>
-    </Link>
+      </View>
+    </View>
+  );
+}
+
+// Your friends who've checked in here, by face and name (only friends are
+// named; see GET /api/venues/{id}).
+function FriendsHere({ friends }: { friends: VenueDetail["checkIns"]["friends"] }) {
+  if (!friends.length) return null;
+  return (
+    <View className="mt-8 gap-3">
+      <SectionHead title="Friends who've been" meta={plural(friends.length, "friend")} />
+      <View className="flex-row flex-wrap gap-4">
+        {friends.map((friend) => (
+          <Link key={friend.id} href={ROUTES.USER(friend.username)} asChild>
+            <Pressable className="items-center gap-1.5 active:opacity-80" accessibilityLabel={`@${friend.username}`}>
+              <Avatar uri={friend.avatarUrl} name={friend.username} size={48} />
+              <Text variant="label" className="max-w-16 text-[9px] text-paper/70" numberOfLines={1}>
+                @{friend.username}
+              </Text>
+            </Pressable>
+          </Link>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+// The named events people have logged here, as rows split by hairlines.
+function EventsHere({ events }: { events: VenueDetail["events"] }) {
+  if (!events.length) return null;
+  return (
+    <View className="mt-8 gap-1">
+      <SectionHead title="Events here" meta={plural(events.length, "event")} />
+      <View>
+        {events.map((item, index) => (
+          <FadeInView key={item.event.id} index={index}>
+            <Link href={ROUTES.EVENT(item.event.slug)} asChild>
+              <Pressable
+                accessibilityLabel={`${item.event.name}, ${plural(item.reviewCount, "night")} logged here`}
+                className={`flex-row items-center gap-3 py-3.5 active:opacity-70 ${index ? "border-t border-paper/10" : ""}`}
+              >
+                <Text variant="display" className="flex-1 text-2xl leading-7 text-paper" numberOfLines={2}>
+                  {item.event.name}
+                </Text>
+                <Text variant="label" className="text-[10px] text-paper/50">
+                  {plural(item.reviewCount, "night")}
+                </Text>
+                <Icon name="chevron-forward" size={16} className="text-paper/40" />
+              </Pressable>
+            </Link>
+          </FadeInView>
+        ))}
+      </View>
+    </View>
   );
 }
 
@@ -73,9 +165,10 @@ function VenueSkeleton() {
 
   return (
     <View style={contentStyle}>
-      <Skeleton className="h-4 w-14" />
-      <Skeleton className="mt-2 h-14 w-60" />
-      <Skeleton className="mt-2 h-4 w-40" />
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="mt-3 h-14 w-60" />
+      <Skeleton className="mt-3 h-3 w-40" />
+      <Skeleton className="mt-6 h-[72px] w-full" />
       <View className="mt-8" />
       <ReviewCardSkeleton count={2} />
     </View>
@@ -113,40 +206,16 @@ function VenueDetailList({ data }: { data: VenueDetail }) {
       ListHeaderComponent={
         <View>
           <FadeInView>
-            <Text variant="display" className="text-lg text-zine-red-ink">
-              Venue
-            </Text>
-            <FitText fontSize={60} numberOfLines={3} className="text-paper">
-              {venue.name}
-            </FitText>
-            {!!venue.address && <Text className="mt-1 text-sm text-paper/70">{venue.address}</Text>}
-            {/* Google's terms require crediting Places data wherever it's shown. */}
-            {!!venue.googlePlaceId && (
-              <Text className="mt-1 text-[10px] text-paper/40">Venue details from Google Maps</Text>
-            )}
-            <Text variant="display" className="mt-1 text-lg text-paper/70">
-              {venue.city && !venue.address ? `${venue.city} · ` : ""}
-              {plural(venue.reviewCount, "night")} logged
-            </Text>
+            <VenueHeading venue={venue} />
+            <VenueStats data={data} />
+            <YourPassport venue={venue} />
           </FadeInView>
-          <WhosBeenHere checkIns={data.checkIns} />
-          {!!data.events.length && (
-            <View className="mt-6 gap-2">
-              <SectionTitle>Events here</SectionTitle>
-              <View className="gap-3">
-                {data.events.map((item, index) => (
-                  <FadeInView key={item.event.id} index={index}>
-                    <VenueEventRow item={item} />
-                  </FadeInView>
-                ))}
-              </View>
-            </View>
-          )}
+          <FriendsHere friends={data.checkIns.friends} />
+          <EventsHere events={data.events} />
           {!!data.recentReviews.length && (
-            <>
-              <View className="mt-6" />
-              <SectionTitle>Recent reviews</SectionTitle>
-            </>
+            <View className="mt-8">
+              <SectionHead title="Recent nights" />
+            </View>
           )}
           <View className="h-4" />
         </View>

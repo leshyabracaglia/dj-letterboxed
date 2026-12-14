@@ -3267,6 +3267,7 @@ const docTemplate = `{
         },
         "/api/venues/search": {
             "get": {
+                "description": "Signed in, each venue also says how many times you've been (yourVisits).",
                 "produces": [
                     "application/json"
                 ],
@@ -5237,6 +5238,10 @@ const docTemplate = `{
                 },
                 "reviewCount": {
                     "description": "ReviewCount is how many nights out people have logged there.",
+                    "type": "integer"
+                },
+                "yourVisits": {
+                    "description": "YourVisits is how many times the signed-in caller has been: nights\nthey logged there, plus check-ins with no night logged for them (so\nchecking in and logging the same night counts once). Over 0 means\nit's in their passport. Only set by the endpoints that personalize\n(venue search and a venue's page) when someone is signed in.",
                     "type": "integer"
                 }
             }

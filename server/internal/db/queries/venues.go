@@ -35,6 +35,12 @@ type VenueSummary struct {
 	GooglePlaceID *string `json:"googlePlaceId" extensions:"x-nullable"`
 	// ReviewCount is how many nights out people have logged there.
 	ReviewCount int64 `json:"reviewCount"`
+	// YourVisits is how many times the signed-in caller has been: nights
+	// they logged there, plus check-ins with no night logged for them (so
+	// checking in and logging the same night counts once). Over 0 means
+	// it's in their passport. Only set by the endpoints that personalize
+	// (venue search and a venue's page) when someone is signed in.
+	YourVisits *int `json:"yourVisits,omitempty"`
 }
 
 const venueSummarySelect = `
@@ -62,6 +68,37 @@ func SearchVenues(ctx context.Context, q DBTX, query string, limit int) ([]Venue
 		ORDER BY review_count DESC, v.name
 		LIMIT $2`, query, limit)
 	return collect(rows, err, rowsOf(scanVenueSummary))
+}
+
+// VenueVisits returns how many times userID has been to each of venueIDs
+// (see VenueSummary.YourVisits), leaving out venues they haven't been to.
+func VenueVisits(ctx context.Context, q DBTX, userID string, venueIDs []string) (map[string]int, error) {
+	rows, err := q.Query(ctx, `
+		WITH visits AS (
+			SELECT venue_id FROM reviews WHERE user_id = $1 AND venue_id = ANY($2)
+			UNION ALL
+			SELECT c.venue_id FROM check_ins c WHERE c.user_id = $1 AND c.venue_id = ANY($2) AND `+unloggedCheckInCond+`
+		)
+		SELECT venue_id, COUNT(*)::int FROM visits GROUP BY venue_id`, userID, venueIDs)
+	counts, err := collect(rows, err, func(row pgx.CollectableRow) (struct {
+		id string
+		n  int
+	}, error) {
+		var v struct {
+			id string
+			n  int
+		}
+		err := row.Scan(&v.id, &v.n)
+		return v, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]int, len(counts))
+	for _, c := range counts {
+		out[c.id] = c.n
+	}
+	return out, nil
 }
 
 func GetVenueSummary(ctx context.Context, q DBTX, id string) (*VenueSummary, error) {

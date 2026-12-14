@@ -91,10 +91,9 @@ test("an event page collects every night of it, and its venue lists it", async (
   // at the events row itself).
   await shown(page.getByRole("link", { name: /^Knockdown Center · / })).click();
   await expect(page).toHaveURL(/\/venue\//);
-  const eventRows = page.getByRole("link").filter({ hasText: "nights logged here" }).filter({ visible: true });
+  const eventRows = page.getByRole("link", { name: /nights? logged here$/ }).filter({ visible: true });
   await expect(eventRows).toHaveCount(1);
-  await expect(eventRows).toContainText("Innervisions New York");
-  await expect(eventRows).toContainText("3 nights logged here");
+  await expect(eventRows).toHaveAccessibleName("Innervisions New York, 3 nights logged here");
 });
 
 test("a log is verified only when its reviewer checked in at the venue", async ({ page }) => {

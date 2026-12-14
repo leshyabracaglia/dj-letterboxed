@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { ListFormSheet } from "./ListFormSheet";
+import { SectionHead } from "./SectionHead";
 import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, Sheet, Skeleton, Stamp, Text } from "./ui";
 import { router } from "expo-router";
 
@@ -29,41 +30,6 @@ const DJ_RANKING_TYPE_OPTIONS: { value: DjRankingType; label: string }[] = [
 // "Sep 14", in the device's locale.
 function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
-
-// A section's heading on the profile: its name in display type, what's in
-// it printed small beside it ("3 CLUBS · 2 CITIES"), and an optional action
-// on the right ("SEE ALL").
-function SectionHead({
-  title,
-  meta,
-  action,
-}: {
-  title: string;
-  meta?: string;
-  action?: { label: string; onPress: () => void };
-}) {
-  return (
-    <View className="flex-row items-center justify-between gap-3">
-      <View className="shrink flex-row items-baseline gap-2.5">
-        <Text variant="display" className="text-xl text-paper/85">
-          {title}
-        </Text>
-        {!!meta && (
-          <Text variant="label" numberOfLines={1} className="shrink text-[10px] text-paper/50">
-            {meta}
-          </Text>
-        )}
-      </View>
-      {!!action && (
-        <Pressable onPress={action.onPress} hitSlop={8} accessibilityRole="button">
-          <Text variant="label" className="text-[11px] text-paper/70 underline">
-            {action.label}
-          </Text>
-        </Pressable>
-      )}
-    </View>
-  );
 }
 
 function SeenDjs({ stats }: { stats: UserStats }) {

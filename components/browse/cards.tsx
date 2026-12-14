@@ -3,6 +3,7 @@ import { Link } from "expo-router";
 import { Image, Pressable, View } from "react-native";
 
 import { FollowButton } from "@/components/FollowButton";
+import { PassportMark } from "@/components/PassportMark";
 import {
   Card,
   type CardTint,
@@ -42,7 +43,8 @@ export function DjCard({ dj }: { dj: Dj }) {
   );
 }
 
-// A club as a ticket: its name big in Anton, where it is in small print, and
+// A club as a ticket: its name big in Anton, where it is in small print
+// (and, signed in, whether it's in your passport), and
 // a passport stamp with its name round the rim and how many nights people
 // have logged there in the middle.
 export function VenueCard({ venue }: { venue: VenueSummary }) {
@@ -66,6 +68,11 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
             <Text variant="label" className="text-[10px] text-paper/45" numberOfLines={1}>
               {street}
             </Text>
+          )}
+          {!!venue.yourVisits && (
+            <View className="mt-1">
+              <PassportMark visits={venue.yourVisits} />
+            </View>
           )}
         </View>
         <Stamp

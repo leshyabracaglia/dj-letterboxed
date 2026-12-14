@@ -15,6 +15,7 @@ import (
 // SearchVenues godoc
 //
 //	@Summary	Search saved venues by name, busiest first
+//	@Description	Signed in, each venue also says how many times you've been (yourVisits).
 //	@Tags		venues
 //	@Produce	json
 //	@Param		q		query	string	false	"name search; omit for the busiest venues"
@@ -25,6 +26,10 @@ func (h *Handlers) SearchVenues(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	venues, err := queries.SearchVenues(r.Context(), h.Pool, q, queryLimit(r, 20, 50))
 	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	if err := h.addYourVisits(r, venues); err != nil {
 		InternalError(w, err)
 		return
 	}
@@ -81,6 +86,13 @@ func (h *Handlers) GetVenueByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	one := []queries.VenueSummary{*summary}
+	if err := h.addYourVisits(r, one); err != nil {
+		InternalError(w, err)
+		return
+	}
+	summary = &one[0]
+
 	events, err := queries.ListVenueEvents(r.Context(), h.Pool, id)
 	if err != nil {
 		InternalError(w, err)
@@ -108,6 +120,27 @@ func (h *Handlers) GetVenueByID(w http.ResponseWriter, r *http.Request) {
 		RecentReviews: dtos,
 		CheckIns:      *checkIns,
 	})
+}
+
+// addYourVisits fills in YourVisits on venues for a signed-in caller.
+func (h *Handlers) addYourVisits(r *http.Request, venues []queries.VenueSummary) error {
+	userID := optionalUserID(r)
+	if userID == nil || len(venues) == 0 {
+		return nil
+	}
+	ids := make([]string, len(venues))
+	for i, v := range venues {
+		ids[i] = v.ID
+	}
+	visits, err := queries.VenueVisits(r.Context(), h.Pool, *userID, ids)
+	if err != nil {
+		return err
+	}
+	for i := range venues {
+		n := visits[venues[i].ID]
+		venues[i].YourVisits = &n
+	}
+	return nil
 }
 
 // errBadInput is a resolveVenue/resolveEvent failure caused by the request

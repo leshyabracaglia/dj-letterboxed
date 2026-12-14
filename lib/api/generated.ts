@@ -3830,7 +3830,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Search saved venues by name, busiest first */
+        /**
+         * Search saved venues by name, busiest first
+         * @description Signed in, each venue also says how many times you've been (yourVisits).
+         */
         get: {
             parameters: {
                 query?: {
@@ -4460,6 +4463,14 @@ export interface components {
             name: string;
             /** @description ReviewCount is how many nights out people have logged there. */
             reviewCount: number;
+            /**
+             * @description YourVisits is how many times the signed-in caller has been: nights
+             *     they logged there, plus check-ins with no night logged for them (so
+             *     checking in and logging the same night counts once). Over 0 means
+             *     it's in their passport. Only set by the endpoints that personalize
+             *     (venue search and a venue's page) when someone is signed in.
+             */
+            yourVisits?: number;
         };
         addCommentRequest: {
             body: string;
