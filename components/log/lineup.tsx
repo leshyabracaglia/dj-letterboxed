@@ -2,7 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { type Ref, useState } from "react";
 import { Pressable, ScrollView, TextInput, View, type TextInputInstance } from "react-native";
 
-import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, Sheet, Skeleton, Text } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Icon,
+  KEYBOARD_DISMISS_PROPS,
+  SearchDropdown,
+  SearchDropdownMessage,
+  SearchDropdownRow,
+  SearchDropdownSkeleton,
+  Sheet,
+  Text,
+} from "@/components/ui";
 import { useApi, unwrap } from "@/lib/api/client";
 import { useDjSearch } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
@@ -13,10 +24,6 @@ import { CircleIcon, FieldLabel, INPUT_CLASS, NO_WEB_OUTLINE, SheetRow } from ".
 // The night's DJs: ticking off who you caught, adding artists, and a few
 // words about each set.
 
-// Fixed row height so the dropdown can cap itself at exactly five rows.
-const RESULT_ROW_HEIGHT = 64;
-const VISIBLE_RESULT_ROWS = 5;
-
 // ---- Adding a DJ -------------------------------------------------------
 
 const COMMUNITY_ADDED_LABEL = "Added by the community";
@@ -26,38 +33,6 @@ function djSubtitle(dj: Dj) {
   const genres = dj.genres?.join(", ") ?? "";
   if (dj.spotifyId) return genres;
   return genres ? `${COMMUNITY_ADDED_LABEL} · ${genres}` : COMMUNITY_ADDED_LABEL;
-}
-
-function ArtistResultRow({
-  name,
-  imageUrl,
-  subtitle,
-  onPress,
-}: {
-  name: string;
-  imageUrl?: string | null;
-  subtitle: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={{ height: RESULT_ROW_HEIGHT }}
-      className="flex-row items-center gap-3 border-b border-white/10 px-4 active:bg-primary/20"
-    >
-      <Avatar uri={imageUrl} name={name} size={40} />
-      <View className="flex-1">
-        <Text numberOfLines={1} variant="display" className="text-lg leading-5 text-paper">
-          {name}
-        </Text>
-        {!!subtitle && (
-          <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
-            {subtitle}
-          </Text>
-        )}
-      </View>
-    </Pressable>
-  );
 }
 
 export function ArtistSearchInput({
@@ -127,51 +102,33 @@ export function ArtistSearchInput({
         </Pressable>
       </View>
       {enabled && (
-        <View className="border-x-2 border-b-2 border-paper/80 bg-zine-panel">
-          <ScrollView
-            style={{ maxHeight: RESULT_ROW_HEIGHT * VISIBLE_RESULT_ROWS }}
-            nestedScrollEnabled
-            {...KEYBOARD_DISMISS_PROPS}
-          >
-            {showSkeleton && (
-              <View
-                style={{ height: RESULT_ROW_HEIGHT }}
-                className="flex-row items-center gap-3 border-b border-white/10 px-4"
-              >
-                <Skeleton className="h-10 w-10" />
-                <View>
-                  <Skeleton className="h-4 w-36" />
-                  <Skeleton className="mt-1.5 h-3 w-24" />
-                </View>
-              </View>
-            )}
-            {showNoResults && (
-              <View style={{ height: RESULT_ROW_HEIGHT }} className="justify-center border-b border-white/10 px-4">
-                <Text className="text-paper/60">No results found for &ldquo;{query}&rdquo;</Text>
-              </View>
-            )}
-            {rows.map((row) =>
-              row.type === "existing" ? (
-                <ArtistResultRow
-                  key={`local-${row.dj.id}`}
-                  name={row.dj.name}
-                  imageUrl={row.dj.imageUrl}
-                  subtitle={djSubtitle(row.dj)}
-                  onPress={() => onSelect(row)}
-                />
-              ) : (
-                <ArtistResultRow
-                  key={`spotify-${row.input.spotifyId}`}
-                  name={row.input.name}
-                  imageUrl={row.input.imageUrl}
-                  subtitle={row.input.genres?.join(", ") ?? ""}
-                  onPress={() => onSelect(row)}
-                />
-              ),
-            )}
-          </ScrollView>
-          <SheetRow left={<CircleIcon name="add" />} title={`Create artist “${query}”`} plain onPress={onCreate} />
-        </View>
+        <SearchDropdown
+          footer={
+            <SheetRow left={<CircleIcon name="add" />} title={`Create artist “${query}”`} plain onPress={onCreate} />
+          }
+        >
+          {showSkeleton && <SearchDropdownSkeleton />}
+          {showNoResults && <SearchDropdownMessage>No results found for &ldquo;{query}&rdquo;</SearchDropdownMessage>}
+          {rows.map((row) =>
+            row.type === "existing" ? (
+              <SearchDropdownRow
+                key={`local-${row.dj.id}`}
+                leading={<Avatar uri={row.dj.imageUrl} name={row.dj.name} size={36} />}
+                title={row.dj.name}
+                subtitle={djSubtitle(row.dj)}
+                onPress={() => onSelect(row)}
+              />
+            ) : (
+              <SearchDropdownRow
+                key={`spotify-${row.input.spotifyId}`}
+                leading={<Avatar uri={row.input.imageUrl} name={row.input.name} size={36} />}
+                title={row.input.name}
+                subtitle={row.input.genres?.join(", ") ?? ""}
+                onPress={() => onSelect(row)}
+              />
+            ),
+          )}
+        </SearchDropdown>
       )}
     </View>
   );
