@@ -24,20 +24,25 @@ const FIELD_FRAME =
  * raw inputs. */
 export const FIELD_CLASS = `${FIELD_FRAME} py-2.5`;
 
-// A single-line field is a fixed 40pt tall, the text centered in it. iOS
-// centers the font's whole line box, descender space included, which sets
-// the text visibly low, so it's lifted 1pt there (bottom padding insets the
-// text rect it's centered in); Android pads the font unless told not to.
+// A single-line field is a fixed 40pt tall frame (36pt inside its border)
+// with the input filling it, the text centered. iOS centers the font's
+// whole line box, descender space included, which sets the text visibly
+// low, so the input is shifted up 1pt there. It's moved, not padded: the
+// iOS input applies padding to typed text but draws its placeholder
+// without it, so a padding lift left placeholders lower than the text
+// typed into the same box. Android pads the font unless told not to.
 const SINGLE_LINE_HEIGHT = 36;
 const IOS_TEXT_LIFT = 1;
 const SINGLE_LINE_STYLE = {
+  height: SINGLE_LINE_HEIGHT,
   textAlignVertical: "center",
   includeFontPadding: false,
   paddingTop: 0,
-  paddingBottom: isIos ? IOS_TEXT_LIFT * 2 : 0,
+  paddingBottom: 0,
+  ...(isIos ? { transform: [{ translateY: -IOS_TEXT_LIFT }] } : null),
 } as const;
 
-// The input inside an icon frame draws no focus ring of its own on web: the
+// The input inside the frame draws no focus ring of its own on web: the
 // frame shows focus.
 const NO_WEB_OUTLINE = isWeb ? ({ outlineStyle: "none" } as object) : undefined;
 
@@ -53,27 +58,27 @@ export function TextField({
   ...props
 }: TextInputProps & { className?: string; icon?: IconName; trailing?: ReactNode }) {
   const [focused, setFocused] = useState(false);
-  // A line height on a single-line input pushes its text down on iOS and
-  // clips descenders (g, p, y), so only multiline inputs get text-base's.
-  const size = props.multiline ? "text-base" : "text-[16px]";
 
-  if (!icon && !trailing) {
-    const { multiline } = props;
+  // Multiline: the input is the box. A line height on a single-line input
+  // pushes its text down on iOS and clips descenders (g, p, y), so only
+  // these get text-base's.
+  if (props.multiline) {
     return (
       <TextInput
         placeholderTextColor={PLACEHOLDER_COLOR}
         onFocus={onFocus}
         onBlur={onBlur}
         {...props}
-        className={`${multiline ? FIELD_CLASS : FIELD_FRAME} ${size} ${className}`}
-        style={multiline ? props.style : [SINGLE_LINE_STYLE, { height: SINGLE_LINE_HEIGHT + 4 }, props.style]}
+        className={`${FIELD_CLASS} text-base ${className}`}
       />
     );
   }
 
+  // Single line: a frame holds the icon, the input and anything trailing,
+  // so the input can be moved inside it without moving the border.
   return (
     <View
-      className={`flex-row items-center gap-2.5 border-2 px-3.5 ${focused ? "border-primary bg-paper/10" : "border-paper/15 bg-paper/[0.07]"} ${className}`}
+      className={`flex-row items-center gap-2.5 border-2 ${icon ? "px-3.5" : "px-4"} ${focused ? "border-primary bg-paper/10" : "border-paper/15 bg-paper/[0.07]"} ${className}`}
     >
       {!!icon && <Icon name={icon} size={18} className="text-paper/70" />}
       <TextInput
@@ -87,8 +92,8 @@ export function TextField({
           onBlur?.(event);
         }}
         {...props}
-        className={`flex-1 font-sans ${size} text-paper`}
-        style={[NO_WEB_OUTLINE, SINGLE_LINE_STYLE, { height: SINGLE_LINE_HEIGHT }, props.style]}
+        className="flex-1 font-sans text-[16px] text-paper"
+        style={[NO_WEB_OUTLINE, SINGLE_LINE_STYLE, props.style]}
       />
       {trailing}
     </View>

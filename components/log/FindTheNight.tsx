@@ -25,11 +25,6 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
 import { FieldLabel } from "./fields";
 import { colors } from "@/lib/colors";
-import { isIos } from "@/lib/platform";
-
-// On iPhone this search's placeholder draws lower than Browse's identical
-// field (likely its autocorrect being off), so it's nudged up while empty.
-const PLACEHOLDER_NUDGE = { transform: [{ translateY: -2 }] };
 
 // ---- Find the night ----------------------------------------------------
 
@@ -336,7 +331,6 @@ export function FindTheNight({
           onChangeText={setValue}
           autoCorrect={false}
           className="mt-1"
-          style={isIos && !value ? PLACEHOLDER_NUDGE : undefined}
           trailing={
             !!value && (
               <Pressable onPress={() => setValue("")} hitSlop={8} accessibilityLabel="Clear search">
