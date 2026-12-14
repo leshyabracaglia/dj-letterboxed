@@ -236,12 +236,7 @@ function EditProfileForm({ me }: { me: User }) {
           </View>
         </Pressable>
         <View className="flex-1 items-start gap-1.5">
-          <ProfileIdentity
-            username={displayUsername || "username"}
-            displayName={me.displayName}
-            city={city}
-            createdAt={me.createdAt}
-          />
+          <ProfileIdentity username={displayUsername || "username"} city={city} createdAt={me.createdAt} />
         </View>
       </View>
       <View className="mt-2" />
