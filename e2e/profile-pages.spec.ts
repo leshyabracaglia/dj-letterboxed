@@ -65,7 +65,7 @@ test("a review shows on its DJ, event and venue pages", async ({ page }) => {
   await expect(text(page, DIXON_REVIEWS.bobNowadays)).toBeVisible();
 });
 
-test("an event page collects every night of it, and its venue lists it", async ({ page }) => {
+test("an event page collects every night of it", async ({ page }) => {
   await page.goto("/dj/dixon");
 
   await logRow(page, "Innervisions New York", "bob").click();
@@ -85,15 +85,6 @@ test("an event page collects every night of it, and its venue lists it", async (
     text(page, "The Ruins in the sun with this lineup back to back. Lines were long but worth it."),
   ).toBeVisible();
   await expect(text(page, DIXON_REVIEWS.bobNowadays)).toHaveCount(0);
-
-  // The venue lists the event once, with all three nights logged there (its
-  // whole-night review cards below are titled after the event too, so look
-  // at the events row itself).
-  await shown(page.getByRole("link", { name: /^Knockdown Center · / })).click();
-  await expect(page).toHaveURL(/\/venue\//);
-  const eventRows = page.getByRole("link", { name: /nights? logged here$/ }).filter({ visible: true });
-  await expect(eventRows).toHaveCount(1);
-  await expect(eventRows).toHaveAccessibleName("Innervisions New York, 3 nights logged here");
 });
 
 test("a log is verified only when its reviewer checked in at the venue", async ({ page }) => {

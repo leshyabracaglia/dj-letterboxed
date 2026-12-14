@@ -1,5 +1,5 @@
 import { Link, useLocalSearchParams } from "expo-router";
-import { FlatList, Pressable, View } from "react-native";
+import { FlatList, Linking, Pressable, View } from "react-native";
 
 import { DetailPage } from "@/components/DetailPage";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
@@ -42,6 +42,7 @@ function VenueHeading({ venue }: { venue: VenueDetail["venue"] }) {
           {venue.address}
         </Text>
       )}
+      <MapsButton venue={venue} />
       {/* Google's terms require crediting Places data wherever it's shown. */}
       {!!venue.googlePlaceId && (
         <Text variant="label" className="text-[9px] text-paper/30">
@@ -49,6 +50,34 @@ function VenueHeading({ venue }: { venue: VenueDetail["venue"] }) {
         </Text>
       )}
     </View>
+  );
+}
+
+// The venue in Google Maps (the app when it's installed): the exact place
+// for one picked from Google Places, else a search for its name and address.
+// Left out for a typed-in venue with no address, where a search would guess.
+function mapsUrl(venue: VenueDetail["venue"]): string | null {
+  if (!venue.googlePlaceId && !venue.address) return null;
+  const query = encodeURIComponent([venue.name, venue.address ?? venue.city].filter(Boolean).join(", "));
+  const place = venue.googlePlaceId ? `&query_place_id=${encodeURIComponent(venue.googlePlaceId)}` : "";
+  return `https://www.google.com/maps/search/?api=1&query=${query}${place}`;
+}
+
+function MapsButton({ venue }: { venue: VenueDetail["venue"] }) {
+  const url = mapsUrl(venue);
+  if (!url) return null;
+  return (
+    <Pressable
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+      className="mt-2 flex-row items-center gap-2 self-start border-2 border-paper/80 px-3 py-2 active:bg-paper/10"
+    >
+      <Icon name="location-sharp" size={14} className="text-paper" />
+      <Text variant="label" className="text-[11px] text-paper">
+        View in Google Maps
+      </Text>
+      <Icon name="arrow-forward" size={13} className="text-paper/70" />
+    </Pressable>
   );
 }
 
@@ -69,7 +98,6 @@ function VenueStats({ data }: { data: VenueDetail }) {
     <View className="mt-6 flex-row border-y border-paper/15 py-3">
       <Stat value={data.venue.reviewCount} label={data.venue.reviewCount === 1 ? "Night" : "Nights"} />
       <Stat value={data.checkIns.people} label="Checked in" />
-      <Stat value={data.events.length} label={data.events.length === 1 ? "Event" : "Events"} />
     </View>
   );
 }
@@ -130,36 +158,6 @@ function FriendsHere({ friends }: { friends: VenueDetail["checkIns"]["friends"] 
   );
 }
 
-// The named events people have logged here, as rows split by hairlines.
-function EventsHere({ events }: { events: VenueDetail["events"] }) {
-  if (!events.length) return null;
-  return (
-    <View className="mt-8 gap-1">
-      <SectionHead title="Events here" meta={plural(events.length, "event")} />
-      <View>
-        {events.map((item, index) => (
-          <FadeInView key={item.event.id} index={index}>
-            <Link href={ROUTES.EVENT(item.event.slug)} asChild>
-              <Pressable
-                accessibilityLabel={`${item.event.name}, ${plural(item.reviewCount, "night")} logged here`}
-                className={`flex-row items-center gap-3 py-3.5 active:opacity-70 ${index ? "border-t border-paper/10" : ""}`}
-              >
-                <Text variant="display" className="flex-1 text-2xl leading-7 text-paper" numberOfLines={2}>
-                  {item.event.name}
-                </Text>
-                <Text variant="label" className="text-[10px] text-paper/50">
-                  {plural(item.reviewCount, "night")}
-                </Text>
-                <Icon name="chevron-forward" size={16} className="text-paper/40" />
-              </Pressable>
-            </Link>
-          </FadeInView>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 function VenueSkeleton() {
   const contentStyle = usePageContentStyle("roomy");
 
@@ -211,7 +209,6 @@ function VenueDetailList({ data }: { data: VenueDetail }) {
             <YourPassport venue={venue} />
           </FadeInView>
           <FriendsHere friends={data.checkIns.friends} />
-          <EventsHere events={data.events} />
           {!!data.recentReviews.length && (
             <View className="mt-8">
               <SectionHead title="Recent nights" />
