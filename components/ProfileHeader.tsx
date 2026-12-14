@@ -32,8 +32,6 @@ export function ProfileHeader({
   channel?: string;
 }) {
   const [showAvatarFullScreen, setShowAvatarFullScreen] = useState(false);
-  const joined =
-    user && new Date(user.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" }).toUpperCase();
 
   return (
     <View>
@@ -68,14 +66,12 @@ export function ProfileHeader({
               )}
             </Pressable>
             <View className="flex-1 items-start gap-1.5">
-              <View className="max-w-full bg-zine-purple px-2.5 py-1">
-                <FitText fontSize={36} numberOfLines={1} className="uppercase text-paper" headline>
-                  {`@${user.username}`}
-                </FitText>
-              </View>
-              <Text variant="label" className="text-[11px] text-paper/60">
-                {[user.city, `Joined ${joined}`].filter(Boolean).join(" · ")}
-              </Text>
+              <ProfileIdentity
+                username={user.username}
+                displayName={user.displayName}
+                city={user.city}
+                createdAt={user.createdAt}
+              />
               <FollowCounts profile={profile} />
               {!!actions && <View className="mt-1">{actions}</View>}
             </View>
@@ -90,7 +86,7 @@ export function ProfileHeader({
           </>
         )}
       </View>
-      {!!user?.bio && <Text className="mt-3 text-base text-paper">{user.bio}</Text>}
+      {!!user?.bio && <Text className="mt-3 text-[15px] leading-6 text-paper/85">{user.bio}</Text>}
       <View className="mt-4" />
       <ProfileCounts profile={profile} />
       {!!user?.username && (
@@ -106,6 +102,52 @@ export function ProfileHeader({
         />
       )}
     </View>
+  );
+}
+
+/** Who someone is, beside their photo: their name big in Anton with the
+ * @handle printed on violet under it (or, with no display name, the handle
+ * itself big on violet), then where they're based and since when. Shared
+ * with the settings screen's preview of your profile. */
+export function ProfileIdentity({
+  username,
+  displayName,
+  city,
+  createdAt,
+}: {
+  username: string;
+  displayName?: string | null;
+  city?: string | null;
+  createdAt: string;
+}) {
+  const since = new Date(createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" }).toUpperCase();
+  const name = displayName?.trim();
+  return (
+    <>
+      {name ? (
+        <>
+          <View className="self-stretch">
+            <FitText fontSize={30} numberOfLines={2} className="uppercase text-paper" headline>
+              {name}
+            </FitText>
+          </View>
+          <View className="max-w-full bg-zine-purple px-1.5 py-0.5">
+            <Text variant="label" numberOfLines={1} className="text-[11px] text-paper">
+              @{username}
+            </Text>
+          </View>
+        </>
+      ) : (
+        <View className="max-w-full bg-zine-purple px-2.5 py-1">
+          <FitText fontSize={36} numberOfLines={1} className="uppercase text-paper" headline>
+            {`@${username}`}
+          </FitText>
+        </View>
+      )}
+      <Text variant="label" className="text-[11px] text-paper/60">
+        {[city?.trim(), `Since ${since}`].filter(Boolean).join(" · ")}
+      </Text>
+    </>
   );
 }
 

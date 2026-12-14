@@ -6,7 +6,6 @@ import { ActivityIndicator, Image, Pressable, Switch, View } from "react-native"
 import {
   Button,
   Card,
-  FitText,
   FormMessage,
   Icon,
   type IconName,
@@ -27,6 +26,7 @@ import { clerkErrorMessage } from "@/lib/clerk";
 import { confirmDestructive, showAlert } from "@/lib/dialog";
 import { useSignOut } from "@/lib/push";
 import { colors } from "@/lib/colors";
+import { ProfileIdentity } from "@/components/ProfileHeader";
 import { ROUTES } from "@/lib/routes";
 
 const USERNAME_RE = /^[a-z0-9_]{3,32}$/;
@@ -203,10 +203,6 @@ function EditProfileForm({ me }: { me: User }) {
     });
   };
 
-  const joined = new Date(me.createdAt)
-    .toLocaleDateString(undefined, { month: "short", year: "numeric" })
-    .toUpperCase();
-
   // The top of the profile as it will look (ProfileHeader), updating as you
   // type in the fields under it.
   return (
@@ -240,14 +236,12 @@ function EditProfileForm({ me }: { me: User }) {
           </View>
         </Pressable>
         <View className="flex-1 items-start gap-1.5">
-          <View className="max-w-full bg-zine-purple px-2.5 py-1">
-            <FitText fontSize={32} numberOfLines={1} className="uppercase text-paper">
-              {`@${displayUsername || "username"}`}
-            </FitText>
-          </View>
-          <Text className="text-xs uppercase tracking-widest text-paper/70">
-            {[city.trim(), `Joined ${joined}`].filter(Boolean).join(" · ")}
-          </Text>
+          <ProfileIdentity
+            username={displayUsername || "username"}
+            displayName={me.displayName}
+            city={city}
+            createdAt={me.createdAt}
+          />
         </View>
       </View>
       <View className="mt-2" />
