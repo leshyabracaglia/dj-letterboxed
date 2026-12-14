@@ -349,11 +349,28 @@ const BOX_STAMP_HEIGHT = 74;
 // One club's stamp, inked on the dark wall: its name, and the date of
 // the first visit (with the city on the violet seal). `index` is its place in
 // the passport, oldest first, so a stamp keeps its ink as new ones land.
-function PassportStamp({ stamp, index, onPress }: { stamp: Visit; index: number; onPress: () => void }) {
+// A stamp's ink and size from its place in the passport.
+function stampInk(index: number) {
   const { shape, tilt } = STAMP_INKS[index % STAMP_INKS.length];
   const round = shape === "ring" || shape === "seal" || shape === "violet";
-  const width = round ? ROUND_STAMP_SIZE : BOX_STAMP_WIDTH;
-  const height = round ? ROUND_STAMP_SIZE : BOX_STAMP_HEIGHT;
+  return { shape, tilt, round, width: round ? ROUND_STAMP_SIZE : BOX_STAMP_WIDTH };
+}
+
+// `scale` shrinks it (and its type) to fit a narrow row.
+function PassportStamp({
+  stamp,
+  index,
+  onPress,
+  scale = 1,
+}: {
+  stamp: Visit;
+  index: number;
+  onPress: () => void;
+  scale?: number;
+}) {
+  const { shape, tilt, round, width: fullWidth } = stampInk(index);
+  const width = fullWidth * scale;
+  const height = (round ? ROUND_STAMP_SIZE : BOX_STAMP_HEIGHT) * scale;
   // White ink, but the violet box in a lighter violet that reads on black,
   // and the seal flipped to black on white so it stands apart from the ring.
   const ink = shape === "box" ? colors.accent : shape === "seal" ? colors.ink : colors.paper;
@@ -362,7 +379,7 @@ function PassportStamp({ stamp, index, onPress }: { stamp: Visit; index: number;
   // about half an em wide); longer names wrap onto a second line.
   const textWidth = width * (round ? 0.68 : 0.84);
   const longestWord = Math.max(1, ...stamp.name.split(/\s+/).map((word) => word.length));
-  const nameSize = Math.max(11, Math.min(18, textWidth / (longestWord * 0.5)));
+  const nameSize = Math.max(11 * scale, Math.min(18 * scale, textWidth / (longestWord * 0.5)));
   const date = stampDate(stamp.firstVisitAt);
   const detail = shape === "violet" && stamp.city ? `${stampCity(stamp)} · ${date}` : date;
   return (
@@ -392,10 +409,10 @@ function PassportStamp({ stamp, index, onPress }: { stamp: Visit; index: number;
             pointerEvents="none"
             style={{
               position: "absolute",
-              top: 5,
-              left: 5,
-              right: 5,
-              bottom: 5,
+              top: 5 * scale,
+              left: 5 * scale,
+              right: 5 * scale,
+              bottom: 5 * scale,
               borderRadius: width,
               borderWidth: 1.5,
               borderColor: ink,
@@ -413,7 +430,7 @@ function PassportStamp({ stamp, index, onPress }: { stamp: Visit; index: number;
         <Text
           variant="display"
           className="text-center uppercase"
-          style={{ color: ink, fontSize: 10, lineHeight: 12 }}
+          style={{ color: ink, fontSize: 10 * scale, lineHeight: 12 * scale }}
           numberOfLines={1}
         >
           {detail}
@@ -423,14 +440,57 @@ function PassportStamp({ stamp, index, onPress }: { stamp: Visit; index: number;
   );
 }
 
+// Narrowest gap between stamps in a spread row.
+const SPREAD_MIN_GAP = 8;
+
 // A page of the passport: the stamps inked across the wall,
 // newest first. `total` is how many stamps the whole passport has, so each
-// keeps the ink of its place in it.
-function PassportPage({ stamps, total, onPress }: { stamps: Visit[]; total: number; onPress: (stamp: Visit) => void }) {
+// keeps the ink of its place in it. `spread` sets them in one row across the
+// full width with equal gaps (the profile's newest few), shrunk to fit a
+// narrow phone; the full passport's rows line up from the left, so a short
+// last row doesn't fly apart.
+function PassportPage({
+  stamps,
+  total,
+  onPress,
+  spread = false,
+}: {
+  stamps: Visit[];
+  total: number;
+  onPress: (stamp: Visit) => void;
+  spread?: boolean;
+}) {
+  const [rowWidth, setRowWidth] = useState(0);
+  const index = (i: number) => total - 1 - i;
+
+  if (spread) {
+    const natural =
+      stamps.reduce((sum, _, i) => sum + stampInk(index(i)).width, 0) + SPREAD_MIN_GAP * (stamps.length - 1);
+    const scale = rowWidth ? Math.min(1, rowWidth / natural) : 1;
+    return (
+      <View
+        onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+        // Two stamps at opposite edges look like strays; they share the row
+        // evenly instead.
+        className={`flex-row items-center py-3 ${stamps.length > 2 ? "justify-between" : "justify-around"}`}
+      >
+        {stamps.map((stamp, i) => (
+          <PassportStamp
+            key={stamp.venueId}
+            stamp={stamp}
+            index={index(i)}
+            scale={scale}
+            onPress={() => onPress(stamp)}
+          />
+        ))}
+      </View>
+    );
+  }
+
   return (
     <View className="flex-row flex-wrap items-center gap-x-4 gap-y-5 py-3">
       {stamps.map((stamp, i) => (
-        <PassportStamp key={stamp.venueId} stamp={stamp} index={total - 1 - i} onPress={() => onPress(stamp)} />
+        <PassportStamp key={stamp.venueId} stamp={stamp} index={index(i)} onPress={() => onPress(stamp)} />
       ))}
     </View>
   );
@@ -463,7 +523,7 @@ function Passport({ stamps }: { stamps: UserStats["passport"] }) {
         )}
       </View>
       <View className="mt-3">
-        <PassportPage stamps={newestFirst.slice(0, PASSPORT_SHOWN)} total={stamps.length} onPress={visit} />
+        <PassportPage spread stamps={newestFirst.slice(0, PASSPORT_SHOWN)} total={stamps.length} onPress={visit} />
       </View>
       {open && (
         <Sheet title="Passport" tag={plural(stamps.length, "club")} onClose={() => setOpen(false)}>
