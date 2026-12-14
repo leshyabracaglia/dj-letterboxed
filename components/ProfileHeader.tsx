@@ -73,7 +73,7 @@ export function ProfileHeader({
                   {`@${user.username}`}
                 </FitText>
               </View>
-              <Text className="text-xs uppercase tracking-widest text-paper/70">
+              <Text variant="label" className="text-[11px] text-paper/60">
                 {[user.city, `Joined ${joined}`].filter(Boolean).join(" · ")}
               </Text>
               <FollowCounts profile={profile} />
@@ -141,10 +141,24 @@ function Stat({ value, label }: { value: number | undefined; label: string }) {
       {value === undefined ? (
         <Skeleton className="h-8 w-10" />
       ) : (
-        <Text className="pt-1.5 font-numeric text-[34px] leading-9 text-paper">{value}</Text>
+        <Text className="pt-1.5 font-numeric text-[40px] leading-[42px] text-paper">{value}</Text>
       )}
-      <Text className="text-[11px] uppercase tracking-widest text-paper/60">{label}</Text>
+      <Text variant="label" className="text-[10px] text-paper/50">
+        {label}
+      </Text>
     </View>
+  );
+}
+
+// One printed count: the number in white, the word dimmed.
+function FollowCount({ count, word }: { count: number; word: string }) {
+  return (
+    <Text variant="label" className="text-[11px] text-paper/50">
+      <Text variant="label" className="text-[11px] text-paper">
+        {count}
+      </Text>{" "}
+      {word}
+    </Text>
   );
 }
 
@@ -154,15 +168,10 @@ function FollowCounts({ profile }: { profile: UserProfile | undefined }) {
   return (
     <View className="flex-row flex-wrap items-center gap-x-4">
       <Link href={ROUTES.USER_FOLLOWERS(profile.user.username)}>
-        <Text className="text-sm text-paper/70">
-          <Text className="font-bold text-sm text-paper">{profile.followerCount}</Text>{" "}
-          {pluralWord(profile.followerCount, "follower")}
-        </Text>
+        <FollowCount count={profile.followerCount} word={pluralWord(profile.followerCount, "follower")} />
       </Link>
       <Link href={ROUTES.USER_FOLLOWING(profile.user.username)}>
-        <Text className="text-sm text-paper/70">
-          <Text className="font-bold text-sm text-paper">{profile.followingCount}</Text> following
-        </Text>
+        <FollowCount count={profile.followingCount} word="following" />
       </Link>
     </View>
   );

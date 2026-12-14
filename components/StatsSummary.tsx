@@ -31,6 +31,41 @@ function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
+// A section's heading on the profile: its name in display type, what's in
+// it printed small beside it ("3 CLUBS · 2 CITIES"), and an optional action
+// on the right ("SEE ALL").
+function SectionHead({
+  title,
+  meta,
+  action,
+}: {
+  title: string;
+  meta?: string;
+  action?: { label: string; onPress: () => void };
+}) {
+  return (
+    <View className="flex-row items-center justify-between gap-3">
+      <View className="shrink flex-row items-baseline gap-2.5">
+        <Text variant="display" className="text-xl text-paper/85">
+          {title}
+        </Text>
+        {!!meta && (
+          <Text variant="label" numberOfLines={1} className="shrink text-[10px] text-paper/50">
+            {meta}
+          </Text>
+        )}
+      </View>
+      {!!action && (
+        <Pressable onPress={action.onPress} hitSlop={8} accessibilityRole="button">
+          <Text variant="label" className="text-[11px] text-paper/70 underline">
+            {action.label}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 function SeenDjs({ stats }: { stats: UserStats }) {
   const [selectedRankingType, setSelectedRankingType] = useState<DjRankingType>(DJ_RANKING_TYPES.RECENT);
 
@@ -63,7 +98,7 @@ function SeenDjs({ stats }: { stats: UserStats }) {
               <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
                 {dj.name}
               </Text>
-              <Text variant="display" className="text-sm text-paper/60">
+              <Text variant="label" className="mt-0.5 text-[10px] text-paper/50">
                 {shortDate(lastSeenAt)}
               </Text>
             </Pressable>
@@ -75,8 +110,11 @@ function SeenDjs({ stats }: { stats: UserStats }) {
               <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
                 {dj.name}
               </Text>
-              <Text variant="display" className="text-sm text-paper/60">
-                seen <Text className="font-numeric text-sm text-paper">{timesSeen}</Text>
+              <Text variant="label" className="mt-0.5 text-[10px] text-paper/50">
+                Seen{" "}
+                <Text variant="label" className="text-[10px] text-paper">
+                  {timesSeen}
+                </Text>
               </Text>
             </Pressable>
           ))}
@@ -269,18 +307,11 @@ function Lists({ username, isSelf }: { username: string; isSelf: boolean }) {
   if (!lists?.length) return null;
   return (
     <View>
-      <View className="flex-row items-center justify-between">
-        <Text variant="display" className="text-xl text-paper/85">
-          Lists
-        </Text>
-        {isSelf && (
-          <Pressable onPress={() => setCreating(true)} hitSlop={8} accessibilityRole="button">
-            <Text variant="display" className="text-base text-paper/70 underline">
-              New list
-            </Text>
-          </Pressable>
-        )}
-      </View>
+      <SectionHead
+        title="Lists"
+        meta={plural(lists.length, "list")}
+        action={isSelf ? { label: "New list", onPress: () => setCreating(true) } : undefined}
+      />
       <View className="mt-2 gap-2">
         {lists.map((list) => (
           <Pressable
@@ -301,7 +332,9 @@ function Lists({ username, isSelf }: { username: string; isSelf: boolean }) {
               <Text variant="display" className="text-xl leading-6 text-paper" numberOfLines={1}>
                 {list.title}
               </Text>
-              <Text className="text-xs text-paper/60">{plural(list.itemCount, "entry", "entries")}</Text>
+              <Text variant="label" className="text-[10px] text-paper/50">
+                {plural(list.itemCount, "entry", "entries")}
+              </Text>
             </View>
           </Pressable>
         ))}
@@ -509,19 +542,13 @@ function Passport({ stamps }: { stamps: UserStats["passport"] }) {
   };
   return (
     <View>
-      <View className="flex-row items-center justify-between">
-        <Text variant="display" className="text-xl text-paper/85">
-          Passport · {plural(stamps.length, "club")}
-          {!!cities.size && ` · ${plural(cities.size, "city", "cities")}`}
-        </Text>
-        {stamps.length > PASSPORT_SHOWN && (
-          <Pressable onPress={() => setOpen(true)} hitSlop={8} accessibilityRole="button">
-            <Text variant="display" className="text-base text-paper/70 underline">
-              See all
-            </Text>
-          </Pressable>
-        )}
-      </View>
+      <SectionHead
+        title="Passport"
+        meta={[plural(stamps.length, "club"), cities.size && plural(cities.size, "city", "cities")]
+          .filter(Boolean)
+          .join(" · ")}
+        action={stamps.length > PASSPORT_SHOWN ? { label: "See all", onPress: () => setOpen(true) } : undefined}
+      />
       <View className="mt-3">
         <PassportPage spread stamps={newestFirst.slice(0, PASSPORT_SHOWN)} total={stamps.length} onPress={visit} />
       </View>
