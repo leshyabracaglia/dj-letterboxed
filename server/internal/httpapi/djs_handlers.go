@@ -55,6 +55,28 @@ func (h *Handlers) PopularDjs(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, orEmpty(djs))
 }
 
+// FriendsDjs godoc
+//
+//	@Summary	DJs the caller's friends saw in the last year that the caller hasn't, most friends first, with who saw them
+//	@Tags		djs
+//	@Produce	json
+//	@Param		limit	query	int	false	"max results, 1-20, default 10"
+//	@Success	200		{array}	queries.FriendsDj
+//	@Failure	401		{object}	errorEnvelope
+//	@Router		/api/djs/from-friends [get]
+func (h *Handlers) FriendsDjs(w http.ResponseWriter, r *http.Request) {
+	user, ok := mustUser(w, r)
+	if !ok {
+		return
+	}
+	djs, err := queries.FriendsDjs(r.Context(), h.Pool, user.ID, queryLimit(r, 10, 20))
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, orEmpty(djs))
+}
+
 // GetDjBySlug godoc
 //
 //	@Summary	Get a DJ by slug, with how often they were seen, the tracks people loved from their sets, how people describe them, and recent reviews

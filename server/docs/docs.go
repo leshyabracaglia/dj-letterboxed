@@ -245,6 +245,42 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/djs/from-friends": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "djs"
+                ],
+                "summary": "DJs the caller's friends saw in the last year that the caller hasn't, most friends first, with who saw them",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "max results, 1-20, default 10",
+                        "name": "limit",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/FriendsDj"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/djs/popular": {
             "get": {
                 "produces": [
@@ -3852,6 +3888,28 @@ const docTemplate = `{
                 },
                 "venueVisits": {
                     "type": "integer"
+                }
+            }
+        },
+        "FriendsDj": {
+            "type": "object",
+            "required": [
+                "dj",
+                "friendCount",
+                "friends"
+            ],
+            "properties": {
+                "dj": {
+                    "$ref": "#/definitions/Dj"
+                },
+                "friendCount": {
+                    "type": "integer"
+                },
+                "friends": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },

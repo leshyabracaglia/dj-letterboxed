@@ -146,6 +146,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 
 			r.Get("/users/me", h.Me)
 			r.Get("/feed/check-ins", h.ListFeedCheckIns)
+			r.Get("/djs/from-friends", h.FriendsDjs)
 			// Typed into onboarding's username field (debounced), so a
 			// roomier cap than writes; enumerating usernames gets nothing
 			// that /users/{username} doesn't already give away.

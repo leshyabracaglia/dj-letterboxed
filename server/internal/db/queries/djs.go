@@ -33,6 +33,48 @@ func SearchDjs(ctx context.Context, q DBTX, query string, limit int) ([]db.Dj, e
 	return collect(rows, err, rowsOf(scanDj))
 }
 
+// FriendsDj is a DJ someone's friends saw that they haven't: Friends are
+// who (usernames, most recent first, at most three) and FriendCount how
+// many friends in all.
+type FriendsDj struct {
+	Dj          db.Dj    `json:"dj"`
+	Friends     []string `json:"friends"`
+	FriendCount int      `json:"friendCount"`
+}
+
+// FriendsDjs is the DJs userID's friends (mutual follows) logged a night
+// with in the last year and userID never has, most friends first, then
+// most recently seen.
+func FriendsDjs(ctx context.Context, q DBTX, userID string, limit int) ([]FriendsDj, error) {
+	rows, err := q.Query(ctx, `
+		WITH f AS (
+			SELECT DISTINCT ON (rl.dj_id, u.id) rl.dj_id, u.username, r.seen_at
+			FROM users u
+			JOIN reviews r ON r.user_id = u.id AND r.seen_at >= now() - interval '1 year'
+			JOIN review_lineup rl ON rl.review_id = r.id
+			WHERE u.id <> $1 AND `+mutualFollowCond("$1::uuid", "u.id")+`
+			ORDER BY rl.dj_id, u.id, r.seen_at DESC
+		)
+		SELECT `+djCols+`,
+			(array_agg(f.username ORDER BY f.seen_at DESC))[1:3],
+			COUNT(*)::int
+		FROM f
+		JOIN djs ON djs.id = f.dj_id
+		WHERE NOT EXISTS (
+			SELECT 1 FROM reviews r2 JOIN review_lineup rl2 ON rl2.review_id = r2.id
+			WHERE r2.user_id = $1 AND rl2.dj_id = djs.id
+		)
+		GROUP BY djs.id
+		ORDER BY COUNT(*) DESC, MAX(f.seen_at) DESC
+		LIMIT $2`, userID, limit)
+	return collect(rows, err, func(row pgx.CollectableRow) (FriendsDj, error) {
+		var p FriendsDj
+		d := &p.Dj
+		err := row.Scan(&d.ID, &d.Name, &d.Slug, &d.Bio, &d.Genres, &d.ImageURL, &d.SpotifyID, &d.CreatedByUserID, &d.CreatedAt, &d.UpdatedAt, &p.Friends, &p.FriendCount)
+		return p, err
+	})
+}
+
 // PopularDj is a DJ with how many nights people logged them on (ever, and
 // in the last 30 days) and the club they were logged at most (nil only if
 // none of those nights has a venue).

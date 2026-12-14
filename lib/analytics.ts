@@ -47,6 +47,7 @@ export type AnalyticsEvent =
   | "night_logged"
   | "checked_in"
   | "discover_night_opened"
+  | "discover_friend_dj_opened"
   | "user_followed"
   | "review_liked"
   | "comment_posted"

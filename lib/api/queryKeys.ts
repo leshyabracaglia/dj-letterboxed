@@ -8,6 +8,7 @@ export const queryKeys = {
   djs: {
     search: (q: string) => ["djs", "search", q] as const,
     popular: () => ["djs", "popular"] as const,
+    fromFriends: () => ["djs", "from-friends"] as const,
     bySlug: (slug: string) => ["djs", "slug", slug] as const,
     spotifySearch: (q: string) => ["djs", "spotify-search", q] as const,
   },

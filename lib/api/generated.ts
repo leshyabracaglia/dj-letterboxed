@@ -298,6 +298,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/djs/from-friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** DJs the caller's friends saw in the last year that the caller hasn't, most friends first, with who saw them */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description max results, 1-20, default 10 */
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FriendsDj"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/djs/popular": {
         parameters: {
             query?: never;
@@ -4068,6 +4116,11 @@ export interface components {
             score: number;
             seenArtists: string[];
             venueVisits: number;
+        };
+        FriendsDj: {
+            dj: components["schemas"]["Dj"];
+            friendCount: number;
+            friends: string[];
         };
         LineupEntry: {
             dj: components["schemas"]["Dj"];

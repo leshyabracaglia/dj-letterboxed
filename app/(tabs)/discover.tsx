@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
@@ -6,7 +6,7 @@ import { Linking, Pressable, RefreshControl, ScrollView, View } from "react-nati
 import { addDays, shortDayLabel, startOfTonight } from "@/components/log/draft";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
-import { Icon, Page, Text, usePageContentStyle } from "@/components/ui";
+import { Icon, Page, Photo, Text, usePageContentStyle } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
@@ -33,6 +33,53 @@ function SectionTitle({ children }: { children: string }) {
     <Text variant="display" className="text-2xl leading-7 text-paper">
       {children}
     </Text>
+  );
+}
+
+// "@amy saw them", "@amy and @bo saw them", "@amy and 3 friends saw them".
+function friendsLine(friends: string[], count: number) {
+  const [first, second] = friends;
+  if (count === 1) return `@${first} saw them`;
+  if (count === 2 && second) return `@${first} and @${second} saw them`;
+  return `@${first} and ${count - 1} friends saw them`;
+}
+
+// DJs your friends saw in the last year that you haven't, most friends
+// first, as a row of photos to swipe through. Signed in only; left out when
+// none of your friends has seen anyone new to you.
+function FriendsDjs() {
+  const api = useApi();
+  const { isSignedIn } = useCurrentUser();
+  const { data } = useQuery({
+    queryKey: queryKeys.djs.fromFriends(),
+    queryFn: isSignedIn ? () => unwrap(api.GET("/api/djs/from-friends")) : skipToken,
+  });
+  if (!data?.length) return null;
+  return (
+    <View className="mt-6 gap-2">
+      <SectionTitle>Your friends have seen</SectionTitle>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
+        {data.map(({ dj, friends, friendCount }) => (
+          <Pressable
+            key={dj.id}
+            onPress={() => {
+              track("discover_friend_dj_opened", { djSlug: dj.slug });
+              router.push(ROUTES.DJ(dj.slug));
+            }}
+            accessibilityRole="link"
+            className="w-24 gap-1.5 active:opacity-80"
+          >
+            <Photo uri={dj.imageUrl} width={96} height={96} framed />
+            <Text variant="display" className="text-lg leading-5 text-paper" numberOfLines={2}>
+              {dj.name}
+            </Text>
+            <Text variant="label" className="text-[9px] leading-[13px] text-primary-dark" numberOfLines={2}>
+              {friendsLine(friends, friendCount)}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -174,6 +221,8 @@ export default function DiscoverScreen() {
                 </View>
               </View>
             )}
+
+            <FriendsDjs />
 
             {!nights.length && (
               <Text className="mt-4 text-paper/60">
