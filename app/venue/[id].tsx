@@ -95,7 +95,7 @@ function Stat({ value, label }: { value: number; label: string }) {
 
 function VenueStats({ data }: { data: VenueDetail }) {
   return (
-    <View className="mt-6 flex-row border-y border-paper/15 py-3">
+    <View className="mt-4 flex-row border-y border-paper/15 py-2.5">
       <Stat value={data.venue.reviewCount} label={data.venue.reviewCount === 1 ? "Night" : "Nights"} />
       <Stat value={data.checkIns.people} label="Checked in" />
     </View>
@@ -109,26 +109,24 @@ function YourPassport({ venue }: { venue: VenueDetail["venue"] }) {
   if (visits === undefined) return null;
   return (
     <View
-      className={`mt-6 flex-row items-center gap-4 border-2 p-4 ${visits ? "border-primary bg-primary/10" : "border-dashed border-paper/20"}`}
+      className={`mt-4 flex-row items-center gap-3 border-2 px-3 py-2.5 ${visits ? "border-primary bg-primary/10" : "border-dashed border-paper/20"}`}
     >
       {visits ? (
         <Stamp
-          label={[String(visits), visits === 1 ? "night" : "nights"]}
+          label={String(visits)}
           rim={`${venue.name} · ${venue.city ? `${venue.city} · ` : ""}`}
-          size={72}
+          size={52}
           accessibilityLabel={`In your passport, ${plural(visits, "night")}`}
         />
       ) : (
-        <StampSlot label="?" size={72} />
+        <StampSlot label="?" size={52} />
       )}
-      <View className="flex-1 gap-1">
-        <Text variant="display" className="text-2xl leading-7 text-paper">
+      <View className="flex-1 gap-0.5">
+        <Text variant="display" className="text-xl leading-6 text-paper">
           {visits ? "In your passport" : "Not in your passport yet"}
         </Text>
         <Text variant="label" className="text-[10px] leading-4 text-paper/55">
-          {visits
-            ? `You've been ${visits === 1 ? "once" : `${visits} times`}`
-            : "Check in or log a night here to stamp it"}
+          {visits ? `You've been ${visits === 1 ? "once" : `${visits} times`}` : "Check in or log a night to stamp it"}
         </Text>
       </View>
     </View>
@@ -140,7 +138,7 @@ function YourPassport({ venue }: { venue: VenueDetail["venue"] }) {
 function FriendsHere({ friends }: { friends: VenueDetail["checkIns"]["friends"] }) {
   if (!friends.length) return null;
   return (
-    <View className="mt-8 gap-3">
+    <View className="mt-6 gap-2.5">
       <SectionHead title="Friends who've been" meta={plural(friends.length, "friend")} />
       <View className="flex-row flex-wrap gap-4">
         {friends.map((friend) => (
@@ -166,8 +164,8 @@ function VenueSkeleton() {
       <Skeleton className="h-3 w-24" />
       <Skeleton className="mt-3 h-14 w-60" />
       <Skeleton className="mt-3 h-3 w-40" />
-      <Skeleton className="mt-6 h-[72px] w-full" />
-      <View className="mt-8" />
+      <Skeleton className="mt-4 h-[56px] w-full" />
+      <View className="mt-6" />
       <ReviewCardSkeleton count={2} />
     </View>
   );
@@ -210,7 +208,7 @@ function VenueDetailList({ data }: { data: VenueDetail }) {
           </FadeInView>
           <FriendsHere friends={data.checkIns.friends} />
           {!!data.recentReviews.length && (
-            <View className="mt-8">
+            <View className="mt-6">
               <SectionHead title="Recent nights" />
             </View>
           )}
