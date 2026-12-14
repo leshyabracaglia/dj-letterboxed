@@ -171,11 +171,14 @@ func GetTasteForUser(ctx context.Context, q DBTX, userID string) (domain.Taste, 
 		return taste, err
 	}
 
+	// A visit is a night: one logged there, or a check-in with no logged
+	// night covering it. Checking in and then logging the same night is one
+	// visit, not two.
 	rows, err = q.Query(ctx, `
 		WITH visits AS (
 			SELECT venue_id FROM reviews WHERE user_id = $1 AND venue_id IS NOT NULL
 			UNION ALL
-			SELECT venue_id FROM check_ins WHERE user_id = $1
+			SELECT c.venue_id FROM check_ins c WHERE c.user_id = $1 AND `+unloggedCheckInCond+`
 		)
 		SELECT v.name, COUNT(*)::int
 		FROM visits JOIN venues v ON v.id = visits.venue_id

@@ -22,8 +22,9 @@ type TasteDj struct {
 	Wrote  int
 }
 
-// TasteVenue is a venue someone has been to: nights logged there plus
-// check-ins.
+// TasteVenue is a venue someone has been to: Visits counts the nights
+// they were there, logged or only checked in at (a night logged and checked
+// in at is one visit).
 type TasteVenue struct {
 	Name   string
 	Visits int
