@@ -323,16 +323,3 @@ export function useUsernameCheck(username: string) {
   const result = username && check.data?.username === username ? check.data : undefined;
   return { result, free: !!result?.valid && result.available };
 }
-
-/** Reloads everything a profile shows (their nights, check-ins, counts,
- * stats, passport and favorites), for pulling to refresh it. */
-export function useRefreshProfile(username: string | undefined) {
-  const queryClient = useQueryClient();
-  return () =>
-    username
-      ? Promise.all([
-          queryClient.refetchQueries({ queryKey: queryKeys.users.byUsername(username), type: "active" }),
-          queryClient.refetchQueries({ queryKey: queryKeys.reviews.byUser(username), type: "active" }),
-        ])
-      : Promise.resolve();
-}

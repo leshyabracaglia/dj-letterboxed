@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import { FlatList, View } from "react-native";
-import { Button, EmptyState, Text, PaperCardSeparator, usePageContentStyle, usePullToRefresh } from "@/components/ui";
+import { Button, EmptyState, Text, PaperCardSeparator, usePageContentStyle } from "@/components/ui";
 
 import { DetailPage } from "@/components/DetailPage";
 import { FollowButton } from "@/components/FollowButton";
@@ -10,14 +10,7 @@ import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { useCurrentUser } from "@/lib/auth";
 import { CheckInCard } from "@/components/CheckInCard";
 import { checkInsSince, nightListKey, withCheckIns } from "@/lib/checkIns";
-import {
-  useBlockedUsers,
-  useRefreshProfile,
-  useSetBlocked,
-  useUserCheckIns,
-  useUserProfile,
-  useUserReviews,
-} from "@/lib/api/hooks";
+import { useBlockedUsers, useSetBlocked, useUserCheckIns, useUserProfile, useUserReviews } from "@/lib/api/hooks";
 import type { UserProfile } from "@/lib/api/types";
 
 function UserProfileSkeleton() {
@@ -55,7 +48,6 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
   const { data: checkIns } = useUserCheckIns(profile.user.username, checkInsSince(reviews));
   const { data: blocked } = useBlockedUsers();
   const setBlocked = useSetBlocked(profile.user.id);
-  const pullToRefresh = usePullToRefresh(useRefreshProfile(profile.user.username));
 
   const isSelf = me?.id === profile.user.id;
   const isBlocked = !!blocked?.some((u) => u.id === profile.user.id);
@@ -63,7 +55,9 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
   return (
     <FlatList
       contentContainerStyle={contentStyle}
-      refreshControl={pullToRefresh.control}
+      // Nothing to pull for above a profile: no stretching past the top.
+      bounces={false}
+      overScrollMode="never"
       ListHeaderComponent={
         <>
           <ProfileHeader

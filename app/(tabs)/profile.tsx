@@ -1,12 +1,12 @@
 import { router } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
 
-import { EmptyState, Icon, Page, PaperCardSeparator, usePageContentStyle, usePullToRefresh } from "@/components/ui";
+import { EmptyState, Icon, Page, PaperCardSeparator, usePageContentStyle } from "@/components/ui";
 import { ProfileHeader } from "@/components/ProfileHeader";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { CheckInCard } from "@/components/CheckInCard";
 import { checkInsSince, nightListKey, withCheckIns } from "@/lib/checkIns";
-import { useRefreshProfile, useUserCheckIns, useUserProfile, useUserReviews } from "@/lib/api/hooks";
+import { useUserCheckIns, useUserProfile, useUserReviews } from "@/lib/api/hooks";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
 
@@ -20,13 +20,14 @@ export default function ProfileScreen() {
   const { data: checkIns } = useUserCheckIns(me?.username, checkInsSince(data));
   const items = withCheckIns(reviews, checkIns ?? [], (review) => review.seenAt);
   const { data: profile } = useUserProfile(me?.username);
-  const pullToRefresh = usePullToRefresh(useRefreshProfile(me?.username));
 
   return (
     <Page>
       <FlatList
         contentContainerStyle={contentStyle}
-        refreshControl={pullToRefresh.control}
+        // Nothing to pull for above a profile: no stretching past the top.
+        bounces={false}
+        overScrollMode="never"
         ListHeaderComponent={
           <>
             <ProfileHeader
