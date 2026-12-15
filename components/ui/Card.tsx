@@ -1,8 +1,9 @@
 import type { Href } from "expo-router";
 import { Link } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
+import { PressScale } from "./PressScale";
 import { LoadingFade } from "./Skeleton";
 import { colors } from "@/lib/colors";
 
@@ -123,7 +124,9 @@ export function Card({
 
   return (
     <Link href={href} asChild>
-      <Pressable className="shadow-lg shadow-black/60 active:opacity-90">{paper}</Pressable>
+      <PressScale scaleTo={0.985} className="shadow-lg shadow-black/60">
+        {paper}
+      </PressScale>
     </Link>
   );
 }

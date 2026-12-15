@@ -7,6 +7,7 @@ import { Avatar, Icon, SectionTitle, Skeleton, Text } from "@/components/ui";
 import { ModerationButton } from "@/components/ModerationSheet";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { track } from "@/lib/analytics";
+import { tap } from "@/lib/haptics";
 import { patchCachedReview } from "@/lib/api/cache";
 import { useApi, unwrap } from "@/lib/api/client";
 import { useReviewComments } from "@/lib/api/hooks";
@@ -59,7 +60,10 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
       bumpCommentCount(1);
       return { previous, submittedBody: input.body };
     },
-    onSuccess: () => track("comment_posted"),
+    onSuccess: () => {
+      tap();
+      track("comment_posted");
+    },
     onError: (_err, _vars, ctx) => {
       if (ctx?.previous) queryClient.setQueryData(commentsKey, ctx.previous);
       if (ctx?.submittedBody) setBody(ctx.submittedBody);

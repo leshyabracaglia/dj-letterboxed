@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pressable } from "react-native";
 
 import { usePromptSignIn } from "./SignInPromptModal";
-import { CLEAR_CONTROL, Icon, Text } from "./ui";
+import { CLEAR_CONTROL, Icon, PressScale, Text } from "./ui";
+import { tap } from "@/lib/haptics";
 import { track } from "@/lib/analytics";
 import { useCurrentUser } from "@/lib/auth";
 import { useApi, unwrap } from "@/lib/api/client";
@@ -85,16 +85,19 @@ export function FollowButton({ userId, username }: { userId: string; username?: 
   const pending = follow.isPending || unfollow.isPending;
 
   return (
-    <Pressable
+    <PressScale
       disabled={pending}
-      onPress={() =>
-        isSignedIn ? (isFollowing ? unfollow.mutate() : follow.mutate()) : promptSignIn({ trigger: "follow" })
-      }
+      onPress={() => {
+        if (!isSignedIn) return promptSignIn({ trigger: "follow" });
+        tap();
+        if (isFollowing) unfollow.mutate();
+        else follow.mutate();
+      }}
       accessibilityRole="button"
       accessibilityState={{ selected: isFollowing }}
       // Following is a main action, so violet like Button; once you follow,
       // see-through like the text inputs (CLEAR_CONTROL).
-      className={`h-9 flex-row items-center gap-1.5 border-2 px-3.5 active:opacity-80 ${
+      className={`h-9 flex-row items-center gap-1.5 border-2 px-3.5 ${
         isFollowing ? CLEAR_CONTROL : "border-primary bg-primary"
       }`}
     >
@@ -102,6 +105,6 @@ export function FollowButton({ userId, username }: { userId: string; username?: 
       <Text variant="label" size="md" className="font-bold text-paper">
         {isFollowing ? "Following" : "Follow"}
       </Text>
-    </Pressable>
+    </PressScale>
   );
 }

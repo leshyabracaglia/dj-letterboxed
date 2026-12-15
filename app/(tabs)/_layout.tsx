@@ -10,6 +10,7 @@ import { GlowBar, Text, useIsDesktopWeb, WallView } from "@/components/ui";
 import { WebNav } from "@/components/WebNav";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
+import { select } from "@/lib/haptics";
 import { emitTabReselect } from "@/lib/tabReselect";
 import { needsOnboarding } from "@/lib/user";
 
@@ -40,7 +41,10 @@ function ZineTabBar({ state, descriptors, emitter, navigateToTab, insets }: Bott
           const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
           if (event.defaultPrevented) return;
           if (isFocused) emitTabReselect(route.name);
-          else navigateToTab(route.key);
+          else {
+            select();
+            navigateToTab(route.key);
+          }
         };
         return (
           <Pressable

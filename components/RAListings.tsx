@@ -11,6 +11,7 @@ import {
   type IconName,
   KEYBOARD_DISMISS_PROPS,
   paperAt,
+  PressScale,
   Sheet,
   Skeleton,
   Text,
@@ -165,10 +166,11 @@ export function RAEventRow({
   // The DJs you've seen lead, so a one-line lineup never cuts them off.
   const lineup = [...event.artists.filter((a) => seen.has(a.name)), ...event.artists.filter((a) => !seen.has(a.name))];
   return (
-    <Pressable
+    <PressScale
       onPress={onPress}
       disabled={disabled}
-      className="flex-row gap-3 border border-white/10 bg-zine-panel/90 p-2 active:opacity-80"
+      scaleTo={0.985}
+      className="flex-row gap-3 border border-white/10 bg-zine-panel/90 p-2"
     >
       {event.flyerUrl ? (
         <Image source={{ uri: event.flyerUrl }} style={{ width: 56, height: 72 }} resizeMode="cover" />
@@ -232,6 +234,6 @@ export function RAEventRow({
           <Icon name="chevron-forward" size={18} className="text-paper/60" />
         )}
       </View>
-    </Pressable>
+    </PressScale>
   );
 }

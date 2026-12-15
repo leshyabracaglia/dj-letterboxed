@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { FlatList, RefreshControl, View } from "react-native";
+import { FlatList, View } from "react-native";
 
 import {
   ChannelLabel,
@@ -12,6 +12,7 @@ import {
   PaperCardSeparator,
   useIsDesktopWeb,
   usePageContentStyle,
+  usePullToRefresh,
 } from "@/components/ui";
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { NotificationsBell } from "@/components/NotificationsBell";
@@ -22,7 +23,6 @@ import { unwrap, useApi } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useFeed, usePopularFeed } from "@/lib/api/hooks";
 import { useCurrentUser } from "@/lib/auth";
-import { colors } from "@/lib/colors";
 import { useTabReselect } from "@/lib/tabReselect";
 import { useTabViews } from "@/lib/analytics";
 
@@ -32,31 +32,6 @@ const FEED_TABS = {
 } as const;
 
 type FeedTab = (typeof FEED_TABS)[keyof typeof FEED_TABS];
-
-function usePullToRefresh(refetch: () => Promise<unknown>) {
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const onRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await refetch();
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
-  return {
-    refresh: onRefresh,
-    control: (
-      <RefreshControl
-        refreshing={isRefreshing}
-        onRefresh={onRefresh}
-        tintColor={colors.paper}
-        colors={[colors.chrome]}
-      />
-    ),
-  };
-}
 
 const FEED_TAB_OPTIONS: { value: FeedTab; label: string }[] = [
   { value: FEED_TABS.FOLLOWING, label: "Following" },

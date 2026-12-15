@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 
 import { Text } from "./Text";
+import { select } from "@/lib/haptics";
 
 /** A row of tabs (Following / Popular, DJs / Events…): plain words over a
  * hairline, the selected one underlined. */
@@ -20,7 +21,11 @@ export function SegmentedTabs<T extends string>({
         return (
           <Pressable
             key={t.value}
-            onPress={() => onChange(t.value)}
+            onPress={() => {
+              if (selected) return;
+              select();
+              onChange(t.value);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             className={`-mb-px border-b-2 pb-2 active:opacity-80 ${selected ? "border-paper" : "border-transparent"}`}

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { track } from "@/lib/analytics";
+import { success, warn } from "@/lib/haptics";
 import { useCurrentUser } from "@/lib/auth";
 import { ApiError, useApi, unwrap } from "@/lib/api/client";
 import { useEventSearch } from "@/lib/api/hooks";
@@ -147,6 +148,7 @@ function CheckInStrip() {
     mutationFn: (input: CheckInInput) => unwrap(api.POST("/api/check-ins", { body: input })),
     onSuccess: ({ friendsHere }) => {
       track("checked_in", { friendsHere: friendsHere.length });
+      success();
       setChoices(undefined);
       setMessage(undefined);
       // A review of tonight already posted there now shows as verified.
@@ -154,6 +156,7 @@ function CheckInStrip() {
     },
     onError: (err) => {
       track("check_in_failed", { reason: err instanceof ApiError ? err.code : "unknown" });
+      warn();
       setMessage((err instanceof ApiError && CHECK_IN_ERRORS[err.code]) || "Couldn't check in. Try again.");
     },
   });

@@ -1,18 +1,26 @@
-import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 
 import { addDays, shortDayLabel, startOfTonight } from "@/components/log/draft";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
-import { Page, Photo, PromptCard, SectionTitle, Text, usePageContentStyle } from "@/components/ui";
+import {
+  Page,
+  Photo,
+  PressScale,
+  PromptCard,
+  SectionTitle,
+  Text,
+  usePageContentStyle,
+  usePullToRefresh,
+} from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { DiscoverNight, RAArea } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
-import { colors } from "@/lib/colors";
 import { parseDateInputValue, toDateInputValue } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
@@ -52,14 +60,14 @@ function FriendsDjs() {
       <SectionTitle>Your friends have seen</SectionTitle>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
         {data.map(({ dj, friends, friendCount }) => (
-          <Pressable
+          <PressScale
             key={dj.id}
             onPress={() => {
               track("discover_friend_dj_opened", { djSlug: dj.slug });
               router.push(ROUTES.DJ(dj.slug));
             }}
             accessibilityRole="link"
-            className="w-24 gap-1.5 active:opacity-80"
+            className="w-24 gap-1.5"
           >
             <Photo uri={dj.imageUrl} width={96} height={96} framed />
             <Text variant="display" className="text-lg leading-5 text-paper" numberOfLines={2}>
@@ -68,7 +76,7 @@ function FriendsDjs() {
             <Text variant="label" size="xs" className="leading-[13px] text-primary-dark" numberOfLines={2}>
               {friendsLine(friends, friendCount)}
             </Text>
-          </Pressable>
+          </PressScale>
         ))}
       </ScrollView>
     </View>
@@ -110,7 +118,7 @@ export default function DiscoverScreen() {
   const { where, locating } = useRAWhere(area);
   const from = toDateInputValue(startOfTonight());
 
-  const { data, isLoading, isError, isRefetching, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: queryKeys.ra.discover(where, from),
     queryFn: () => unwrap(api.GET("/api/ra/discover", { params: { query: { ...where, from } } })),
     // Wait for a location before falling back to your latest log's city.
@@ -126,6 +134,10 @@ export default function DiscoverScreen() {
   const rest = nights.filter((n) => !forYouIds.has(n.event.id)).sort((a, b) => b.event.attending - a.event.attending);
   const days = [...new Set(rest.map((n) => n.event.date))].sort();
   const loading = isLoading || locating;
+  const queryClient = useQueryClient();
+  const pullToRefresh = usePullToRefresh(() =>
+    Promise.all([refetch(), queryClient.refetchQueries({ queryKey: queryKeys.djs.fromFriends() })]),
+  );
 
   const open = (night: DiscoverNight) => {
     track("discover_night_opened", { eventId: night.event.id, forYou: forYouIds.has(night.event.id) });
@@ -134,17 +146,7 @@ export default function DiscoverScreen() {
 
   return (
     <Page title="Discover" channel="CH 04 · Discover">
-      <ScrollView
-        contentContainerStyle={contentStyle}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={() => void refetch()}
-            tintColor={colors.paper}
-            colors={[colors.chrome]}
-          />
-        }
-      >
+      <ScrollView contentContainerStyle={contentStyle} refreshControl={pullToRefresh.control}>
         <View className="mt-2 flex-row flex-wrap gap-2">
           <FilterChip
             icon="location-outline"
