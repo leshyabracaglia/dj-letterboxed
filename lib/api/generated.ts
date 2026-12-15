@@ -1443,7 +1443,7 @@ export interface paths {
         };
         /**
          * Upcoming Resident Advisor nights, ranked by what the caller has logged
-         * @description The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.
+         * @description The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, DJs who play the same nights as those (or whom the same people log), the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.
          */
         get: {
             parameters: {

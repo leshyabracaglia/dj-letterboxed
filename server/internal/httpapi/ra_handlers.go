@@ -390,7 +390,7 @@ type DiscoverResponse struct {
 // Discover godoc
 //
 //	@Summary		Upcoming Resident Advisor nights, ranked by what the caller has logged
-//	@Description	The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.
+//	@Description	The next two weeks of nights in the caller's area (picked as for /api/ra/events). Signed in, each scores by the DJs they've seen, DJs who play the same nights as those (or whom the same people log), the venues they've been to and the DJs their friends saw, with the reasons why; signed out, or with nothing logged, they're most attended first.
 //	@Tags			ra
 //	@Produce		json
 //	@Param			areaId	query		string	false	"RA area id"
@@ -471,6 +471,24 @@ func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	h.backfillRAArea(area.ID)
+
+	// DJs on these nights who are like the ones the caller has seen.
+	if userID != nil && len(taste.Djs) > 0 {
+		var keys []string
+		for _, e := range events {
+			for _, a := range e.Artists {
+				if k := domain.LooseKey(domain.RAArtistName(a.Name)); k != "" {
+					keys = append(keys, k)
+				}
+			}
+		}
+		taste.Similar, err = queries.SimilarDjs(ctx, h.Pool, *userID, keys)
+		if err != nil {
+			InternalError(w, err)
+			return
+		}
+	}
 	if area.Name == "" && len(events) > 0 {
 		area.Name = events[0].Venue.Area
 	}
@@ -479,4 +497,53 @@ func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 		Nights:       domain.RankForYou(events, taste),
 		Personalized: len(taste.Djs)+len(taste.Venues)+len(taste.FriendDjs) > 0,
 	})
+}
+
+// raBackfillWeeks is how far back an area's listings are looked over the
+// first time someone opens Discover there, so similar DJs have lineups to
+// go on from the start rather than only what's been fetched since.
+const raBackfillWeeks = 8
+
+// raBackfilling holds the areas being looked back over right now, so two
+// visits at once don't both do it.
+var raBackfilling sync.Map
+
+// recordRALineups keeps the lineups of nights just fetched from RA.
+func (h *Handlers) recordRALineups(events []domain.RAEvent) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := queries.RecordRALineups(ctx, h.Pool, events); err != nil {
+		slog.Error("record RA lineups", "err", err)
+	}
+}
+
+// backfillRAArea looks back over an area's last few weeks of RA listings,
+// once per area, in the background (recordRALineups keeps what it finds).
+// One week at a time with a pause between, to go easy on RA.
+func (h *Handlers) backfillRAArea(areaID string) {
+	if _, busy := raBackfilling.LoadOrStore(areaID, true); busy {
+		return
+	}
+	go func() {
+		defer raBackfilling.Delete(areaID)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+		defer cancel()
+		done, err := queries.RAAreaBackfilled(ctx, h.Pool, areaID)
+		if err != nil || done {
+			return
+		}
+		today := time.Now().UTC().Truncate(24 * time.Hour)
+		for i := 1; i <= raBackfillWeeks; i++ {
+			start := today.AddDate(0, 0, -7*i)
+			if _, err := h.RA.EventListings(ctx, areaID,
+				start.Format(time.DateOnly), start.AddDate(0, 0, 6).Format(time.DateOnly)); err != nil {
+				slog.Error("backfill RA area", "area", areaID, "err", err)
+				return
+			}
+			time.Sleep(2 * time.Second)
+		}
+		if err := queries.MarkRAAreaBackfilled(ctx, h.Pool, areaID); err != nil {
+			slog.Error("backfill RA area", "area", areaID, "err", err)
+		}
+	}()
 }

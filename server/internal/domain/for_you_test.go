@@ -111,3 +111,48 @@ func TestRankForYouVenueLeavesReasonsToDjs(t *testing.T) {
 		t.Errorf("score = %d, venueVisits = %d; want 7, 5", got.Score, got.VenueVisits)
 	}
 }
+
+func TestRankForYouSimilarDjs(t *testing.T) {
+	taste := Taste{
+		Djs: []TasteDj{{Name: "Ciel", Nights: 5}, {Name: "DJ Python", Nights: 1}},
+		Similar: []SimilarDj{
+			// Played with Ciel twice and with DJ Python once: Ciel's the link.
+			{ViaKey: "ciel", Key: "courtesy", Lineups: 2},
+			{ViaKey: "djpython", Key: "courtesy", Lineups: 1},
+			// Only other people's logs, and enough of them.
+			{ViaKey: "djpython", Key: "anz", Crowd: 3},
+			// One person's taste isn't a link.
+			{ViaKey: "ciel", Key: "loner", Crowd: 1},
+			// Through a DJ this user hasn't logged: ignored.
+			{ViaKey: "someoneelse", Key: "batu", Lineups: 4},
+			// Linked to Ciel, but Ciel's on the same night.
+			{ViaKey: "ciel", Key: "opener", Lineups: 3},
+		},
+	}
+	events := []RAEvent{
+		raNight("courtesy", "Basement", 10, "Courtesy"),
+		raNight("anz", "Basement", 10, "Anz"),
+		raNight("loner", "Basement", 10, "Loner"),
+		raNight("batu", "Basement", 10, "Batu"),
+		raNight("ciel", "Basement", 1, "Ciel", "Opener"),
+	}
+	got := map[string]ForYouNight{}
+	for _, n := range RankForYou(events, taste) {
+		got[n.Event.ID] = n
+	}
+	want := map[string]struct {
+		score   int
+		reasons []string
+	}{
+		"courtesy": {2, []string{"Courtesy plays the same nights as Ciel"}},
+		"anz":      {1, []string{"People who see DJ Python see Anz"}},
+		"loner":    {0, []string{}},
+		"batu":     {0, []string{}},
+		"ciel":     {15, []string{"You've seen Ciel 5 times"}},
+	}
+	for id, w := range want {
+		if got[id].Score != w.score || !reflect.DeepEqual(got[id].Reasons, w.reasons) {
+			t.Errorf("%s = %d %q, want %d %q", id, got[id].Score, got[id].Reasons, w.score, w.reasons)
+		}
+	}
+}

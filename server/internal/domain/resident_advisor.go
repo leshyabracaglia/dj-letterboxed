@@ -63,6 +63,11 @@ type RAClient struct {
 	http *http.Client
 	ttl  time.Duration
 
+	// OnListings, when set, is handed every set of nights fetched from RA
+	// (not ones served from the cache), in its own goroutine: the API keeps
+	// their lineups for Discover's similar DJs.
+	OnListings func([]RAEvent)
+
 	mu    sync.Mutex
 	cache map[string]raCacheEntry
 }
@@ -269,6 +274,9 @@ func (c *RAClient) EventListings(ctx context.Context, areaID, from, to string) (
 			}
 			seen[d.Event.ID] = true
 			out = append(out, d.Event.toEvent())
+		}
+		if c.OnListings != nil {
+			go c.OnListings(out)
 		}
 		return out, nil
 	})
