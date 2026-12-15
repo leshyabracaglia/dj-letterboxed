@@ -3453,6 +3453,74 @@ const docTemplate = `{
                     }
                 }
             }
+        },
+        "/api/venues/{id}/map": {
+            "get": {
+                "produces": [
+                    "image/png"
+                ],
+                "tags": [
+                    "venues"
+                ],
+                "summary": "A map of where a venue is, as a PNG (404 when it has no location or no map can be made)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "venue id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/venues/{id}/photos": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "venues"
+                ],
+                "summary": "A venue's photos from Google Maps",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "venue id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/VenuePhotosResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
@@ -4399,6 +4467,48 @@ const docTemplate = `{
                 },
                 "venueId": {
                     "type": "string"
+                }
+            }
+        },
+        "PhotoAttribution": {
+            "type": "object",
+            "required": [
+                "name",
+                "url"
+            ],
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "url": {
+                    "description": "URL is their Google Maps profile, when Google gives one.",
+                    "type": "string"
+                }
+            }
+        },
+        "PlacePhoto": {
+            "type": "object",
+            "required": [
+                "attributions",
+                "height",
+                "url",
+                "width"
+            ],
+            "properties": {
+                "attributions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/PhotoAttribution"
+                    }
+                },
+                "height": {
+                    "type": "integer"
+                },
+                "url": {
+                    "type": "string"
+                },
+                "width": {
+                    "type": "integer"
                 }
             }
         },
@@ -5411,6 +5521,21 @@ const docTemplate = `{
                 },
                 "reviewCount": {
                     "type": "integer"
+                }
+            }
+        },
+        "VenuePhotosResponse": {
+            "type": "object",
+            "required": [
+                "photos"
+            ],
+            "properties": {
+                "photos": {
+                    "description": "Photos of the place from Google Maps, each with who took it (shown\nwith it, as Google requires). Empty for a venue that isn't a Google\nplace, or when Google can't be asked right now.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/PlacePhoto"
+                    }
                 }
             }
         },

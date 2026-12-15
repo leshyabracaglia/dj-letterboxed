@@ -1,5 +1,7 @@
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, useLocalSearchParams } from "expo-router";
-import { FlatList, Linking, Pressable, View } from "react-native";
+import { useState } from "react";
+import { FlatList, Image, Linking, Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 
 import { DetailPage } from "@/components/DetailPage";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
@@ -11,6 +13,7 @@ import {
   Icon,
   PaperCardSeparator,
   PlaceLabel,
+  PressScale,
   SectionTitle,
   Skeleton,
   Stamp,
@@ -18,17 +21,22 @@ import {
   StampSlot,
   Text,
   usePageContentStyle,
+  usePageGutter,
 } from "@/components/ui";
+import { apiUrl, unwrap, useApi } from "@/lib/api/client";
 import { useVenueDetail } from "@/lib/api/hooks";
-import type { VenueDetail } from "@/lib/api/types";
+import { queryKeys } from "@/lib/api/queryKeys";
+import type { PlacePhoto, VenueDetail } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 import { track } from "@/lib/analytics";
 
-// The club's name in Anton under where it is, its street in small print,
-// and Google's credit when the details came from Places.
+// The club's name in Anton under where it is, its street in small print
+// with a small link to it in Google Maps, and Google's credit when the
+// details came from Places.
 function VenueHeading({ venue }: { venue: VenueDetail["venue"] }) {
   const street = venue.address?.split(",")[0]?.trim();
+  const url = mapsUrl(venue);
   return (
     <View className="gap-1.5">
       <PlaceLabel size="md">{venue.city ?? "Venue"}</PlaceLabel>
@@ -40,12 +48,18 @@ function VenueHeading({ venue }: { venue: VenueDetail["venue"] }) {
           {venue.address}
         </Text>
       )}
-      <MapsButton venue={venue} />
-      {/* Google's terms require crediting Places data wherever it's shown. */}
-      {!!venue.googlePlaceId && (
-        <Text variant="label" size="xs" className="text-paper/30">
-          Venue details from Google Maps
-        </Text>
+      {!!url && (
+        <Pressable
+          onPress={() => openMaps(url)}
+          accessibilityRole="link"
+          hitSlop={8}
+          className="flex-row items-center gap-1 self-start active:opacity-60"
+        >
+          <Text variant="label" size="sm" className="text-primary-dark underline">
+            Open in Google Maps
+          </Text>
+          <Icon name="arrow-forward" size={11} className="text-primary-dark" />
+        </Pressable>
       )}
     </View>
   );
@@ -61,24 +75,107 @@ function mapsUrl(venue: VenueDetail["venue"]): string | null {
   return `https://www.google.com/maps/search/?api=1&query=${query}${place}`;
 }
 
-function MapsButton({ venue }: { venue: VenueDetail["venue"] }) {
-  const url = mapsUrl(venue);
-  if (!url) return null;
+function openMaps(url: string) {
+  track("link_opened", { to: "google_maps" });
+  void Linking.openURL(url);
+}
+
+// Photos of the place from Google Maps, swiped through, each with who took
+// it (Google requires the credit, linked to them when it can be). Only for a
+// venue picked from Google; nothing at all while they load or with none.
+function VenuePhotos({ venue }: { venue: VenueDetail["venue"] }) {
+  const api = useApi();
+  const { width } = useWindowDimensions();
+  const gutter = usePageGutter();
+  const { data } = useQuery({
+    queryKey: queryKeys.venues.photos(venue.id),
+    queryFn: venue.googlePlaceId
+      ? () => unwrap(api.GET("/api/venues/{id}/photos", { params: { path: { id: venue.id } } }))
+      : skipToken,
+    staleTime: 60 * 60 * 1000,
+  });
+  const photos = data?.photos ?? [];
+  if (!photos.length) return null;
+  const photoWidth = Math.min(width * 0.78, 420);
+  const fullWidth = width - gutter * 2;
   return (
-    <Pressable
-      onPress={() => {
-        track("link_opened", { to: "google_maps" });
-        void Linking.openURL(url);
-      }}
+    <FadeInView>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={photoWidth + 10}
+        decelerationRate="fast"
+        className="mb-5"
+        style={{ marginHorizontal: -gutter }}
+        contentContainerStyle={{ gap: 10, paddingHorizontal: gutter }}
+      >
+        {photos.map((photo, i) => (
+          <PhotoTile
+            key={photo.url}
+            photo={photo}
+            width={photos.length === 1 ? Math.min(fullWidth, 720) : photoWidth}
+            index={i}
+          />
+        ))}
+      </ScrollView>
+    </FadeInView>
+  );
+}
+
+function PhotoTile({ photo, width, index }: { photo: PlacePhoto; width: number; index: number }) {
+  const credit = photo.attributions[0];
+  return (
+    <View style={{ width, height: 210 }} className="overflow-hidden border border-white/10 bg-zine-panel">
+      <Image
+        source={{ uri: photo.url }}
+        style={{ width: "100%", height: "100%" }}
+        resizeMode="cover"
+        accessibilityLabel={`Photo ${index + 1}`}
+      />
+      {!!credit && (
+        <Pressable
+          disabled={!credit.url}
+          onPress={() => void Linking.openURL(credit.url)}
+          className="absolute bottom-0 left-0 bg-ink/80 px-1.5 py-0.5"
+        >
+          <Text variant="label" size="xs" numberOfLines={1} className="text-paper/80">
+            Photo · {credit.name}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+// Where it is: a dark map with the club pinned, that opens it in Google
+// Maps. Only venues from Google have a location; gone if no map comes back.
+function VenueMap({ venue }: { venue: VenueDetail["venue"] }) {
+  const [failed, setFailed] = useState(false);
+  const url = mapsUrl(venue);
+  if (!venue.googlePlaceId || !url || failed) return null;
+  return (
+    <PressScale
+      onPress={() => openMaps(url)}
+      scaleTo={0.985}
       accessibilityRole="link"
-      className="mt-2 flex-row items-center gap-2 self-start border-2 border-paper/80 px-3 py-2 active:bg-paper/10"
+      accessibilityLabel={`${venue.name} in Google Maps`}
+      className="mt-4 overflow-hidden border border-white/10 bg-zine-panel"
     >
-      <Icon name="location-sharp" size={14} className="text-paper" />
-      <Text variant="label" size="md" className="text-paper">
-        View in Google Maps
-      </Text>
-      <Icon name="arrow-forward" size={13} className="text-paper/70" />
-    </Pressable>
+      <View style={{ aspectRatio: 640 / 280 }}>
+        <Image
+          source={{ uri: apiUrl(`/api/venues/${venue.id}/map`) }}
+          style={{ width: "100%", height: "100%" }}
+          resizeMode="cover"
+          onError={() => setFailed(true)}
+        />
+      </View>
+      <View className="absolute bottom-2 right-2 flex-row items-center gap-1 bg-ink/85 px-2 py-1">
+        <Icon name="location-sharp" size={11} className="text-paper" />
+        <Text variant="label" size="xs" className="text-paper">
+          Directions
+        </Text>
+      </View>
+    </PressScale>
   );
 }
 
@@ -191,8 +288,16 @@ function VenueDetailList({ data }: { data: VenueDetail }) {
       ListHeaderComponent={
         <View>
           <FadeInView>
+            <VenuePhotos venue={venue} />
             <VenueHeading venue={venue} />
+            <VenueMap venue={venue} />
             <VenueStats data={data} />
+            {/* Google's terms require crediting Places data wherever it's shown. */}
+            {!!venue.googlePlaceId && (
+              <Text variant="label" size="xs" className="mt-2 text-paper/30">
+                Venue details, photos and map from Google Maps
+              </Text>
+            )}
             <YourPassport venue={venue} />
           </FadeInView>
           <FriendsHere friends={data.checkIns.friends} />

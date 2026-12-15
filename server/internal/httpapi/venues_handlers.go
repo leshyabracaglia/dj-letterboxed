@@ -220,3 +220,88 @@ func truncateRunes(s string, max int) string {
 	}
 	return string(r[:max])
 }
+
+// venuePhotosMax is how many of a venue's Google photos its page shows.
+const venuePhotosMax = 5
+
+type VenuePhotosResponse struct {
+	// Photos of the place from Google Maps, each with who took it (shown
+	// with it, as Google requires). Empty for a venue that isn't a Google
+	// place, or when Google can't be asked right now.
+	Photos []domain.PlacePhoto `json:"photos"`
+}
+
+// GetVenuePhotos godoc
+//
+//	@Summary	A venue's photos from Google Maps
+//	@Tags		venues
+//	@Produce	json
+//	@Param		id	path		string	true	"venue id"
+//	@Success	200	{object}	VenuePhotosResponse
+//	@Failure	404	{object}	errorEnvelope
+//	@Router		/api/venues/{id}/photos [get]
+func (h *Handlers) GetVenuePhotos(w http.ResponseWriter, r *http.Request) {
+	id, ok := uuidParam(w, r, "id")
+	if !ok {
+		return
+	}
+	v, err := queries.GetVenueByID(r.Context(), h.Pool, id)
+	venue, ok := fetchOr404(w, v, err)
+	if !ok {
+		return
+	}
+	resp := VenuePhotosResponse{Photos: []domain.PlacePhoto{}}
+	if venue.GooglePlaceID == nil || !h.Places.Configured() {
+		WriteJSON(w, http.StatusOK, resp)
+		return
+	}
+	photos, err := h.Places.PlacePhotos(r.Context(), *venue.GooglePlaceID, venuePhotosMax)
+	if err != nil {
+		// The page is fine without them.
+		if !domain.PlacesUnavailable(err) {
+			slog.Error("google place photos failed", "venueId", id, "error", err)
+		}
+		WriteJSON(w, http.StatusOK, resp)
+		return
+	}
+	resp.Photos = photos
+	WriteJSON(w, http.StatusOK, resp)
+}
+
+// GetVenueMap godoc
+//
+//	@Summary	A map of where a venue is, as a PNG (404 when it has no location or no map can be made)
+//	@Tags		venues
+//	@Produce	png
+//	@Param		id	path	string	true	"venue id"
+//	@Success	200	{file}	binary
+//	@Failure	404	{object}	errorEnvelope
+//	@Router		/api/venues/{id}/map [get]
+func (h *Handlers) GetVenueMap(w http.ResponseWriter, r *http.Request) {
+	id, ok := uuidParam(w, r, "id")
+	if !ok {
+		return
+	}
+	v, err := queries.GetVenueByID(r.Context(), h.Pool, id)
+	venue, ok := fetchOr404(w, v, err)
+	if !ok {
+		return
+	}
+	if venue.Latitude == nil || venue.Longitude == nil || !h.Places.Configured() {
+		NotFound(w)
+		return
+	}
+	png, err := h.Places.StaticMap(r.Context(), *venue.Latitude, *venue.Longitude)
+	if err != nil {
+		if !domain.PlacesUnavailable(err) {
+			slog.Error("google static map failed", "venueId", id, "error", err)
+		}
+		NotFound(w)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	// A club doesn't move; let the app keep it.
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(png)
+}

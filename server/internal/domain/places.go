@@ -155,7 +155,9 @@ func (c *PlacesClient) do(ctx context.Context, method, path string, body any, fi
 		return err
 	}
 	req.Header.Set("X-Goog-Api-Key", c.apiKey)
-	req.Header.Set("X-Goog-FieldMask", fieldMask)
+	if fieldMask != "" {
+		req.Header.Set("X-Goog-FieldMask", fieldMask)
+	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

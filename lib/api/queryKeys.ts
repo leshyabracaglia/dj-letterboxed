@@ -19,6 +19,7 @@ export const queryKeys = {
   venues: {
     search: (q: string) => ["venues", "search", q] as const,
     byId: (id: string) => ["venues", id] as const,
+    photos: (id: string) => ["venues", id, "photos"] as const,
     placesSearch: (q: string) => ["venues", "places-search", q] as const,
   },
   ra: {

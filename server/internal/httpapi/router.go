@@ -84,6 +84,10 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Get("/users/{username}/reviews", h.ListReviewsByUser)
 			r.Get("/users/{username}/check-ins", h.ListUserCheckIns)
 			r.Get("/venues/{id}", h.GetVenueByID)
+			// Each can be a Google call (cached a while after): a tighter
+			// limit than the rest of the reads.
+			r.With(limitByIP(60, time.Minute)).Get("/venues/{id}/photos", h.GetVenuePhotos)
+			r.With(limitByIP(60, time.Minute)).Get("/venues/{id}/map", h.GetVenueMap)
 			r.Get("/venues/search", h.SearchVenues)
 			r.Get("/users/{username}/favorites", h.GetFavoriteReviews)
 			r.Get("/users/{username}/lists", h.ListUserLists)

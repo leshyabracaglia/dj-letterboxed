@@ -694,6 +694,35 @@ definitions:
     - nights
     - venueId
     type: object
+  PhotoAttribution:
+    properties:
+      name:
+        type: string
+      url:
+        description: URL is their Google Maps profile, when Google gives one.
+        type: string
+    required:
+    - name
+    - url
+    type: object
+  PlacePhoto:
+    properties:
+      attributions:
+        items:
+          $ref: '#/definitions/PhotoAttribution'
+        type: array
+      height:
+        type: integer
+      url:
+        type: string
+      width:
+        type: integer
+    required:
+    - attributions
+    - height
+    - url
+    - width
+    type: object
   PlaceSuggestion:
     properties:
       name:
@@ -1434,6 +1463,19 @@ definitions:
     required:
     - event
     - reviewCount
+    type: object
+  VenuePhotosResponse:
+    properties:
+      photos:
+        description: |-
+          Photos of the place from Google Maps, each with who took it (shown
+          with it, as Google requires). Empty for a venue that isn't a Google
+          place, or when Google can't be asked right now.
+        items:
+          $ref: '#/definitions/PlacePhoto'
+        type: array
+    required:
+    - photos
     type: object
   VenueSummary:
     properties:
@@ -3965,6 +4007,51 @@ paths:
             $ref: '#/definitions/errorEnvelope'
       summary: Get a venue by id, with the events logged there, recent reviews, and
         who's checked in (friends named when signed in)
+      tags:
+      - venues
+  /api/venues/{id}/map:
+    get:
+      parameters:
+      - description: venue id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - image/png
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: A map of where a venue is, as a PNG (404 when it has no location or
+        no map can be made)
+      tags:
+      - venues
+  /api/venues/{id}/photos:
+    get:
+      parameters:
+      - description: venue id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/VenuePhotosResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: A venue's photos from Google Maps
       tags:
       - venues
   /api/venues/places-search:

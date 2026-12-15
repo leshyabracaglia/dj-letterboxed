@@ -60,6 +60,7 @@ export type EventSummary = Schemas["EventSummary"];
 export type EventDetail = Schemas["EventDetailResponse"];
 export type VenueSummary = Schemas["VenueSummary"];
 export type VenueDetail = Schemas["VenueDetailResponse"];
+export type PlacePhoto = Schemas["PlacePhoto"];
 export type UserProfile = Schemas["UserProfileResponse"];
 export type UserStats = Schemas["UserStatsResponse"];
 export type UsernameCheck = Schemas["usernameCheck"];

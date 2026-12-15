@@ -4042,6 +4042,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/venues/{id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A map of where a venue is, as a PNG (404 when it has no location or no map can be made) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description venue id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "image/png": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/venues/{id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A venue's photos from Google Maps */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description venue id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VenuePhotosResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4313,6 +4409,17 @@ export interface components {
             name: string;
             nights: number;
             venueId: string;
+        };
+        PhotoAttribution: {
+            name: string;
+            /** @description URL is their Google Maps profile, when Google gives one. */
+            url: string;
+        };
+        PlacePhoto: {
+            attributions: components["schemas"]["PhotoAttribution"][];
+            height: number;
+            url: string;
+            width: number;
         };
         PlaceSuggestion: {
             name: string;
@@ -4611,6 +4718,14 @@ export interface components {
         VenueEvent: {
             event: components["schemas"]["Event"];
             reviewCount: number;
+        };
+        VenuePhotosResponse: {
+            /**
+             * @description Photos of the place from Google Maps, each with who took it (shown
+             *     with it, as Google requires). Empty for a venue that isn't a Google
+             *     place, or when Google can't be asked right now.
+             */
+            photos: components["schemas"]["PlacePhoto"][];
         };
         VenueSummary: {
             address: string | null;
