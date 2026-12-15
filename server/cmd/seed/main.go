@@ -91,7 +91,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	nowadays, err := queries.UpsertUnlinkedVenue(ctx, pool, "Nowadays", strPtr("Ridgewood, NY"), bob.ID)
+	nowadays, err := seedNowadays(ctx, pool, bob.ID)
 	if err != nil {
 		return err
 	}
@@ -425,7 +425,7 @@ func seedVariations(ctx context.Context, pool queries.DBTX, alice, bob *db.User,
 	fabric := venue("fabric", strPtr("London, UK"), dev)
 	// Typed in with no city, like a warehouse with no listing.
 	warehouse := venue("Secret Warehouse off Flushing Ave", nil, dev)
-	nowadays := venue("Nowadays", strPtr("Ridgewood, NY"), bob) // already seeded: returns that row
+	nowadays := must(seedNowadays(ctx, pool, bob.ID)) // already seeded: returns that row
 
 	event := func(name, slug string, by *db.User) *db.Event {
 		return must(queries.CreateEvent(ctx, pool, name, slug, by.ID))
@@ -992,6 +992,23 @@ func must[T any](v T, err error) T {
 		panic(err)
 	}
 	return v
+}
+
+// seedNowadays is Nowadays as the real Google Places venue (its place id,
+// address and coordinates as Places gives them), not a typed-in name, so a
+// night you log there locally by picking it from Google lands on the same
+// venue as the seed's, and it can be checked in at.
+func seedNowadays(ctx context.Context, pool queries.DBTX, byUserID string) (*db.Venue, error) {
+	lat, lng := 40.6924619, -73.9015358
+	return queries.UpsertPlaceVenue(ctx, pool, queries.CreatePlaceVenueParams{
+		GooglePlaceID:   "ChIJ--DeozpcwokRG3VRE30PURk",
+		Name:            "Nowadays",
+		City:            strPtr("Queens"),
+		Address:         strPtr("56-06 Cooper Ave, Glendale, NY 11385, USA"),
+		Latitude:        &lat,
+		Longitude:       &lng,
+		CreatedByUserID: byUserID,
+	})
 }
 
 func strPtr(s string) *string { return &s }

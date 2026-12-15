@@ -239,34 +239,7 @@ func keepPicks(raw []aiRawPick, ranked []ForYouNight) []AIPickNight {
 func aiPicksPrompt(nights []AINight, ranked []ForYouNight) string {
 	var b strings.Builder
 	b.WriteString("Their logged nights, newest first:\n")
-	for _, n := range nights {
-		title := n.Event
-		if title == "" {
-			title = "(no event name)"
-		}
-		fmt.Fprintf(&b, "\n- %s, %s: %s at %s\n", n.Date, n.When, title, orDash(n.Venue))
-		var djs []string
-		for _, s := range n.Sets {
-			djs = append(djs, s.DJ)
-		}
-		if len(djs) > 0 {
-			fmt.Fprintf(&b, "  Saw: %s\n", strings.Join(djs, ", "))
-		}
-		if t := oneLine(n.Text); t != "" {
-			fmt.Fprintf(&b, "  They wrote: %q\n", truncateRunes(t, aiNightTextRunes))
-		}
-		for _, s := range n.Sets {
-			if t := oneLine(s.Text); t != "" {
-				fmt.Fprintf(&b, "  On %s's set: %q\n", s.DJ, truncateRunes(t, aiSetTextRunes))
-			}
-		}
-		if len(n.Tracks) > 0 {
-			fmt.Fprintf(&b, "  Tracks they highlighted: %s\n", strings.Join(firstN(n.Tracks, aiMaxTracksPerRow), "; "))
-		}
-		if len(n.Tags) > 0 {
-			fmt.Fprintf(&b, "  Tags: %s\n", strings.Join(n.Tags, ", "))
-		}
-	}
+	writeAINights(&b, nights, true)
 
 	b.WriteString("\nThis weekend's nights near them:\n")
 	for _, n := range ranked {
@@ -328,4 +301,43 @@ func truncateRunes(s string, n int) string {
 	}
 	r := []rune(s)
 	return strings.TrimSpace(string(r[:n-1])) + "…"
+}
+
+// writeAINights writes out someone's logged nights: each one's event,
+// venue, DJs, what they wrote, tracks and tags, and with withDates when it
+// was (the sound leaves dates out, so it reads their taste as a whole and
+// not their latest weekend).
+func writeAINights(b *strings.Builder, nights []AINight, withDates bool) {
+	for _, n := range nights {
+		title := n.Event
+		if title == "" {
+			title = "(no event name)"
+		}
+		if withDates {
+			fmt.Fprintf(b, "\n- %s, %s: %s at %s\n", n.Date, n.When, title, orDash(n.Venue))
+		} else {
+			fmt.Fprintf(b, "\n- %s: %s at %s\n", n.When, title, orDash(n.Venue))
+		}
+		var djs []string
+		for _, s := range n.Sets {
+			djs = append(djs, s.DJ)
+		}
+		if len(djs) > 0 {
+			fmt.Fprintf(b, "  Saw: %s\n", strings.Join(djs, ", "))
+		}
+		if t := oneLine(n.Text); t != "" {
+			fmt.Fprintf(b, "  They wrote: %q\n", truncateRunes(t, aiNightTextRunes))
+		}
+		for _, s := range n.Sets {
+			if t := oneLine(s.Text); t != "" {
+				fmt.Fprintf(b, "  On %s's set: %q\n", s.DJ, truncateRunes(t, aiSetTextRunes))
+			}
+		}
+		if len(n.Tracks) > 0 {
+			fmt.Fprintf(b, "  Tracks they highlighted: %s\n", strings.Join(firstN(n.Tracks, aiMaxTracksPerRow), "; "))
+		}
+		if len(n.Tags) > 0 {
+			fmt.Fprintf(b, "  Tags: %s\n", strings.Join(n.Tags, ", "))
+		}
+	}
 }

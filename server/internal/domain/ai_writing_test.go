@@ -14,6 +14,10 @@ func TestAISoundPrompt(t *testing.T) {
 			t.Errorf("prompt is missing %q:\n%s", want, got)
 		}
 	}
+	// No dates: the sound is their taste as a whole, not their latest weekend.
+	if strings.Contains(got, "2026-10-20") {
+		t.Errorf("prompt has a night's date in it:\n%s", got)
+	}
 	// Only their nights: none of the weekend picks' part.
 	if strings.Contains(got, "This weekend") {
 		t.Errorf("prompt has the weekend's nights in it:\n%s", got)

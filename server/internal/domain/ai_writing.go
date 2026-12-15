@@ -103,11 +103,11 @@ func aiDjSummaryPrompt(djName string, sets []AIDjSet, tracks []string) string {
 	return b.String()
 }
 
-const aiSoundSystem = `You write someone's "sound" for their profile on Beatboxd, an app where people log the club nights they've been to and write about the night and the DJs' sets. It's shown to them and to anyone who visits their profile.
+const aiSoundSystem = `You write someone's "sound" for their profile on Beatboxd, an app where people log the club nights they've been to and write about the night and the DJs' sets. It's shown to them and to anyone who visits their profile, and they asked for it, so have fun with it.
 
-You get the nights they've logged, newest first, with what they wrote, and tracks they've posted as ones they love or have on repeat. Describe their taste in going out: the sounds and DJs they keep coming back to, the kind of rooms and hours, the moments they write about, what they seem to chase on a night out.
+You get the nights they've logged, with what they wrote, and tracks they've posted as ones they love or have on repeat. Sum up their taste and what kind of raver they are in general, from the patterns across all their nights, the way a friend in the smoking area at 4am would: punchy, specific and a little silly. Tease them affectionately about their habits (the DJ they follow from club to club, the club they basically live at, how they only go out in daylight or never leave before close, the one genre they swear they're "branching out" from) and make playful observations about their relationship with the DJs they keep seeing. The joke is always with them, never at them: warm, never mean, nothing about looks, body, money, identity or anything they'd be embarrassed by in front of their friends.
 
-Return a headline of two to six words that captures it (like a record sleeve's title, not a slogan), and a body of two or three sentences. Write about them in the third person, as "they", never "you", never a name or a gendered pronoun. Ground every claim in what they logged; name DJs, clubs or tracks only if they appear below, and say what a DJ sounds like only when what they wrote says so. Don't rate or rank DJs ("best", "top"), and don't judge the person. No hype, no exclamation marks, no emoji. Keep the body under 380 characters.`
+Return a headline of two to six words that captures them like a nickname or a record sleeve's title, and a body of two or three short, punchy sentences. Write about them in the third person, as "they", never "you", never a name or a gendered pronoun. Ground every claim and joke in what they logged; name DJs, clubs or tracks only if they appear below, and say what a DJ sounds like only when what they wrote says so. Be playful about DJs too, but never knock one, rate or rank them ("best", "top", "overrated"). No jokes about drugs, drinking or anyone's state on the night. No exclamation marks, no emoji, no hype words (epic, insane, unforgettable, vibes, ultimate). Don't talk about time or recency: no dates, no "lately", "this week", "this month" or "a big weekend", and don't recap a run of recent nights; it should still be true of them a year from now. Keep the body under 380 characters.`
 
 var aiSoundSchema = json.RawMessage(`{
 	"type": "object",
@@ -144,10 +144,11 @@ func (p *AIPicker) DescribeSound(ctx context.Context, nights []AINight, tracks [
 
 func aiSoundPrompt(nights []AINight, tracks []AITrack) string {
 	var b strings.Builder
-	// The same nights the weekend picks read.
-	b.WriteString(strings.SplitN(aiPicksPrompt(nights, nil), "\nThis weekend's nights near them:", 2)[0])
+	// The same nights the weekend picks read, without their dates.
+	b.WriteString("Their logged nights:\n")
+	writeAINights(&b, nights, false)
 	if len(tracks) > 0 {
-		b.WriteString("\nTracks they posted as ones they love or have on repeat, newest first:\n")
+		b.WriteString("\nTracks they posted as ones they love or have on repeat:\n")
 		for _, t := range firstN(tracks, aiSoundMaxTrackPosts) {
 			fmt.Fprintf(&b, "- %s", t.Track)
 			if n := oneLine(t.Note); n != "" {
