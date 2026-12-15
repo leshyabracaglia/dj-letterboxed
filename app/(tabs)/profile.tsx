@@ -5,6 +5,7 @@ import { EmptyState, Icon, Page, PaperCardSeparator, usePageContentStyle } from 
 import { ProfileHeader } from "@/components/ProfileHeader";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { CheckInCard } from "@/components/CheckInCard";
+import { SoundCard } from "@/components/SoundCard";
 import { TrackPostCard } from "@/components/TrackPostCard";
 import { checkInsSince, nightListKey, withCheckIns } from "@/lib/checkIns";
 import { useUserCheckIns, useUserProfile, useUserReviews, useUserTrackPosts } from "@/lib/api/hooks";
@@ -52,6 +53,8 @@ export default function ProfileScreen() {
                 </View>
               }
             />
+            <View className="h-4" />
+            <SoundCard username={me?.username} mine />
             <View className="h-4" />
           </>
         }

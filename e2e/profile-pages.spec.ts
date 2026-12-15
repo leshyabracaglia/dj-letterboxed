@@ -159,3 +159,16 @@ test("a profile shows the tracks they've posted on their own, between nights", a
   await expect(text(page, "Show Me Love")).toBeVisible();
   await expect(shown(page.getByText("Found it digging after the Honey Dijon night", { exact: false }))).toBeVisible();
 });
+
+test("a DJ page sums up how people describe their sets, and a profile shows its sound", async ({ page }) => {
+  // Both written by AI (in the seed, saved as if they had been).
+  await page.goto("/dj/dixon");
+  await expect(text(page, "How people describe their sets")).toBeVisible();
+  await expect(
+    shown(page.getByText("long, patient builds that pay off in the last hour", { exact: false })),
+  ).toBeVisible();
+
+  await page.goto("/user/bob");
+  await expect(text(page, "@bob's sound")).toBeVisible();
+  await expect(text(page, "Long nights, big rooms")).toBeVisible();
+});

@@ -90,6 +90,8 @@ export type NearbyVenue = Schemas["NearbyVenue"];
 // Someone was at a club and hasn't logged the night (shown to friends).
 export type CheckInPost = Schemas["CheckInPost"];
 export type TrackPost = Schemas["TrackPost"];
+export type DjSummaryResponse = Schemas["DjSummaryResponse"];
+export type SoundResponse = Schemas["SoundResponse"];
 
 // Request bodies, from the spec too. A few are narrowed by hand where the
 // spec can't say "exactly one of": the narrowing still has to fit the spec's

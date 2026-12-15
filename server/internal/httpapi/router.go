@@ -77,6 +77,10 @@ func NewRouter(cfg RouterConfig) http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(a.OptionalAuth)
 			r.Get("/djs/{slug}", h.GetDjBySlug)
+			// Can start a Claude call (at most one per DJ a day, capped
+			// app-wide), so a tighter limit than the rest of the reads.
+			r.With(limitByIP(60, time.Minute)).Get("/djs/{slug}/summary", h.GetDjSummary)
+			r.Get("/users/{username}/sound", h.GetUserSound)
 			r.Get("/djs/{id}/reviews", h.ListReviewsByDj)
 			r.Get("/events/{slug}", h.GetEventBySlug)
 			r.Get("/reviews/{id}", h.GetReviewByID)
@@ -172,6 +176,9 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Patch("/users/me", h.UpdateProfile)
 			r.Get("/users/me/settings", h.GetSettings)
 			r.Patch("/users/me/settings", h.UpdateSettings)
+			// A Claude call each; remade at most once a day anyway.
+			r.With(limitByUser(5, 24*time.Hour)).Post("/users/me/sound", h.MakeSound)
+			r.Delete("/users/me/sound", h.DeleteSound)
 			r.Patch("/users/me/favorites", h.SetFavoriteReviews)
 			r.Patch("/users/me/favorite-venues", h.SetFavoriteVenues)
 

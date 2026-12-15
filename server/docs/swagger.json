@@ -457,6 +457,41 @@
                 }
             }
         },
+        "/api/djs/{slug}/summary": {
+            "get": {
+                "description": "Two or three sentences on how people describe the DJ's sets, made by Claude from everyone's write-ups of them (no usernames are sent) once at least two people have written about three sets. Made in the background the first time it's asked for (status pending: ask again every few seconds) and remade at most once a day as more writing comes in.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "djs"
+                ],
+                "summary": "How people describe a DJ's sets, summarized by Claude",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "DJ slug",
+                        "name": "slug",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DjSummaryResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/events": {
             "get": {
                 "produces": [
@@ -2956,6 +2991,83 @@
                 }
             }
         },
+        "/api/users/me/sound": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Claude reads the caller's latest nights (what they wrote, who they saw, tags and tracks) and track posts, no username or location, and writes a headline and a few sentences on their taste. Needs three logged nights; remade at most once a day. Answers pending: poll GET /api/users/{username}/sound.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Make (or remake) the caller's sound, in the background",
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/SoundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "fewer than three nights logged",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "429": {
+                        "description": "made less than a day ago",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "503": {
+                        "description": "not set up",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Remove the caller's sound from their profile",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SuccessResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/me/suggested": {
             "get": {
                 "security": [
@@ -3423,6 +3535,41 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/PaginatedReviews"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/{username}/sound": {
+            "get": {
+                "description": "Empty (none) when they haven't made one, or they and the caller have blocked each other. Pending while it's being made: ask again every few seconds.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "A user's sound: a headline and a few sentences on their taste, written by Claude from their nights and track posts when they asked for it",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SoundResponse"
                         }
                     },
                     "404": {
@@ -4008,6 +4155,33 @@
                 },
                 "user": {
                     "$ref": "#/definitions/User"
+                }
+            }
+        },
+        "DjSummaryResponse": {
+            "type": "object",
+            "required": [
+                "setsRead",
+                "status",
+                "summary"
+            ],
+            "properties": {
+                "setsRead": {
+                    "description": "How many people's write-ups of the DJ's sets it was made from.",
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "ready: Summary is there to show. pending: it's being made, ask again\nin a few seconds. off: there's none to show (too little written\nabout the DJ yet, nothing specific to say, or not set up).",
+                    "type": "string",
+                    "enum": [
+                        "ready",
+                        "pending",
+                        "off"
+                    ]
+                },
+                "summary": {
+                    "type": "string",
+                    "x-nullable": true
                 }
             }
         },
@@ -5256,6 +5430,68 @@
                 "url": {
                     "type": "string",
                     "x-nullable": true
+                }
+            }
+        },
+        "Sound": {
+            "type": "object",
+            "required": [
+                "body",
+                "createdAt",
+                "headline"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "headline": {
+                    "type": "string"
+                }
+            }
+        },
+        "SoundResponse": {
+            "type": "object",
+            "required": [
+                "enabled",
+                "nightsNeeded",
+                "remakeAfter",
+                "sound",
+                "status"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Whether sounds can be made at all (not set up: no button to show).",
+                    "type": "boolean"
+                },
+                "nightsNeeded": {
+                    "description": "How many more nights they need to log before they can make one.",
+                    "type": "integer"
+                },
+                "remakeAfter": {
+                    "description": "When they can next remake it (a day after it was made).",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "sound": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/Sound"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "status": {
+                    "description": "ready: Sound is there to show. pending: it's being made (Sound may\nstill hold the one it replaces), ask again in a few seconds. none:\nthey haven't made one. failed: making it just failed; try again\nlater.",
+                    "type": "string",
+                    "enum": [
+                        "ready",
+                        "pending",
+                        "none",
+                        "failed"
+                    ]
                 }
             }
         },

@@ -77,7 +77,7 @@ func run() error {
 		Push:                      push,
 		RA:                        domain.NewRAClient(),
 		Email:                     reportsEmail,
-		AI:                        domain.NewAIPicker(cfg.AnthropicAPIKey, cfg.AIPicksDailyLimit),
+		AI:                        domain.NewAIPicker(cfg.AnthropicAPIKey, cfg.AIPicksDailyLimit, cfg.AIWritingDailyLimit),
 		WebURL:                    cfg.WebURL,
 		ClerkWebhookSigningSecret: cfg.ClerkWebhookSigningSecret,
 	})

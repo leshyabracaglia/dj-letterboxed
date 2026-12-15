@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -27,7 +28,9 @@ import { DetailPage } from "@/components/DetailPage";
 import { NightStamp } from "@/components/NightStamp";
 import { ReviewTags } from "@/components/ReviewTags";
 import { TrackRow } from "@/components/TrackRow";
+import { unwrap, useApi } from "@/lib/api/client";
 import { useDjDetail } from "@/lib/api/hooks";
+import { queryKeys } from "@/lib/api/queryKeys";
 import { plural } from "@/lib/format";
 import type { DjDetail, Review } from "@/lib/api/types";
 import { getNightTitle, nightDateParts } from "@/lib/review";
@@ -158,14 +161,47 @@ function NameBand({ data }: { data: DjDetail }) {
   );
 }
 
-// How people describe the DJ, from what they've logged: the most-liked words
-// about one of their sets, where they're seen most, and the tags on their
-// nights. Nothing shows until someone's logged them.
-function Portrait({ portrait }: { portrait: DjDetail["portrait"] }) {
+// How people describe the DJ's sets, in a few sentences Claude wrote from
+// everyone's write-ups of them (once at least two people have written about
+// them). Made in the background: while the server answers "pending" this
+// asks again, and until it's ready nothing shows.
+function useDjSummary(slug: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.djs.summary(slug),
+    queryFn: () => unwrap(api.GET("/api/djs/{slug}/summary", { params: { path: { slug } } })),
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 3000 : false),
+  });
+}
+
+function DjSummary({ summary, setsRead }: { summary: string; setsRead: number }) {
+  return (
+    <View className="gap-1">
+      <View className="flex-row items-center justify-between gap-2">
+        <Text variant="display" className="text-base text-paper/70">
+          How people describe their sets
+        </Text>
+        <Text variant="label" size="xs" className="text-paper/50">
+          AI · from {plural(setsRead, "write-up")}
+        </Text>
+      </View>
+      <Text className="text-base leading-6 text-paper">{summary}</Text>
+    </View>
+  );
+}
+
+// How people describe the DJ, from what they've logged: a summary of what
+// people wrote about their sets, the most-liked words about one of them,
+// where they're seen most, and the tags on their nights. Nothing shows until
+// someone's logged them.
+function Portrait({ portrait, slug }: { portrait: DjDetail["portrait"]; slug: string }) {
   const { pullQuote, venues, descriptors } = portrait;
-  if (!pullQuote && !venues.length && !descriptors.length) return null;
+  const { data: summary } = useDjSummary(slug);
+  const summaryText = summary?.status === "ready" ? summary.summary : null;
+  if (!summaryText && !pullQuote && !venues.length && !descriptors.length) return null;
   return (
     <Card tint="accent" className="gap-4">
+      {!!summaryText && <DjSummary summary={summaryText} setsRead={summary?.setsRead ?? 0} />}
       {!!pullQuote && (
         <Pressable onPress={() => router.push(ROUTES.REVIEW_DETAIL(pullQuote.reviewId))} className="active:opacity-80">
           <Text className="text-xl italic leading-7 text-paper">“{pullQuote.text}”</Text>
@@ -362,7 +398,7 @@ function DjProfileList({ data }: { data: DjDetail }) {
             <NameBand data={data} />
           </FadeInView>
           <View style={[contentStyle, { paddingTop: 72, paddingBottom: 0 }]} className="gap-4">
-            <Portrait portrait={data.portrait} />
+            <Portrait portrait={data.portrait} slug={data.dj.slug} />
             <TopTracks tracks={data.topTracks} name={data.dj.name} />
             <SectionTitle>Recent logs</SectionTitle>
           </View>

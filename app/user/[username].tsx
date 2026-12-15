@@ -9,6 +9,7 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { useCurrentUser } from "@/lib/auth";
 import { CheckInCard } from "@/components/CheckInCard";
+import { SoundCard } from "@/components/SoundCard";
 import { TrackPostCard } from "@/components/TrackPostCard";
 import { checkInsSince, nightListKey, withCheckIns } from "@/lib/checkIns";
 import {
@@ -83,6 +84,12 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
             }
           />
           <View className="h-4" />
+          {!isBlocked && (
+            <>
+              <SoundCard username={profile.user.username} mine={isSelf} />
+              <View className="h-4" />
+            </>
+          )}
         </>
       }
       data={

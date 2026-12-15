@@ -704,6 +704,18 @@ func seedVariations(ctx context.Context, pool queries.DBTX, alice, bob *db.User,
 			p.user.ID, p.source, p.externalID, p.url, p.title, p.artist, p.art, p.note, p.createdAt))
 	}
 
+	// What Claude would have written, so the DJ page and profile show them
+	// without an API key: how people describe Dixon's sets (alice's and
+	// bob's write-ups of them), and bob's sound. alice has the three nights
+	// a sound needs and hasn't made one.
+	must(pool.Exec(ctx, `
+		INSERT INTO ai_dj_summaries (dj_id, summary, sets_read)
+		SELECT id, $1, 3 FROM djs WHERE slug = 'dixon'`,
+		"People describe Dixon's sets as long, patient builds that pay off in the last hour, all tension and release, holding a room for hours at a time. One person found a set a bit long."))
+	must(pool.Exec(ctx, `INSERT INTO ai_sounds (user_id, headline, body) VALUES ($1, $2, $3)`, bob.ID,
+		"Long nights, big rooms",
+		"They chase all-night-long sets and marathon sessions, and write most about how a DJ holds a room across hours. Dixon and Floating Points keep coming up, and so does the last hour of a night."))
+
 	// Where people are based, under their name on their profile (newbie and
 	// rowdy, below, haven't said).
 	for _, c := range []struct {

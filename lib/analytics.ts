@@ -51,6 +51,8 @@ export type AnalyticsEvent =
   | "checked_in"
   | "track_posted"
   | "track_post_deleted"
+  | "sound_requested"
+  | "sound_removed"
   | "discover_night_opened"
   | "discover_friend_dj_opened"
   | "ai_picks_shown"
