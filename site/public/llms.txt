@@ -1,0 +1,20 @@
+# BeatBox'd
+
+> BeatBox'd is Letterboxd for DJ sets: a free iPhone app (also on the web at https://app.beatboxd.com) for logging the nights you go out, writing about the DJ sets you saw, collecting a passport stamp for every club, and getting AI picks for where to go next. No ads and no star ratings.
+
+## What it does
+
+- Log a night: the party, the club, the date, day or night, and the DJs you saw. Write about the whole night or each set, save the tracks that stood out, and tag the friends you went with.
+- Passport and profile: every club you go to gets a stamp. Check in at the club on the night to mark it verified. Your profile shows how many nights, clubs and cities, the DJs you've seen most, and your lists.
+- AI weekend picks: once a weekend, AI reads the nights you've logged (who you saw, what you wrote, the tracks you saved) next to that weekend's nights near you and picks up to three, each with a reason. It never sees your name, username, email or location.
+- Discover: the next two weeks of nights near you, ranked by the DJs you've seen, the clubs you've been to and what your friends went to.
+- Track IDs: post a track you couldn't name with a 15-second clip; other people suggest what it is.
+- A page for every DJ, club and party, built only from what people log. No editors and no paid placement.
+- Friends: follow people, tag who you went with, and see when a friend checks in at the same club.
+
+## Links
+
+- Website: https://beatboxd.com
+- App Store: https://apps.apple.com/app/id6812424146
+- Web app: https://app.beatboxd.com
+- Privacy: https://app.beatboxd.com/privacy

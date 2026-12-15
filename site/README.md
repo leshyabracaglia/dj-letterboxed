@@ -16,13 +16,24 @@ It's its own npm project (own `node_modules`, its own React): the root
 
 ## What's in it
 
-- `app/page.tsx` — the page: hero with a write-up card, "what happened at
-  4am", the record (write-ups), track IDs, profile, passport stamps, the
-  three points (DJ pages, no editors, free), call to action.
-- `app/layout.tsx` — fonts (Jersey 10 + Roboto via `next/font`), title,
-  description, canonical URL, Open Graph/Twitter cards (`public/og.png`), the
-  App Store smart banner (`itunes.appId`) and `MobileApplication` structured
-  data. The page adds `FAQPage` structured data for "Is BeatBox'd free?".
+- `app/page.tsx` — the page, in the app's ticket-stub look: a hero with a
+  fanned hand of stubs, a three-step strip, then the three main features
+  (01 log a night, 02 passport and profile, 03 AI weekend picks and the
+  For you bento), "And also" (free/no ads/no ratings, DJ/club/party pages,
+  track IDs, friends), a visible FAQ, and the call to action. Everything in
+  the mock-ups is made up (the clubs are real places).
+- `components/Stub.tsx` — a night's stub as the app prints it;
+  `components/Stamp.tsx` — the black stamp seal.
+- `lib/faq.ts` — the FAQ, rendered on the page and sent as `FAQPage`
+  structured data from the same list (Google only uses FAQ markup whose
+  answers are visible).
+- `app/layout.tsx` — fonts (Anton, Jersey 10, JetBrains Mono and Roboto via
+  `next/font`), title, description, keywords, canonical URL, Open Graph/
+  Twitter cards (`public/og.png`), the App Store smart banner
+  (`itunes.appId`) and structured data (`Organization`, `WebSite`, and the
+  app as `MobileApplication`/`WebApplication` with a `featureList`).
+- `public/llms.txt` — a plain-text summary for AI search tools and
+  assistants; keep it in step with the page.
 - `app/sitemap.ts`, `app/robots.ts`, `app/icon.png`, `app/apple-icon.png`.
 - `next.config.ts` — redirects every path the app serves (`/feed`, `/dj/…`,
   `/review/…`, `/privacy`, `/support`, …) to app.beatboxd.com, since

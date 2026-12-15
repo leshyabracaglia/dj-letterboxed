@@ -1,13 +1,18 @@
-/* The app's look: a near-black wall, electric violet and light paper bands,
-   white stamps, Jersey 10 for anything shouted and Roboto for reading.
-   Mobile first; two columns from 900px. */
+/* The app's look since its redesign: the concrete wall under a near-black
+   wash, flat ticket stubs on two stocks (light paper, near-black card) plus
+   electric violet, square corners, black stamps with white rings. Anton for
+   the big titles, Jersey 10 for headings, JetBrains Mono for small printed
+   labels, Roboto for reading. Mobile first; two columns from 900px. */
 
 :root {
-  --wall: #111012;
-  --ink: #050405;
+  --ink: #000;
+  --well: #050405;
   --violet: #5b3df5;
+  --violet-deep: #4a2fd9;
   --paper: #f6f6f9;
-  --panel: #0b0a0c;
+  --stub-light: #e8e6e1;
+  --stub-dark: #121212;
+  --stub-edge: #2c2c2c;
   --lilac: #d8d1ff;
   --lilac-2: #a99bff;
   --muted: rgba(246, 246, 249, 0.72);
@@ -28,11 +33,9 @@ html {
 body {
   margin: 0;
   color: var(--paper);
-  /* The app's concrete wall, dimmed so it sits behind the type. */
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.45) 100%),
-    linear-gradient(rgba(17, 16, 18, 0.8), rgba(17, 16, 18, 0.8)),
-    var(--wall) url("/wall.jpg") center top / cover fixed;
+    linear-gradient(rgba(11, 11, 11, 0.8), rgba(11, 11, 11, 0.86)),
+    #0b0b0b url("/wall.jpg") center top / cover fixed;
   font-family: var(--font-body), system-ui, sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -55,30 +58,48 @@ img {
   height: auto;
 }
 
+p {
+  margin: 0;
+}
+
 h1,
 h2,
 h3 {
   margin: 0;
-  font-family: var(--font-display), sans-serif;
   font-weight: 400;
-  text-transform: uppercase;
-  line-height: 0.92;
 }
 
-h1 {
-  font-size: clamp(64px, 12vw, 116px);
+/* Jersey 10, uppercase: section headings. */
+h2,
+h3 {
+  font-family: var(--font-display), sans-serif;
+  text-transform: uppercase;
+  line-height: 0.95;
 }
 
 h2 {
-  font-size: clamp(40px, 6.5vw, 56px);
+  font-size: clamp(44px, 7vw, 68px);
 }
 
 h3 {
-  font-size: 26px;
+  font-size: 28px;
 }
 
-p {
-  margin: 0;
+/* Anton, uppercase: the big titles. Never a tight line height. */
+.headline {
+  font-family: var(--font-headline), Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
+}
+
+/* JetBrains Mono, uppercase, spaced out: small printed labels. */
+.mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
 }
 
 .wrap {
@@ -89,38 +110,18 @@ p {
 }
 
 .section {
-  padding-top: 88px;
-}
-
-.kicker,
-.label {
-  font-family: var(--font-display), sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  padding-top: 96px;
 }
 
 .kicker {
-  font-size: 16px;
   color: var(--lilac);
-  margin-bottom: 14px;
-}
-
-.label {
-  font-size: 13px;
-}
-
-.lilac {
-  color: var(--lilac);
-}
-
-.violet {
-  color: var(--violet);
+  margin-bottom: 16px;
 }
 
 .lede {
-  font-size: 17px;
+  font-size: 18px;
   color: var(--muted);
-  max-width: 30em;
+  max-width: 32em;
 }
 
 .fine {
@@ -138,36 +139,49 @@ p {
   outline-offset: 3px;
 }
 
-/* ---- Buttons ---------------------------------------------------------- */
+.ai-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  background: var(--violet);
+  color: var(--paper);
+  letter-spacing: 0.12em;
+}
 
-.pill {
+/* ---- Buttons: square, like the app's --------------------------------- */
+
+.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 0 22px;
-  border-radius: 999px;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
-  transition: transform 120ms ease;
+  transition:
+    transform 120ms ease,
+    background 120ms ease;
 }
 
-.pill:hover {
+.button:hover {
   transform: translateY(-1px);
 }
 
-.pill-white {
-  min-height: 38px;
-  padding: 0 18px;
+.button-white {
+  min-height: 40px;
+  padding: 0 16px;
   background: var(--paper);
-  color: #000;
+  color: var(--ink);
 }
 
-.pill-violet {
+.button-violet {
   background: var(--violet);
   color: var(--paper);
+}
+
+.button-violet:hover {
+  background: var(--violet-deep);
 }
 
 /* ---- Header ----------------------------------------------------------- */
@@ -186,21 +200,17 @@ p {
   align-items: center;
   gap: 12px;
   text-decoration: none;
-  font-family: var(--font-display), sans-serif;
-  font-size: 36px;
-  line-height: 1;
-  text-transform: uppercase;
+  font-size: 26px;
 }
 
 .nav {
   display: none;
-  gap: 32px;
+  gap: 28px;
   margin-left: auto;
-  margin-right: 12px;
+  margin-right: 8px;
 }
 
 .nav a {
-  font-size: 14px;
   text-decoration: none;
   color: var(--muted);
 }
@@ -209,23 +219,152 @@ p {
   color: var(--paper);
 }
 
+/* ---- Stubs ------------------------------------------------------------ */
+
+.stub {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+
+.stub-light {
+  background: var(--stub-light);
+  color: var(--ink);
+  --stub-ink: rgba(0, 0, 0, 0.6);
+  --stub-rule: rgba(0, 0, 0, 0.18);
+  --stub-tear: rgba(0, 0, 0, 0.4);
+}
+
+.stub-dark {
+  background: var(--stub-dark);
+  border: 1px solid var(--stub-edge);
+  --stub-ink: var(--lilac-2);
+  --stub-rule: var(--stub-edge);
+  --stub-tear: rgba(246, 246, 249, 0.3);
+}
+
+.stub-violet {
+  background: var(--violet);
+  --stub-ink: var(--lilac);
+  --stub-rule: rgba(246, 246, 249, 0.3);
+  --stub-tear: rgba(246, 246, 249, 0.4);
+}
+
+.stub-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 16px;
+  color: var(--stub-ink);
+}
+
+.stub-verified {
+  color: var(--violet);
+}
+
+.stub-dark .stub-verified,
+.stub-violet .stub-verified {
+  color: var(--paper);
+}
+
+.stub-rule {
+  height: 1px;
+  background: var(--stub-rule);
+}
+
+.stub-body {
+  padding: 16px 16px 18px;
+}
+
+.stub-when,
+.stub-venue {
+  color: var(--stub-ink);
+}
+
+.stub-venue {
+  margin-top: 2px;
+}
+
+.stub-title {
+  margin-top: 8px;
+  font-size: 44px;
+  overflow-wrap: anywhere;
+}
+
+.stub-quote {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.stub-tear {
+  height: 0;
+  border-top: 1.5px dashed var(--stub-tear);
+}
+
+.stub-by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 100px 14px 16px;
+  font-size: 11px;
+}
+
+.stub-meta {
+  color: var(--stub-ink);
+}
+
+.stub-stamp {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+}
+
+.stub-photo {
+  margin-top: 14px;
+  padding: 6px;
+  background: #fff;
+  width: 132px;
+  transform: rotate(-2deg);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--violet);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 /* ---- Hero ------------------------------------------------------------- */
 
 .hero {
   display: grid;
-  gap: 56px;
-  padding-top: 40px;
+  gap: 48px;
+  padding-top: 32px;
   padding-bottom: 72px;
 }
 
 .hero-copy {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 .hero-copy .kicker {
   margin-bottom: 0;
+}
+
+.hero h1 {
+  font-size: clamp(64px, 11vw, 128px);
 }
 
 .hero-actions {
@@ -233,114 +372,96 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 20px;
-  margin-top: 8px;
-}
-
-.hero-card-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 20px 8px 0;
-}
-
-.hero-card {
-  position: relative;
-  width: 100%;
-  max-width: 420px;
-  padding: 22px 22px 18px;
-  background: var(--violet);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
-  transform: rotate(-3deg);
-}
-
-.hero-dj {
   margin-top: 6px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 36px;
-  line-height: 1;
-  text-transform: uppercase;
 }
 
-.hero-venue {
-  font-size: 13px;
-  color: var(--lilac);
+/* Three stubs fanned like a hand of tickets, the newest in front. */
+.hero-stack {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 24px 8px 0;
 }
 
-.hero-quote {
-  margin-top: 16px;
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 1.35;
+.hero-stack .stub {
+  grid-area: 1 / 1;
 }
 
-.hero-by {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-  font-size: 12px;
-  color: var(--lilac);
+/* The fanned stubs reach past the gutter on a phone: keep the page from
+   scrolling sideways. */
+main {
+  overflow-x: clip;
 }
 
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #000;
-  color: var(--paper);
-  font-size: 11px;
-  font-weight: 700;
+.hero-back-2 {
+  transform: rotate(-7deg) translate(-14px, -14px);
+  opacity: 0.85;
 }
 
-.hero-foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 18px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(246, 246, 249, 0.35);
-  color: var(--lilac);
+.hero-back-1 {
+  transform: rotate(4deg) translate(12px, -8px);
 }
 
-.hero-stamp {
-  position: absolute;
-  top: -40px;
-  right: -18px;
+.hero-front {
+  transform: rotate(-2deg) translateY(18px);
 }
 
-/* ---- Full-bleed bands ------------------------------------------------- */
+/* ---- How it works band ------------------------------------------------ */
 
 .band-paper {
-  background: var(--paper);
-  color: #000;
-  padding: 44px 0;
+  background: var(--stub-light);
+  color: var(--ink);
 }
 
-.band-row {
+.steps {
   display: grid;
-  gap: 16px;
+  margin: 0 auto;
+  padding-top: 0;
+  padding-bottom: 0;
+  list-style: none;
+}
+
+.steps li + li {
+  border-top: 1.5px dashed rgba(0, 0, 0, 0.35);
+}
+
+.steps a {
+  display: grid;
+  gap: 4px;
+  padding: 24px 0;
+  text-decoration: none;
+}
+
+.step-n {
+  color: var(--violet);
+}
+
+.step-title {
+  font-size: 30px;
+}
+
+.step-body {
+  font-size: 15px;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+/* ---- Splits and section heads ---------------------------------------- */
+
+.split {
+  display: grid;
+  gap: 48px;
   align-items: center;
 }
 
-.band-paper p {
-  font-size: 15px;
-  color: rgba(0, 0, 0, 0.72);
-  max-width: 26em;
+.split-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.band-violet {
-  margin-top: 88px;
-  padding: 64px 0;
-  background: var(--violet);
+.split-copy .kicker {
+  margin-bottom: 0;
 }
-
-.kicker-light,
-.lede-light {
-  color: var(--lilac);
-}
-
-/* ---- Section heads and splits ---------------------------------------- */
 
 .section-head {
   display: grid;
@@ -349,214 +470,207 @@ p {
 }
 
 .aside {
+  font-size: 17px;
+  color: var(--muted);
+  max-width: 30em;
+}
+
+.ticks {
+  display: grid;
+  gap: 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticks li {
+  position: relative;
+  padding-left: 26px;
   font-size: 15px;
   color: var(--muted);
-  max-width: 26em;
 }
 
-.split {
-  display: grid;
-  gap: 40px;
-  align-items: center;
-}
-
-.split-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.split-copy .kicker {
-  margin-bottom: 0;
-}
-
-/* ---- The record ------------------------------------------------------- */
-
-.write-ups {
-  display: grid;
-  gap: 24px;
-  margin-top: 36px;
-  padding: 0 6px;
-}
-
-.write-up {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
-}
-
-.write-up-dark {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  transform: rotate(-1.5deg);
-}
-
-.write-up-dark .label {
-  color: var(--lilac-2);
-}
-
-.write-up-violet {
+.ticks li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 9px;
+  height: 9px;
   background: var(--violet);
-  transform: rotate(2deg) translateY(10px);
 }
 
-.write-up-violet .label {
+.ticks b {
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.ticks-light li {
   color: var(--lilac);
 }
 
-.write-up-paper {
+.ticks-light li::before {
   background: var(--paper);
-  color: #000;
-  transform: rotate(-1deg);
 }
 
-.write-up-paper .label {
-  color: var(--violet);
-}
+/* ---- 1. Log ----------------------------------------------------------- */
 
-.write-up-dj {
-  margin-top: 4px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 26px;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.write-up-quote {
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.write-up-by {
-  font-size: 12px;
-  opacity: 0.7;
-}
-
-/* ---- Track IDs -------------------------------------------------------- */
-
-.id-demo {
+.log-demo {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-  max-width: 460px;
-  margin: 0 auto;
-}
-
-.id-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-}
-
-.id-badge {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border: 1px dashed rgba(246, 246, 249, 0.6);
-  font-family: var(--font-display), sans-serif;
-  font-size: 16px;
+  padding: 0 4px;
 }
 
-.id-text {
-  flex: 1;
-  min-width: 0;
+.log-demo .stub {
+  max-width: 440px;
 }
 
-.id-note {
-  font-size: 13px;
+.sets {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.set {
+  padding: 10px 12px;
+  border-left: 3px solid var(--violet);
+  background: rgba(246, 246, 249, 0.04);
+}
+
+.set-dj {
+  color: var(--lilac-2);
+  font-size: 11px;
+}
+
+.set-text {
+  margin-top: 4px;
+  font-size: 14px;
   color: var(--muted);
 }
 
-.play {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--violet);
-}
-
-.id-suggestion {
+.track {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-left: 24px;
-  padding: 12px 14px 12px 16px;
-  background: var(--paper);
-  color: #000;
+  gap: 12px;
+  padding: 8px;
+  background: var(--well);
 }
 
-.id-who {
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.6);
+.track-art {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--violet), #120c2c);
 }
 
-.id-track {
-  font-size: 15px;
+.track-title {
+  display: block;
+  font-size: 14px;
   font-weight: 500;
 }
 
-/* ---- Profile ---------------------------------------------------------- */
+.track-artist {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* ---- 2. Passport and profile ----------------------------------------- */
+
+.band-violet {
+  margin-top: 112px;
+  padding: 72px 0;
+  background: var(--violet);
+}
+
+.kicker-light,
+.lede-light {
+  color: var(--lilac);
+}
 
 .profile-demo {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 10px;
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 18px;
+  background: #0e0b0c;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4);
 }
 
-.tile {
-  padding: 14px 16px;
-  background: var(--ink);
-}
-
-.tile-wide {
-  grid-column: 1 / -1;
-}
-
-.tile-paper {
-  background: var(--paper);
-  color: #000;
-}
-
-.tile-big {
-  margin-top: 4px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 30px;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.tile-meta {
-  margin-top: 6px;
-  font-size: 12px;
-  color: rgba(0, 0, 0, 0.6);
-}
-
-/* ---- Passport --------------------------------------------------------- */
-
-.passport {
+.profile-head {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--violet);
+}
+
+.profile-avatar {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 28px 32px;
-  margin-top: 36px;
-  padding: 16px 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--paper);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.profile-handle {
+  font-size: 34px;
+}
+
+.profile-sub {
+  font-size: 10px;
+  color: var(--lilac);
+}
+
+.counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.counts p {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--stub-edge);
+}
+
+.counts .headline {
+  font-size: 34px;
+}
+
+.counts .mono {
+  font-size: 10px;
+  color: var(--lilac-2);
+}
+
+.panel-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--lilac-2);
+}
+
+.passport-panel {
+  padding: 12px;
+  border: 1px solid var(--stub-edge);
+}
+
+.passport {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: 14px 6px;
+  margin-top: 12px;
 }
 
 .pstamp {
@@ -565,30 +679,30 @@ p {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  padding: 0 12px;
+  padding: 0 8px;
   text-align: center;
   font-family: var(--font-display), sans-serif;
   text-transform: uppercase;
 }
 
 .pstamp-club {
-  font-size: 19px;
+  font-size: 15px;
   line-height: 1;
 }
 
 .pstamp-detail {
-  font-size: 11px;
+  font-size: 9px;
   letter-spacing: 0.04em;
 }
 
-/* The five inks, on the dark wall: a white double ring, a violet box, a
-   white seal, a dashed white box, a violet seal. */
+/* The passport's inks: a white double ring, a lilac box, a white seal, a
+   dashed white box, a violet seal. */
 .pstamp-ring,
 .pstamp-seal,
 .pstamp-violet {
   position: relative;
-  width: 112px;
-  height: 112px;
+  width: 86px;
+  height: 86px;
   border-radius: 50%;
 }
 
@@ -597,32 +711,32 @@ p {
 .pstamp-violet::after {
   content: "";
   position: absolute;
-  inset: 6px;
+  inset: 5px;
   border-radius: 50%;
   border: 1.5px solid currentColor;
 }
 
 .pstamp-ring {
-  border: 3px solid var(--paper);
-  transform: rotate(-5deg);
+  border: 2.5px solid var(--paper);
+  transform: rotate(-6deg);
 }
 
 .pstamp-seal {
   background: var(--paper);
-  color: #000;
+  color: var(--ink);
   transform: rotate(4deg);
 }
 
 .pstamp-violet {
   background: var(--violet);
-  color: var(--paper);
   transform: rotate(-9deg);
 }
 
 .pstamp-box,
 .pstamp-dashed {
-  width: 136px;
-  height: 92px;
+  width: 100%;
+  max-width: 108px;
+  height: 70px;
   border: 2px solid currentColor;
 }
 
@@ -633,61 +747,283 @@ p {
 
 .pstamp-dashed {
   border-style: dashed;
-  transform: rotate(2deg);
+  transform: rotate(-3deg);
 }
 
-.passport-count {
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font-display), sans-serif;
-  font-size: 40px;
-  line-height: 1;
-  text-transform: uppercase;
+.profile-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
-.passport-count span {
-  font-size: 20px;
-  color: var(--lilac-2);
+.tile {
+  padding: 12px;
+  border: 1px solid var(--stub-edge);
+}
+
+.tile-paper {
+  background: var(--stub-light);
+  border-color: var(--stub-light);
+  color: var(--ink);
+}
+
+.tile-paper .panel-label {
+  color: var(--violet);
+}
+
+.tile-big {
+  margin-top: 6px;
+  font-size: 22px;
 }
 
 .checked-in {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 24px;
-  padding: 14px 18px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  font-size: 14px;
-  color: var(--lilac);
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--stub-light);
+  color: var(--violet);
+  font-size: 13px;
 }
 
 .checked-in span {
+  color: var(--ink);
+}
+
+/* ---- 3. AI picks ------------------------------------------------------ */
+
+.ai-grid {
+  display: grid;
+  gap: 40px;
+  margin-top: 40px;
+}
+
+.ai-picks {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 18px;
+  background: #0e0b0c;
+  border: 1px solid var(--stub-edge);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+}
+
+.ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+}
+
+.ai-head > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lilac);
+}
+
+.ai-pick {
+  border: 1px solid var(--stub-edge);
+}
+
+.ai-pick-row {
+  padding: 14px 14px 12px;
+}
+
+.ai-when,
+.ai-venue {
+  font-size: 10px;
+  color: var(--lilac-2);
+}
+
+.ai-title {
+  margin: 4px 0 2px;
+  font-size: 28px;
+}
+
+.ai-reason {
+  padding: 10px 14px 12px;
+  background: var(--violet);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ai-loading {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.ai-side {
+  display: grid;
+  gap: 32px;
+  align-content: start;
+}
+
+/* For you, as the app's bento: one big poster, two small ones. */
+.bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.bento-label {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--lilac-2);
+}
+
+.bento-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 150px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.bento-big {
+  grid-column: 1 / -1;
+  min-height: 200px;
+}
+
+.bento-violet {
+  background: var(--violet);
+}
+
+.bento-paper {
+  background: var(--stub-light);
+  color: var(--ink);
+}
+
+.bento-dark {
+  background: #0e0b0c;
+  border: 1px solid var(--stub-edge);
+}
+
+/* The name set huge and bleeding off the tile, like a wheat-pasted poster. */
+.bento-poster {
+  position: absolute;
+  top: -4px;
+  left: 4px;
+  right: -40px;
+  font-size: 64px;
+  line-height: 1.05;
+  opacity: 0.22;
+}
+
+.bento-big .bento-poster {
+  font-size: 120px;
+}
+
+.bento-date,
+.bento-reason {
+  position: relative;
+  align-self: flex-start;
+  padding: 2px 6px;
+  font-size: 10px;
+}
+
+.bento-date {
+  background: var(--ink);
   color: var(--paper);
 }
 
-/* ---- Points ----------------------------------------------------------- */
-
-.points {
-  margin-top: 88px;
-  padding: 40px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+.bento-reason {
+  background: var(--violet);
+  color: var(--paper);
 }
 
-.points-row {
+.bento-violet .bento-reason {
+  background: var(--ink);
+}
+
+/* ---- And also --------------------------------------------------------- */
+
+.more-title {
+  font-size: clamp(36px, 5vw, 48px);
+  color: var(--lilac);
+}
+
+.more {
   display: grid;
-  gap: 28px;
+  gap: 2px;
+  margin-top: 28px;
 }
 
-.points h3 {
+.more-item {
+  padding: 24px 22px 26px;
+  background: var(--stub-dark);
+  border: 1px solid var(--stub-edge);
+}
+
+.more-item .kicker {
   margin-bottom: 10px;
+  color: var(--lilac-2);
 }
 
-.points p {
-  font-size: 14px;
+.more-item h3 {
+  margin-bottom: 12px;
+}
+
+.more-item p:last-child {
+  font-size: 15px;
   color: var(--muted);
-  max-width: 24em;
+}
+
+/* ---- FAQ -------------------------------------------------------------- */
+
+.faq-list {
+  margin-top: 28px;
+  border-top: 1.5px dashed var(--line);
+}
+
+.faq details {
+  border-bottom: 1.5px dashed var(--line);
+}
+
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "+";
+  font-family: var(--font-mono), monospace;
+  font-size: 22px;
+  color: var(--lilac);
+}
+
+.faq details[open] summary::after {
+  content: "–";
+}
+
+.faq h3 {
+  font-family: var(--font-body), sans-serif;
+  text-transform: none;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.faq details p {
+  max-width: 44em;
+  padding-bottom: 22px;
+  font-size: 15px;
+  color: var(--muted);
 }
 
 /* ---- Call to action and footer --------------------------------------- */
@@ -697,14 +1033,14 @@ p {
   flex-direction: column;
   align-items: center;
   gap: 28px;
-  padding-top: 96px;
-  padding-bottom: 96px;
+  padding-top: 112px;
+  padding-bottom: 104px;
   text-align: center;
 }
 
 .cta h2 {
-  font-size: clamp(48px, 9vw, 88px);
-  max-width: 9em;
+  font-size: clamp(48px, 8vw, 92px);
+  max-width: 10em;
 }
 
 .site-footer {
@@ -715,6 +1051,7 @@ p {
   gap: 16px;
   padding-top: 24px;
   padding-bottom: 32px;
+  border-top: 1px solid var(--line);
   font-size: 13px;
   color: var(--muted);
 }
@@ -736,13 +1073,25 @@ p {
     --gutter: 32px;
   }
 
-  .write-ups {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    align-items: start;
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
   }
 
-  .points-row {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .steps li + li {
+    border-top: 0;
+    border-left: 1.5px dashed rgba(0, 0, 0, 0.35);
+  }
+
+  .steps a {
+    padding: 28px 24px;
+  }
+
+  .steps li:first-child a {
+    padding-left: 0;
+  }
+
+  .more {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -752,32 +1101,44 @@ p {
   }
 
   .hero {
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: 1.1fr 1fr;
     align-items: center;
-    padding-top: 64px;
-    padding-bottom: 104px;
+    padding-top: 56px;
+    padding-bottom: 112px;
   }
 
   .section {
-    padding-top: 120px;
+    padding-top: 136px;
   }
 
-  .band-row,
   .section-head {
-    grid-template-columns: 1.4fr 1fr;
+    grid-template-columns: 1.2fr 1fr;
   }
 
   .split {
     grid-template-columns: 1fr 1fr;
-    gap: 64px;
+    gap: 72px;
   }
 
-  .band-violet,
-  .points {
-    margin-top: 120px;
+  .split-flip > :first-child {
+    order: 2;
   }
 
-  .passport {
-    justify-content: space-around;
+  .band-violet {
+    margin-top: 136px;
+    padding: 96px 0;
+  }
+
+  .ai-grid {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 56px;
+  }
+
+  .hero-back-2 {
+    transform: rotate(-9deg) translate(-34px, -18px);
+  }
+
+  .hero-back-1 {
+    transform: rotate(5deg) translate(30px, -10px);
   }
 }
