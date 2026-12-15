@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { APP_STORE_URL } from "@/lib/links";
 
-// Visits and App Store taps, in the app's PostHog project, so the stickers
+// Visits, App Store taps and web app taps, in the app's PostHog project, so the stickers
 // and other links (?ref= / utm_source) can be compared by where people came
 // from. Off
 // wherever NEXT_PUBLIC_POSTHOG_KEY isn't set. Cookieless: nothing is kept on
@@ -75,6 +75,8 @@ export function SiteAnalytics() {
       if (link?.href.startsWith(APP_STORE_URL)) {
         // The page is about to leave for the App Store: send it as a beacon.
         posthog.capture("app_store_clicked", undefined, { transport: "sendBeacon" });
+      } else if (link?.dataset.cta === "web") {
+        posthog.capture("web_app_clicked", undefined, { transport: "sendBeacon" });
       }
     };
     document.addEventListener("click", onClick);

@@ -184,6 +184,41 @@ h3 {
   background: var(--violet-deep);
 }
 
+/* The web app: an outlined square beside the App Store button. */
+.button-ghost {
+  border: 1.5px solid rgba(246, 246, 249, 0.6);
+  color: var(--paper);
+}
+
+.button-ghost:hover {
+  border-color: var(--paper);
+  background: rgba(246, 246, 249, 0.08);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.header-actions .button {
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+/* On a phone the header keeps only "Get the app"; the hero has the web
+   button right under it. */
+.header-web {
+  display: none;
+}
+
+.cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 16px;
+}
+
 /* ---- Header ----------------------------------------------------------- */
 
 .site-header {
@@ -1071,6 +1106,10 @@ main {
 @media (min-width: 640px) {
   :root {
     --gutter: 32px;
+  }
+
+  .header-web {
+    display: inline-flex;
   }
 
   .steps {

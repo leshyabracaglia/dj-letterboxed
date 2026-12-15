@@ -121,6 +121,15 @@ function PhoneIcon() {
   );
 }
 
+function BrowserIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M3 9h18" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
 export default function Home() {
   return (
     <>
@@ -135,9 +144,14 @@ export default function Home() {
           <a href="#ai">AI picks</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a className="button button-white" href={APP_STORE_URL} rel="noopener">
-          Get the app
-        </a>
+        <div className="header-actions">
+          <a className="button button-ghost header-web" href={APP_URL} data-cta="web">
+            Open web app
+          </a>
+          <a className="button button-white" href={APP_STORE_URL} rel="noopener">
+            Get the app
+          </a>
+        </div>
       </header>
 
       <main>
@@ -156,9 +170,10 @@ export default function Home() {
                 <PhoneIcon />
                 Download on the App Store
               </a>
-              <p className="fine">
-                Or on the web at <a href={APP_URL}>{APP_URL.replace(/^https?:\/\//, "")}</a>
-              </p>
+              <a className="button button-ghost" href={APP_URL} data-cta="web">
+                <BrowserIcon />
+                Use it on the web
+              </a>
             </div>
           </div>
           <div className="hero-stack" aria-hidden="true">
@@ -460,10 +475,17 @@ export default function Home() {
           <h2 id="cta-title" className="headline">
             Where were you last night?
           </h2>
-          <a className="button button-violet" href={APP_STORE_URL} rel="noopener">
-            <PhoneIcon />
-            Free on iPhone
-          </a>
+          <div className="cta-actions">
+            <a className="button button-violet" href={APP_STORE_URL} rel="noopener">
+              <PhoneIcon />
+              Free on iPhone
+            </a>
+            <a className="button button-ghost" href={APP_URL} data-cta="web">
+              <BrowserIcon />
+              Open in your browser
+            </a>
+          </div>
+          <p className="fine">No download needed on Android or a computer: it all works at app.beatboxd.com.</p>
         </section>
       </main>
 

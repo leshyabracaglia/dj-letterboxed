@@ -74,6 +74,8 @@ each:
 
 - `$pageview`: a visit (a scan, for a sticker);
 - `app_store_clicked`: a tap on any App Store link.
+- `web_app_clicked`: a tap on an "Open web app" button (links marked
+  `data-cta="web"`), for people who use app.beatboxd.com instead.
 
 In PostHog, a funnel `$pageview` → `app_store_clicked` broken down by
 `source` ranks every link and sticker (`sticker` for the stickers alone). It's cookieless (memory persistence), so the
