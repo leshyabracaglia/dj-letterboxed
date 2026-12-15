@@ -341,7 +341,7 @@ export function DraftTrackList({
             }
           />
           {!!track.djKey && !!playedBy?.(track.djKey) && (
-            <Text variant="label" className="mt-1.5 text-[10px] text-paper/70">
+            <Text variant="label" size="sm" className="mt-1.5 text-paper/70">
               Played by {playedBy(track.djKey)}
             </Text>
           )}

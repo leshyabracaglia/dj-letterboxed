@@ -6,7 +6,7 @@ import { Linking, Pressable, RefreshControl, ScrollView, View } from "react-nati
 import { addDays, shortDayLabel, startOfTonight } from "@/components/log/draft";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
-import { Icon, Page, Photo, Text, usePageContentStyle } from "@/components/ui";
+import { Page, Photo, PromptCard, SectionTitle, Text, usePageContentStyle } from "@/components/ui";
 import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
@@ -26,14 +26,6 @@ function dayLabel(day: string) {
   if (day === toDateInputValue(addDays(tonight, 1))) return "Tomorrow";
   const date = parseDateInputValue(day);
   return date ? shortDayLabel(date) : day;
-}
-
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <Text variant="display" className="text-2xl leading-7 text-paper">
-      {children}
-    </Text>
-  );
 }
 
 // "@amy saw them", "@amy and @bo saw them", "@amy and 3 friends saw them".
@@ -73,7 +65,7 @@ function FriendsDjs() {
             <Text variant="display" className="text-lg leading-5 text-paper" numberOfLines={2}>
               {dj.name}
             </Text>
-            <Text variant="label" className="text-[9px] leading-[13px] text-primary-dark" numberOfLines={2}>
+            <Text variant="label" size="xs" className="leading-[13px] text-primary-dark" numberOfLines={2}>
               {friendsLine(friends, friendCount)}
             </Text>
           </Pressable>
@@ -87,7 +79,13 @@ function FriendsDjs() {
 function PicksNudge({ isSignedIn }: { isSignedIn: boolean }) {
   const promptSignIn = usePromptSignIn();
   return (
-    <Pressable
+    <PromptCard
+      title="Picks from your nights"
+      message={
+        isSignedIn
+          ? "Log a few nights and the ones with DJs you've seen, at clubs you go to, come up first here."
+          : "Make an account and log a few nights. The ones with DJs you've seen come up first here."
+      }
       onPress={() =>
         isSignedIn
           ? router.navigate(ROUTES.REVIEW)
@@ -97,20 +95,7 @@ function PicksNudge({ isSignedIn }: { isSignedIn: boolean }) {
               message: "Log the nights you've been to and the ones with DJs you've seen come up first here.",
             })
       }
-      className="flex-row items-center gap-3 border border-dashed border-paper/50 p-4 active:opacity-70"
-    >
-      <View className="flex-1">
-        <Text variant="display" className="text-xl leading-6 text-paper">
-          Picks from your nights
-        </Text>
-        <Text className="text-sm text-paper/60">
-          {isSignedIn
-            ? "Log a few nights and the ones with DJs you've seen, at clubs you go to, come up first here."
-            : "Make an account and log a few nights. The ones with DJs you've seen come up first here."}
-        </Text>
-      </View>
-      <Icon name="chevron-forward" size={18} className="text-paper/60" />
-    </Pressable>
+    />
   );
 }
 
@@ -179,15 +164,12 @@ export default function DiscoverScreen() {
           <Text className="mt-4 text-paper/60">Couldn&apos;t reach Resident Advisor. Pull down to try again.</Text>
         )}
         {!loading && !!data && !shownArea && (
-          <Pressable
+          <PromptCard
+            title="Where do you go out?"
+            message="Pick your city to see what's on in the next two weeks."
             onPress={() => setAreaSheet(true)}
-            className="mt-4 border border-dashed border-paper/50 p-4 active:opacity-70"
-          >
-            <Text variant="display" className="text-xl text-paper">
-              Where do you go out?
-            </Text>
-            <Text className="text-sm text-paper/60">Pick your city to see what&apos;s on in the next two weeks.</Text>
-          </Pressable>
+            className="mt-4"
+          />
         )}
 
         {!loading && !!data && !!shownArea && (
@@ -205,7 +187,7 @@ export default function DiscoverScreen() {
                 <View className="gap-3">
                   {forYou.map((night, i) => (
                     <View key={night.event.id} className="gap-1">
-                      <Text variant="label" className="text-[10px] text-paper/50">
+                      <Text variant="label" size="sm" className="text-paper/50">
                         {dayLabel(night.event.date)}
                       </Text>
                       <RAEventRow

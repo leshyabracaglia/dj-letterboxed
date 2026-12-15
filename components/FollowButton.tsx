@@ -98,7 +98,7 @@ export function FollowButton({ userId, username }: { userId: string; username?: 
       }`}
     >
       <Icon name={isFollowing ? "checkmark" : "add"} size={14} className="text-paper" />
-      <Text variant="label" className="text-[11px] font-bold text-paper">
+      <Text variant="label" size="md" className="font-bold text-paper">
         {isFollowing ? "Following" : "Follow"}
       </Text>
     </Pressable>

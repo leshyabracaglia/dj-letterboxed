@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from "react-native";
 
 import { KEYBOARD_DISMISS_PROPS } from "./KeyboardScrollView";
 import { Skeleton } from "./Skeleton";
+import { Hairline } from "./ListSeparator";
 import { Text } from "./Text";
 
 /** Every result row is this tall, so a dropdown can stop at exactly
@@ -36,7 +37,7 @@ export function SearchDropdown({
         >
           {rows.map((row, index) => (
             <Fragment key={(row as { key?: string }).key ?? index}>
-              {index > 0 && <View className="mx-3 h-px bg-paper/[0.08]" />}
+              {index > 0 && <Hairline className="mx-3" />}
               {row}
             </Fragment>
           ))}
@@ -79,7 +80,7 @@ export function SearchDropdownRow({
           {title}
         </Text>
         {!!subtitle && (
-          <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/50">
+          <Text numberOfLines={1} variant="label" size="sm" className="mt-0.5 text-paper/50">
             {subtitle}
           </Text>
         )}

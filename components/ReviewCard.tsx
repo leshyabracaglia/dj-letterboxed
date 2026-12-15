@@ -62,7 +62,7 @@ function Tracks({
         </View>
       ))}
       {!!hidden && (
-        <Text variant="label" className={`text-[11px] ${paper.inkClassName}`}>
+        <Text variant="label" size="md" className={paper.inkClassName}>
           +{hidden} more {pluralWord(hidden, "track")}
         </Text>
       )}
@@ -74,7 +74,7 @@ function PopularMark({ paper }: { paper: Paper }) {
   return (
     <View className="flex-row items-center gap-1">
       <Icon name="flame" size={11} className={paper.textClassName} />
-      <Text variant="label" className={`text-[11px] ${paper.textClassName}`}>
+      <Text variant="label" size="md" className={paper.textClassName}>
         Popular
       </Text>
     </View>
@@ -91,7 +91,7 @@ function VerifiedMark({ paper }: { paper: Paper }) {
       testID="verified-mark"
     >
       <Icon name="checkmark-circle" size={12} className="text-primary" />
-      <Text variant="label" className={`text-[11px] ${paper.light ? "text-primary" : "text-paper"}`}>
+      <Text variant="label" size="md" className={paper.light ? "text-primary" : "text-paper"}>
         Verified
       </Text>
     </View>
@@ -104,7 +104,7 @@ function VerifiedMark({ paper }: { paper: Paper }) {
 function NumberRow({ review, paper }: { review: Review; paper: Paper }) {
   return (
     <View className="flex-row items-center gap-3 px-4 py-3">
-      <Text variant="label" className={`flex-1 text-[11px] ${paper.inkClassName}`}>
+      <Text variant="label" size="md" className={`flex-1 ${paper.inkClassName}`}>
         {formatReviewNumber(review.number)}
       </Text>
       {review.isPopular && <PopularMark paper={paper} />}
@@ -428,7 +428,7 @@ function SetReviews({
         </View>
       ))}
       {!!hidden && (
-        <Text variant="label" className={`mt-2 text-[11px] ${paper.inkClassName}`}>
+        <Text variant="label" size="md" className={`mt-2 ${paper.inkClassName}`}>
           +{hidden} more {pluralWord(hidden, "set")}
         </Text>
       )}
@@ -467,7 +467,7 @@ function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
       <Rule paper={paper} />
       <View className="px-4 pb-4 pt-3">
         <View className="pr-24">
-          <Text variant="label" className={`text-[11px] leading-4 ${paper.inkClassName}`}>
+          <Text variant="label" size="md" className={`leading-4 ${paper.inkClassName}`}>
             {!!venue &&
               (expanded && venueHref ? (
                 <Link href={venueHref}>
@@ -515,7 +515,7 @@ function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
           </View>
         ))}
         {!!hidden && (
-          <Text variant="label" className={`mt-1.5 text-[11px] ${paper.inkClassName}`}>
+          <Text variant="label" size="md" className={`mt-1.5 ${paper.inkClassName}`}>
             +{hidden} more on the lineup
           </Text>
         )}
@@ -529,7 +529,7 @@ function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
           <SetReviews review={review} sets={sets} paper={paper} expanded={expanded} trackExtra={trackExtra} />
         )}
         {!!sets.length && !!unreviewed.length && (
-          <Text variant="label" className={`mt-3 text-[11px] leading-4 ${paper.inkClassName}`}>
+          <Text variant="label" size="md" className={`mt-3 leading-4 ${paper.inkClassName}`}>
             Also saw {unreviewed.map((dj) => dj.name).join(", ")}
           </Text>
         )}

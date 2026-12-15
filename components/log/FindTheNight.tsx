@@ -6,6 +6,7 @@ import {
   DashedButton,
   Icon,
   type IconName,
+  PromptCard,
   KeyboardScrollView,
   Text,
   TextField,
@@ -211,21 +212,14 @@ function CheckInStrip() {
   }
   return (
     <View>
-      <Pressable
+      <PromptCard
+        icon="checkmark-circle-outline"
+        title="Out right now? Check in"
+        message="Your log of tonight shows as verified: you were there."
         onPress={() => locate.mutate()}
         disabled={busy}
-        accessibilityRole="button"
-        className="flex-row items-center gap-3 border-2 border-dashed border-paper/50 px-3 py-3 active:opacity-70"
-      >
-        <Icon name="checkmark-circle-outline" size={22} className="text-paper" />
-        <View className="flex-1">
-          <Text variant="display" className="text-xl leading-5 text-paper">
-            Out right now? Check in
-          </Text>
-          <Text className="text-xs text-paper/60">Your log of tonight shows as verified: you were there.</Text>
-        </View>
-        {busy && <ActivityIndicator size="small" color={colors.paper} />}
-      </Pressable>
+        trailing={busy ? <ActivityIndicator size="small" color={colors.paper} /> : null}
+      />
       {!!choices && (
         <View className="mt-2 gap-1">
           <Text variant="display" className="text-sm text-paper/50">
@@ -370,17 +364,12 @@ export function FindTheNight({
           <Text className="mt-4 text-paper/60">Couldn&apos;t reach Resident Advisor. Start a blank poster below.</Text>
         )}
         {!isLoading && !(locating && !area) && !shownArea && !query && (
-          <Pressable
+          <PromptCard
+            title="Where do you go out?"
+            message="Pick your city to see the nights on Resident Advisor near you."
             onPress={() => setAreaSheet(true)}
-            className="mt-4 border border-dashed border-paper/50 p-4 active:opacity-70"
-          >
-            <Text variant="display" className="text-xl text-paper">
-              Where do you go out?
-            </Text>
-            <Text className="text-sm text-paper/60">
-              Pick your city to see the nights on Resident Advisor near you.
-            </Text>
-          </Pressable>
+            className="mt-4"
+          />
         )}
 
         {days.map((day, dayIndex) => (

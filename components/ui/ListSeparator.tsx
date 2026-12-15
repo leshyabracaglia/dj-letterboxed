@@ -20,3 +20,10 @@ export function CardSeparator() {
 export function PaperCardSeparator() {
   return <View className="h-7" />;
 }
+
+/** A thin rule between rows straight on the wall (people, settings,
+ * dropdown results). `inset` starts it that far in, to line up with the
+ * row's text past an avatar. */
+export function Hairline({ inset = 0, className = "" }: { inset?: number; className?: string }) {
+  return <View className={`h-px bg-paper/10 ${className}`} style={inset ? { marginLeft: inset } : undefined} />;
+}

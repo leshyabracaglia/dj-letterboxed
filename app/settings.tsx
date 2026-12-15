@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   FormMessage,
+  Hairline,
   Icon,
   type IconName,
   KeyboardScrollView,
@@ -69,11 +70,6 @@ function SaveButton({ label, disabled, onPress }: { label: string; disabled?: bo
       </Text>
     </Button>
   );
-}
-
-// A hairline between rows in a panel.
-function Rule() {
-  return <View className="h-px bg-white/10" />;
 }
 
 // One tappable line in a list of links: icon, label, chevron.
@@ -319,7 +315,7 @@ function NotificationSettings() {
           accessibilityLabel="Reminders when people I follow log nights and to log my weekend"
         />
       </View>
-      <Rule />
+      <Hairline />
       <View className="flex-row items-start gap-2">
         <Icon name="notifications-outline" size={16} className="mt-0.5 text-muted" />
         <Text className="flex-1 text-xs text-muted">
@@ -487,9 +483,9 @@ function AccountSettings() {
       <Section title="About" className="py-1">
         <View>
           <LinkRow icon="headset-outline" label="Help & support" onPress={() => router.push(ROUTES.SUPPORT)} />
-          <Rule />
+          <Hairline />
           <LinkRow icon="document-text-outline" label="Privacy policy" onPress={() => router.push(ROUTES.PRIVACY)} />
-          <Rule />
+          <Hairline />
           <LinkRow icon="document-text-outline" label="Terms" onPress={() => router.push(ROUTES.TERMS)} />
         </View>
       </Section>

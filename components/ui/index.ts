@@ -12,13 +12,16 @@ export { Chip, GenreTags } from "./GenreTags";
 export { GlowBar } from "./GlowBar";
 export { Icon, type IconName } from "./Icon";
 export { KEYBOARD_DISMISS_PROPS, KeyboardScrollView } from "./KeyboardScrollView";
-export { CardSeparator, RowSeparator, PAPER_CARD_GAP, PaperCardSeparator } from "./ListSeparator";
+export { CardSeparator, Hairline, RowSeparator, PAPER_CARD_GAP, PaperCardSeparator } from "./ListSeparator";
 export { useIsDesktopWeb, usePageContentStyle, usePageGutter } from "./layout";
 export { Button } from "./Button";
 export { Page, WallBackground, WallView } from "./Page";
 export { Photo } from "./Photo";
+export { PlaceLabel } from "./PlaceLabel";
+export { PromptCard } from "./PromptCard";
 export { ChannelLabel, PageHeader } from "./PageHeader";
 export { Stamp, StampSlot } from "./Stamp";
+export { Stat } from "./Stat";
 export {
   DROPDOWN_ROW_HEIGHT,
   SearchDropdown,

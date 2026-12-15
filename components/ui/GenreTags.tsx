@@ -7,7 +7,7 @@ import { Text } from "./Text";
 export function Chip({ label, light = false, className = "" }: { label: string; light?: boolean; className?: string }) {
   return (
     <View className={`border px-2 py-1 border-primary ${className}`}>
-      <Text variant="label" className={`text-[11px] leading-4 ${light ? "text-ink" : "text-paper"}`}>
+      <Text variant="label" size="md" className={`leading-4 ${light ? "text-ink" : "text-paper"}`}>
         {label}
       </Text>
     </View>

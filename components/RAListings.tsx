@@ -191,7 +191,7 @@ export function RAEventRow({
         >
           {event.title}
         </Text>
-        <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
+        <Text numberOfLines={1} variant="label" size="sm" className="mt-0.5 text-paper/60">
           {[event.venue.name, event.venue.area].filter(Boolean).join(" · ")}
         </Text>
         {!!lineup.length && (
@@ -210,7 +210,7 @@ export function RAEventRow({
         )}
         {reasons?.map((reason) => (
           <View key={reason} className="mt-1.5 self-start bg-primary px-1.5 py-0.5">
-            <Text variant="label" numberOfLines={1} className="text-[9px] leading-3 text-paper">
+            <Text variant="label" size="xs" numberOfLines={1} className="leading-3 text-paper">
               {reason}
             </Text>
           </View>
@@ -218,7 +218,7 @@ export function RAEventRow({
         <View className="mt-2 flex-row flex-wrap items-center gap-x-3 gap-y-1">
           <RAStamp />
           {!!event.attending && (
-            <Text variant="label" className="text-[9px] text-paper/60">
+            <Text variant="label" size="xs" className="text-paper/60">
               {event.attending.toLocaleString()} going
             </Text>
           )}

@@ -118,7 +118,7 @@ function SignInPromptModal({
               <View key={reason.title} className="flex-row items-start gap-3">
                 <Icon name={reason.icon} size={20} className="text-primary" />
                 <View className="flex-1 gap-1">
-                  <Text variant="label" className="text-[11px] font-bold text-paper">
+                  <Text variant="label" size="md" className="font-bold text-paper">
                     {reason.title}
                   </Text>
                   <Text className="text-sm leading-5 text-paper/75">{reason.body}</Text>

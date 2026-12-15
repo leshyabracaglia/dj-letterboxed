@@ -200,7 +200,7 @@ function TicketScreen({ children, footer }: { children: ReactNode; footer?: Reac
             <FieldLabel className="text-ink/60">{issued}</FieldLabel>
           </View>
           <View className="gap-1 pr-20">
-            <Text variant="label" className="text-[10px] text-ink/60">
+            <Text variant="label" size="sm" className="text-ink/60">
               BeatBox&apos;d presents
             </Text>
             <Text variant="display" className="text-[40px] uppercase text-ink" style={{ fontFamily: HEADLINE_FONT }}>

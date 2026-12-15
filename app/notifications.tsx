@@ -3,7 +3,7 @@ import { Link, router, Stack } from "expo-router";
 import { useEffect, useRef } from "react";
 import { FlatList, Pressable, View } from "react-native";
 
-import { Avatar, Icon, type IconName, Page, Skeleton, Text, usePageContentStyle } from "@/components/ui";
+import { Avatar, EmptyState, Icon, type IconName, Page, Skeleton, Text, usePageContentStyle } from "@/components/ui";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { Notification, UnreadNotificationsResponse } from "@/lib/api/types";
@@ -70,15 +70,12 @@ export default function NotificationsScreen() {
           isSignedIn && isLoading ? (
             <NotificationSkeleton count={6} />
           ) : (
-            <View className="mt-10 items-center gap-2 border border-dashed border-white/20 px-6 py-8">
-              <Icon name="notifications-outline" size={28} className="text-paper/50" />
-              <Text variant="display" className="text-2xl text-paper">
-                Nothing yet
-              </Text>
-              <Text className="text-center text-sm text-paper/60">
-                Follows, likes, comments, tags and IDs people name will show up here.
-              </Text>
-            </View>
+            <EmptyState
+              icon="notifications-outline"
+              title="Nothing yet"
+              message="Follows, likes, comments, tags and IDs people name will show up here."
+              className="mt-10"
+            />
           )
         }
       />

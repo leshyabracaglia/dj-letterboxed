@@ -257,7 +257,7 @@ function DjNightRow({ review, djId, index }: { review: Review; djId: string; ind
           <Text variant="display" className={`text-3xl leading-9 ${paper.textClassName}`} numberOfLines={1}>
             {where}
           </Text>
-          <Text variant="label" className={`text-[11px] ${paper.inkClassName}`}>
+          <Text variant="label" size="md" className={paper.inkClassName}>
             {meta.join(" · ")}
           </Text>
         </View>

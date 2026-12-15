@@ -20,7 +20,7 @@ export const LOGO = require("@/assets/logo-mark.png");
  * stub's labels. */
 export function FieldLabel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <Text variant="label" className={`text-[10px] ${className}`}>
+    <Text variant="label" size="sm" className={className}>
       {children}
     </Text>
   );

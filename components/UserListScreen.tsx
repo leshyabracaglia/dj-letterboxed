@@ -2,7 +2,17 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 import { FlatList, Pressable, View } from "react-native";
 
-import { Avatar, Icon, Page, Skeleton, Text, useIsDesktopWeb, usePageContentStyle } from "@/components/ui";
+import {
+  Avatar,
+  EmptyState,
+  Hairline,
+  Icon,
+  Page,
+  Skeleton,
+  Text,
+  useIsDesktopWeb,
+  usePageContentStyle,
+} from "@/components/ui";
 import { unwrap, useApi } from "@/lib/api/client";
 import { useUserProfile } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
@@ -34,6 +44,7 @@ const USER_LIST_TYPE_COPY = {
 // avatars, so the column of faces reads as one.
 const AVATAR_SIZE = 40;
 const DIVIDER_INSET = AVATAR_SIZE + 12;
+const RowDivider = () => <Hairline inset={DIVIDER_INSET} />;
 
 function UserRow({ user }: { user: User }) {
   // A display name leads when there is one; the handle is always there.
@@ -47,7 +58,7 @@ function UserRow({ user }: { user: User }) {
             {user.displayName || `@${user.username}`}
           </Text>
           {!!subtitle && (
-            <Text numberOfLines={1} variant="label" className="text-[10px] text-paper/50">
+            <Text numberOfLines={1} variant="label" size="sm" className="text-paper/50">
               {subtitle}
             </Text>
           )}
@@ -56,10 +67,6 @@ function UserRow({ user }: { user: User }) {
       </Pressable>
     </Link>
   );
-}
-
-function Divider() {
-  return <View className="h-px bg-paper/[0.08]" style={{ marginLeft: DIVIDER_INSET }} />;
 }
 
 function UserRowSkeleton() {
@@ -111,7 +118,7 @@ export function UserListScreen({ userListMode }: { userListMode: UserListType })
         data={list ?? []}
         keyExtractor={(user) => user.id}
         renderItem={({ item: user }) => <UserRow user={user} />}
-        ItemSeparatorComponent={Divider}
+        ItemSeparatorComponent={RowDivider}
         ListHeaderComponent={
           <View className="mb-1 gap-1">
             {/* Desktop web has no stack header, so the title goes here. */}
@@ -120,7 +127,7 @@ export function UserListScreen({ userListMode }: { userListMode: UserListType })
                 {title}
               </Text>
             )}
-            <Text variant="label" className="text-[11px] text-paper/50">
+            <Text variant="label" size="md" className="text-paper/50">
               @{username}
               {!!count && ` · ${count} ${count === 1 ? "person" : "people"}`}
             </Text>
@@ -128,15 +135,12 @@ export function UserListScreen({ userListMode }: { userListMode: UserListType })
         }
         ListEmptyComponent={
           list ? (
-            <View className="mt-4 items-center gap-2 border border-dashed border-white/20 px-6 py-8">
-              <Icon name="people-outline" size={28} className="text-paper/50" />
-              <Text className="text-center text-sm text-paper/60">{isYours ? emptyYours : empty}</Text>
-            </View>
+            <EmptyState icon="people-outline" message={isYours ? emptyYours : empty} className="mt-4" />
           ) : (
             <View>
               {Array.from({ length: 6 }).map((_, i) => (
                 <View key={i}>
-                  {i > 0 && <Divider />}
+                  {i > 0 && <RowDivider />}
                   <UserRowSkeleton />
                 </View>
               ))}

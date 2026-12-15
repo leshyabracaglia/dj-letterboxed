@@ -375,7 +375,7 @@ export default function CreateReviewScreen() {
           )}
         </View>
         {!!state.filledFrom && (
-          <Text variant="label" className="mt-3 text-[10px] text-paper/60">
+          <Text variant="label" size="sm" className="mt-3 text-paper/60">
             Filled from {state.filledFrom} · tap anything to fix it
           </Text>
         )}
@@ -564,7 +564,7 @@ function ExtraHeader({ label, aside, onRemove }: { label: string; aside?: string
         <FieldLabel>{label}</FieldLabel>
       </View>
       {!!aside && (
-        <Text variant="label" className="text-[10px] text-paper/50">
+        <Text variant="label" size="sm" className="text-paper/50">
           {aside}
         </Text>
       )}
@@ -576,7 +576,7 @@ function ExtraHeader({ label, aside, onRemove }: { label: string; aside?: string
         className="flex-row items-center gap-1 active:opacity-60"
       >
         <Icon name="close" size={14} className="text-paper/60" />
-        <Text variant="label" className="text-[10px] text-paper/60">
+        <Text variant="label" size="sm" className="text-paper/60">
           Remove
         </Text>
       </Pressable>

@@ -146,7 +146,7 @@ function StoryCard({
 
             <Text
               variant="display"
-              className={`${paper.inkClassName}`}
+              className={paper.inkClassName}
               style={{ fontSize: u(16), lineHeight: u(18), marginTop: u(16) }}
             >
               {label}

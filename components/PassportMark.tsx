@@ -11,7 +11,7 @@ export function PassportMark({ visits }: { visits: number }) {
       <View
         className={`h-2.5 w-2.5 rounded-full border-[1.5px] ${visits ? "border-paper" : "border-dashed border-paper/50"}`}
       />
-      <Text variant="label" className={`text-[9px] ${visits ? "text-paper" : "text-paper/50"}`}>
+      <Text variant="label" size="xs" className={visits ? "text-paper" : "text-paper/50"}>
         {visits > 1 ? `In your passport · ${visits} nights` : visits ? "In your passport" : "New club"}
       </Text>
     </View>

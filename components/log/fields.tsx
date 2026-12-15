@@ -17,7 +17,7 @@ export const NO_WEB_OUTLINE = isWeb ? ({ outlineStyle: "none" } as object) : und
 // stub's labels.
 export function FieldLabel({ children }: { children: ReactNode }) {
   return (
-    <Text variant="label" className="text-[11px] text-paper/60">
+    <Text variant="label" size="md" className="text-paper/60">
       {children}
     </Text>
   );
@@ -156,7 +156,7 @@ export function SheetRow({
           {title}
         </Text>
         {!!subtitle && (
-          <Text numberOfLines={1} variant="label" className="mt-0.5 text-[10px] text-paper/60">
+          <Text numberOfLines={1} variant="label" size="sm" className="mt-0.5 text-paper/60">
             {subtitle}
           </Text>
         )}
@@ -168,7 +168,7 @@ export function SheetRow({
 
 export function SheetSectionLabel({ children }: { children: ReactNode }) {
   return (
-    <Text variant="label" className="px-4 pb-1 pt-2 text-[10px] text-paper/50">
+    <Text variant="label" size="sm" className="px-4 pb-1 pt-2 text-paper/50">
       {children}
     </Text>
   );

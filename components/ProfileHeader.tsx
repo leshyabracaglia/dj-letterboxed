@@ -8,7 +8,7 @@ import { pluralWord } from "@/lib/format";
 import type { User, UserProfile } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
 import { StatsSummary } from "./StatsSummary";
-import { ChannelLabel, FadeInView, FitText, Icon, Skeleton, Text } from "./ui";
+import { ChannelLabel, FadeInView, FitText, Icon, Skeleton, Stat, Text } from "./ui";
 
 const PHOTO_SIZE = 112;
 
@@ -120,7 +120,7 @@ export function ProfileIdentity({
           {`@${username}`}
         </FitText>
       </View>
-      <Text variant="label" className="text-[11px] text-paper/60">
+      <Text variant="label" size="md" className="text-paper/60">
         {[city?.trim(), `Since ${since}`].filter(Boolean).join(" · ")}
       </Text>
     </>
@@ -152,27 +152,11 @@ function AvatarViewer({ uri, visible, onClose }: { uri: string; visible: boolean
   );
 }
 
-// One of the big counts across the top: the number over its label.
-function Stat({ value, label }: { value: number | undefined; label: string }) {
-  return (
-    <View className="flex-1 items-center">
-      {value === undefined ? (
-        <Skeleton className="h-8 w-10" />
-      ) : (
-        <Text className="pt-1.5 font-numeric text-[40px] leading-[42px] text-paper">{value}</Text>
-      )}
-      <Text variant="label" className="text-[10px] text-paper/50">
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 // One printed count: the number in white, the word dimmed.
 function FollowCount({ count, word }: { count: number; word: string }) {
   return (
-    <Text variant="label" className="text-[11px] text-paper/50">
-      <Text variant="label" className="text-[11px] text-paper">
+    <Text variant="label" size="md" className="text-paper/50">
+      <Text variant="label" size="md" className="text-paper">
         {count}
       </Text>{" "}
       {word}

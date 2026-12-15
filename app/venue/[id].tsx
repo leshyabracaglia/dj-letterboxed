@@ -3,7 +3,6 @@ import { FlatList, Linking, Pressable, View } from "react-native";
 
 import { DetailPage } from "@/components/DetailPage";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
-import { SectionHead } from "@/components/SectionHead";
 import {
   Avatar,
   EmptyState,
@@ -11,8 +10,11 @@ import {
   FitText,
   Icon,
   PaperCardSeparator,
+  PlaceLabel,
+  SectionTitle,
   Skeleton,
   Stamp,
+  Stat,
   StampSlot,
   Text,
   usePageContentStyle,
@@ -28,24 +30,19 @@ function VenueHeading({ venue }: { venue: VenueDetail["venue"] }) {
   const street = venue.address?.split(",")[0]?.trim();
   return (
     <View className="gap-1.5">
-      <View className="flex-row items-center gap-1">
-        <Icon name="location-sharp" size={12} className="text-primary-dark" />
-        <Text variant="label" className="text-[11px] text-primary-dark" numberOfLines={1}>
-          {venue.city ?? "Venue"}
-        </Text>
-      </View>
+      <PlaceLabel size="md">{venue.city ?? "Venue"}</PlaceLabel>
       <FitText fontSize={60} numberOfLines={3} className="uppercase text-paper" headline>
         {venue.name}
       </FitText>
       {!!street && street !== venue.name && (
-        <Text variant="label" className="text-[11px] text-paper/55" numberOfLines={2}>
+        <Text variant="label" size="md" className="text-paper/55" numberOfLines={2}>
           {venue.address}
         </Text>
       )}
       <MapsButton venue={venue} />
       {/* Google's terms require crediting Places data wherever it's shown. */}
       {!!venue.googlePlaceId && (
-        <Text variant="label" className="text-[9px] text-paper/30">
+        <Text variant="label" size="xs" className="text-paper/30">
           Venue details from Google Maps
         </Text>
       )}
@@ -73,23 +70,11 @@ function MapsButton({ venue }: { venue: VenueDetail["venue"] }) {
       className="mt-2 flex-row items-center gap-2 self-start border-2 border-paper/80 px-3 py-2 active:bg-paper/10"
     >
       <Icon name="location-sharp" size={14} className="text-paper" />
-      <Text variant="label" className="text-[11px] text-paper">
+      <Text variant="label" size="md" className="text-paper">
         View in Google Maps
       </Text>
       <Icon name="arrow-forward" size={13} className="text-paper/70" />
     </Pressable>
-  );
-}
-
-// One of the counts across the page: the number over its printed label.
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <View className="flex-1 items-center">
-      <Text className="pt-1.5 font-numeric text-[40px] leading-[42px] text-paper">{value}</Text>
-      <Text variant="label" className="text-[10px] text-paper/50">
-        {label}
-      </Text>
-    </View>
   );
 }
 
@@ -125,7 +110,7 @@ function YourPassport({ venue }: { venue: VenueDetail["venue"] }) {
         <Text variant="display" className="text-xl leading-6 text-paper">
           {visits ? "In your passport" : "Not in your passport yet"}
         </Text>
-        <Text variant="label" className="text-[10px] leading-4 text-paper/55">
+        <Text variant="label" size="sm" className="leading-4 text-paper/55">
           {visits ? `You've been ${visits === 1 ? "once" : `${visits} times`}` : "Check in or log a night to stamp it"}
         </Text>
       </View>
@@ -139,13 +124,13 @@ function FriendsHere({ friends }: { friends: VenueDetail["checkIns"]["friends"] 
   if (!friends.length) return null;
   return (
     <View className="mt-6 gap-2.5">
-      <SectionHead title="Friends who've been" meta={plural(friends.length, "friend")} />
+      <SectionTitle meta={plural(friends.length, "friend")}>Friends who&apos;ve been</SectionTitle>
       <View className="flex-row flex-wrap gap-4">
         {friends.map((friend) => (
           <Link key={friend.id} href={ROUTES.USER(friend.username)} asChild>
             <Pressable className="items-center gap-1.5 active:opacity-80" accessibilityLabel={`@${friend.username}`}>
               <Avatar uri={friend.avatarUrl} name={friend.username} size={48} />
-              <Text variant="label" className="max-w-16 text-[9px] text-paper/70" numberOfLines={1}>
+              <Text variant="label" size="xs" className="max-w-16 text-paper/70" numberOfLines={1}>
                 @{friend.username}
               </Text>
             </Pressable>
@@ -209,7 +194,7 @@ function VenueDetailList({ data }: { data: VenueDetail }) {
           <FriendsHere friends={data.checkIns.friends} />
           {!!data.recentReviews.length && (
             <View className="mt-6">
-              <SectionHead title="Recent nights" />
+              <SectionTitle>Recent nights</SectionTitle>
             </View>
           )}
           <View className="h-4" />

@@ -188,11 +188,11 @@ function CommentRow({ comment, isMine, onDelete }: { comment: ReviewComment; isM
       <View className="flex-1 gap-1">
         <View className="flex-row items-center gap-2">
           <Pressable onPress={openProfile} disabled={!user} className="shrink active:opacity-80">
-            <Text variant="label" className="text-[11px] font-bold text-paper" numberOfLines={1}>
+            <Text variant="label" size="md" className="font-bold text-paper" numberOfLines={1}>
               @{user?.username ?? "someone"}
             </Text>
           </Pressable>
-          <Text variant="label" className="text-[10px] text-paper/45">
+          <Text variant="label" size="sm" className="text-paper/45">
             {pending ? "Posting…" : formatTimeAgo(comment.createdAt)}
           </Text>
         </View>

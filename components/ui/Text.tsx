@@ -33,13 +33,23 @@ const VARIANT_CLASS = {
   label: "font-mono uppercase tracking-widest",
 } as const;
 
+// A `label`'s sizes: `xs` for the tiniest print (a strip on a card),
+// `sm` for most labels, `md` for one that's read first (a date line,
+// an action).
+const LABEL_SIZE = {
+  xs: "text-[9px]",
+  sm: "text-[10px]",
+  md: "text-[11px]",
+} as const;
+
 export function Text({
   variant = "body",
+  size,
   className = "",
   style,
   ...props
-}: TextProps & { variant?: keyof typeof VARIANT_CLASS; className?: string }) {
-  const classes = `${VARIANT_CLASS[variant]} ${className}`.trim();
+}: TextProps & { variant?: keyof typeof VARIANT_CLASS; size?: keyof typeof LABEL_SIZE; className?: string }) {
+  const classes = `${VARIANT_CLASS[variant]} ${size ? LABEL_SIZE[size] : ""} ${className}`.replace(/\s+/g, " ").trim();
   const fontFamily = resolveFontFamily(classes);
   return <RNText className={classes} style={fontFamily ? [{ fontFamily }, style] : style} {...props} />;
 }

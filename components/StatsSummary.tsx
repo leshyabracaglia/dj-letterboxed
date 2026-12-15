@@ -2,8 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { ListFormSheet } from "./ListFormSheet";
-import { SectionHead } from "./SectionHead";
-import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, Sheet, Skeleton, Stamp, Text } from "./ui";
+import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, SectionTitle, Sheet, Skeleton, Stamp, Text } from "./ui";
 import { router } from "expo-router";
 
 import { errorMessage, unwrap, useApi } from "@/lib/api/client";
@@ -64,7 +63,7 @@ function SeenDjs({ stats }: { stats: UserStats }) {
               <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
                 {dj.name}
               </Text>
-              <Text variant="label" className="mt-0.5 text-[10px] text-paper/50">
+              <Text variant="label" size="sm" className="mt-0.5 text-paper/50">
                 {shortDate(lastSeenAt)}
               </Text>
             </Pressable>
@@ -76,9 +75,9 @@ function SeenDjs({ stats }: { stats: UserStats }) {
               <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
                 {dj.name}
               </Text>
-              <Text variant="label" className="mt-0.5 text-[10px] text-paper/50">
+              <Text variant="label" size="sm" className="mt-0.5 text-paper/50">
                 Seen{" "}
-                <Text variant="label" className="text-[10px] text-paper">
+                <Text variant="label" size="sm" className="text-paper">
                   {timesSeen}
                 </Text>
               </Text>
@@ -273,11 +272,12 @@ function Lists({ username, isSelf }: { username: string; isSelf: boolean }) {
   if (!lists?.length) return null;
   return (
     <View>
-      <SectionHead
-        title="Lists"
+      <SectionTitle
         meta={plural(lists.length, "list")}
         action={isSelf ? { label: "New list", onPress: () => setCreating(true) } : undefined}
-      />
+      >
+        Lists
+      </SectionTitle>
       <View className="mt-2 gap-2">
         {lists.map((list) => (
           <Pressable
@@ -298,7 +298,7 @@ function Lists({ username, isSelf }: { username: string; isSelf: boolean }) {
               <Text variant="display" className="text-xl leading-6 text-paper" numberOfLines={1}>
                 {list.title}
               </Text>
-              <Text variant="label" className="text-[10px] text-paper/50">
+              <Text variant="label" size="sm" className="text-paper/50">
                 {plural(list.itemCount, "entry", "entries")}
               </Text>
             </View>
@@ -508,13 +508,14 @@ function Passport({ stamps }: { stamps: UserStats["passport"] }) {
   };
   return (
     <View>
-      <SectionHead
-        title="Passport"
+      <SectionTitle
         meta={[plural(stamps.length, "club"), cities.size && plural(cities.size, "city", "cities")]
           .filter(Boolean)
           .join(" · ")}
         action={stamps.length > PASSPORT_SHOWN ? { label: "See all", onPress: () => setOpen(true) } : undefined}
-      />
+      >
+        Passport
+      </SectionTitle>
       <View className="mt-3">
         <PassportPage spread stamps={newestFirst.slice(0, PASSPORT_SHOWN)} total={stamps.length} onPress={visit} />
       </View>

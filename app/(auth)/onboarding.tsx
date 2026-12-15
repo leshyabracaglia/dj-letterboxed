@@ -221,7 +221,7 @@ export default function OnboardingScreen() {
           </View>
           <View className="overflow-hidden border-t border-paper/10 px-4 pb-4 pt-2.5">
             {machineLines(displayUsername || me?.username || "").map((line) => (
-              <Text key={line} numberOfLines={1} variant="label" className="text-[10px] leading-4 text-paper/45">
+              <Text key={line} numberOfLines={1} variant="label" size="sm" className="leading-4 text-paper/45">
                 {line}
               </Text>
             ))}

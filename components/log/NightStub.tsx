@@ -87,7 +87,8 @@ export function NightStub({
                 <Pressable onPress={() => onEdit("venue")} hitSlop={6} className="active:opacity-60">
                   <Text
                     variant="label"
-                    className={`text-[11px] font-bold ${venueName ? "text-ink" : "text-danger underline"}`}
+                    size="md"
+                    className={`font-bold ${venueName ? "text-ink" : "text-danger underline"}`}
                   >
                     {venueName ?? "Where was it?"}
                   </Text>
@@ -95,7 +96,7 @@ export function NightStub({
               </Animated.View>
             )}
             {titledByEvent && (
-              <Text variant="label" className="text-[11px] font-bold text-ink">
+              <Text variant="label" size="md" className="font-bold text-ink">
                 {" — "}
               </Text>
             )}
@@ -105,7 +106,7 @@ export function NightStub({
               accessibilityLabel="Change the date"
               className="flex-row items-center gap-1 active:opacity-60"
             >
-              <Text variant="label" className="text-[11px] font-bold text-ink">
+              <Text variant="label" size="md" className="font-bold text-ink">
                 {dateLabel} · {whenLabel(draft)}
               </Text>
               <Icon name="chevron-down" size={11} className="text-ink" />
@@ -136,7 +137,7 @@ export function NightStub({
                 )}
               </Pressable>
               {venueMissing && !venueName && (
-                <Text variant="label" className="mt-1 text-[10px] text-danger">
+                <Text variant="label" size="sm" className="mt-1 text-danger">
                   Pick the venue to post
                 </Text>
               )}
@@ -145,7 +146,7 @@ export function NightStub({
 
           {!titledByEvent && (
             <Pressable onPress={() => onEdit("event")} hitSlop={6} className="self-start py-1 active:opacity-60">
-              <Text variant="label" className="text-[10px] text-ink/60">
+              <Text variant="label" size="sm" className="text-ink/60">
                 + Party name
               </Text>
             </Pressable>
@@ -153,7 +154,7 @@ export function NightStub({
         </View>
 
         <View className="gap-2">
-          <Text variant="label" className="text-[10px] text-ink/60">
+          <Text variant="label" size="sm" className="text-ink/60">
             {listed ? "Who played · tap the sets you caught" : "Who played"}
           </Text>
           <View className="flex-row flex-wrap gap-1.5">
@@ -165,7 +166,7 @@ export function NightStub({
                 onPress={onAddDj}
                 className="border-[1.5px] border-dashed border-ink/40 px-2.5 py-2 active:opacity-60"
               >
-                <Text variant="label" className="text-[11px] text-ink">
+                <Text variant="label" size="md" className="text-ink">
                   + Add a DJ
                 </Text>
               </Pressable>
@@ -175,7 +176,7 @@ export function NightStub({
         </View>
 
         <View className="gap-1.5">
-          <Text variant="label" className="text-[10px] text-ink/60">
+          <Text variant="label" size="sm" className="text-ink/60">
             How was it
           </Text>
           <LinedInput
@@ -199,7 +200,7 @@ export function NightStub({
             onPress={() => onOpenExtra(extra)}
             className="h-10 justify-center px-1.5 active:opacity-60"
           >
-            <Text variant="label" className="text-[10px] text-ink">
+            <Text variant="label" size="sm" className="text-ink">
               + {label}
             </Text>
           </Pressable>
@@ -227,7 +228,7 @@ function DjChip({ entry, onPress }: { entry: DraftLineupEntry; onPress: () => vo
       }`}
     >
       {on && entry.listed && <Icon name="checkmark" size={12} className="text-paper" />}
-      <Text variant="label" className={`text-[11px] ${on ? "text-paper" : "text-ink/45"}`}>
+      <Text variant="label" size="md" className={on ? "text-paper" : "text-ink/45"}>
         {name}
       </Text>
       {!entry.listed && <Icon name="close" size={12} className="text-paper" />}

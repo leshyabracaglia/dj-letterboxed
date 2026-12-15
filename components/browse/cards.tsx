@@ -10,8 +10,8 @@ import {
   EmptyState,
   FitText,
   GenreTags,
-  Icon,
   Photo,
+  PlaceLabel,
   Skeleton,
   skeletonTone,
   Stamp,
@@ -53,19 +53,12 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
     <Card href={ROUTES.VENUE(venue.id)}>
       <View className="flex-row items-center gap-4">
         <View className="flex-1 gap-1.5">
-          {!!venue.city && (
-            <View className="flex-row items-center gap-1">
-              <Icon name="location-sharp" size={11} className="text-primary-dark" />
-              <Text variant="label" className="text-[10px] text-primary-dark" numberOfLines={1}>
-                {venue.city}
-              </Text>
-            </View>
-          )}
+          {!!venue.city && <PlaceLabel>{venue.city}</PlaceLabel>}
           <FitText fontSize={30} numberOfLines={2} className="uppercase text-paper" headline>
             {venue.name}
           </FitText>
           {!!street && street !== venue.name && (
-            <Text variant="label" className="text-[10px] text-paper/45" numberOfLines={1}>
+            <Text variant="label" size="sm" className="text-paper/45" numberOfLines={1}>
               {street}
             </Text>
           )}
@@ -143,18 +136,11 @@ export function UserRow({ user, isSelf, followedBy }: { user: User; isSelf: bool
             )}
           </View>
           <View className="flex-1 gap-1">
-            <View className="flex-row items-baseline gap-2">
+            <View className="flex-row items-center gap-2">
               <Text variant="display" className="shrink text-[22px] leading-[22px] text-paper" numberOfLines={1}>
                 @{user.username}
               </Text>
-              {!!user.city && (
-                <View className="shrink-0 flex-row items-center gap-0.5">
-                  <Icon name="location-sharp" size={11} className="text-primary-dark" />
-                  <Text variant="display" className="text-base leading-4 text-primary-dark" numberOfLines={1}>
-                    {user.city}
-                  </Text>
-                </View>
-              )}
+              {!!user.city && <PlaceLabel>{user.city}</PlaceLabel>}
             </View>
             {!!user.bio && (
               <Text className="text-[13px] leading-[18px] text-paper/80" numberOfLines={1}>
@@ -172,10 +158,6 @@ export function UserRow({ user, isSelf, followedBy }: { user: User; isSelf: bool
       {!isSelf && <FollowButton userId={user.id} />}
     </View>
   );
-}
-
-export function Hairline() {
-  return <View className="h-px bg-paper/[0.12]" />;
 }
 
 // `stamp` for venues: a stamp on the right instead of a photo on the left.

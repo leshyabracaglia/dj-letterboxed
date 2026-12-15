@@ -6,7 +6,6 @@ import {
   BrowseCardSkeleton,
   DjCard,
   EventCard,
-  Hairline,
   ListEmpty,
   SuggestionsLabel,
   UserRow,
@@ -16,6 +15,7 @@ import { CrateDj, CrateSeparator, CrateSkeleton, PopularDjFeature } from "@/comp
 import { useSuggestedPeople } from "@/components/browse/useSuggestedPeople";
 import {
   CardSeparator,
+  Hairline,
   KEYBOARD_DISMISS_PROPS,
   Page,
   SegmentedTabs,
