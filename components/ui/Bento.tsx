@@ -101,7 +101,6 @@ export function BentoHero({
   return (
     <PressScale
       onPress={onPress}
-      scaleTo={0.985}
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel ?? title}
       className="h-[300px] overflow-hidden border border-white/10"
@@ -133,7 +132,6 @@ export function BentoHalf({ image, title, index, onPress, accessibilityLabel, ch
   return (
     <PressScale
       onPress={onPress}
-      scaleTo={0.97}
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel ?? title}
       className="flex-1 border border-white/10 bg-zine-panel"
@@ -151,7 +149,6 @@ export function BentoWide({ image, title, index, onPress, accessibilityLabel, ch
   return (
     <PressScale
       onPress={onPress}
-      scaleTo={0.985}
       accessibilityRole="link"
       accessibilityLabel={accessibilityLabel ?? title}
       className="flex-row items-center gap-3 bg-zine-purple p-3"

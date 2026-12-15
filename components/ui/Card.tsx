@@ -124,9 +124,7 @@ export function Card({
 
   return (
     <Link href={href} asChild>
-      <PressScale scaleTo={0.985} className="shadow-lg shadow-black/60">
-        {paper}
-      </PressScale>
+      <PressScale className="shadow-lg shadow-black/60">{paper}</PressScale>
     </Link>
   );
 }

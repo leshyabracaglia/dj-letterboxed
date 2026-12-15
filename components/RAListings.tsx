@@ -169,7 +169,6 @@ export function RAEventRow({
     <PressScale
       onPress={onPress}
       disabled={disabled}
-      scaleTo={0.985}
       className="flex-row gap-3 border border-white/10 bg-zine-panel/90 p-2"
     >
       {event.flyerUrl ? (

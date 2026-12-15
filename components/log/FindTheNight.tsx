@@ -143,6 +143,39 @@ function checkInPlace(venue: NearbyVenue): CheckInPlace {
   return venue.id ? { venueId: venue.id } : { placeId: venue.placeId ?? "" };
 }
 
+// One of the small side-by-side actions under the search (checking in,
+// logging a track): an icon and a word or two, so the search stays the
+// main thing on the tab.
+function CompactAction({
+  icon,
+  label,
+  accessibilityLabel,
+  onPress,
+  primary = false,
+}: {
+  icon: IconName;
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  primary?: boolean;
+}) {
+  return (
+    <PressScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      className={`h-11 min-w-[45%] flex-1 flex-row items-center justify-center gap-2 border-2 bg-ink/70 px-3 ${
+        primary ? "border-primary/60" : "border-white/10"
+      }`}
+    >
+      <Icon name={icon} size={16} className={primary ? "text-primary" : "text-paper/80"} />
+      <Text variant="display" numberOfLines={1} className="text-lg leading-5 text-paper">
+        {label}
+      </Text>
+    </PressScale>
+  );
+}
+
 // Not about a night: posting a track you love or have had on repeat, to
 // your profile and your followers' feeds. Signed out, it asks for an
 // account first.
@@ -157,26 +190,12 @@ function TrackPostStrip() {
       : promptSignIn({ trigger: "log_track", title: "Post what's on repeat", message: "Make an account to post it." });
   return (
     <>
-      <PressScale
-        onPress={open}
-        scaleTo={0.98}
-        accessibilityRole="button"
+      <CompactAction
+        icon={posted ? "checkmark-circle" : "musical-notes"}
+        label={posted ? "Log another track" : "Log a track"}
         accessibilityLabel={posted ? "Posted. Log another track" : "Not about a night? Log a track"}
-        className="flex-row items-center gap-3 border-2 border-white/10 bg-ink/70 px-3 py-2.5"
-      >
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-zine-red">
-          <Icon name={posted ? "checkmark-circle" : "musical-notes"} size={16} className="text-paper" />
-        </View>
-        <View className="flex-1">
-          <Text variant="display" className="text-lg leading-5 text-paper">
-            {posted ? "Posted. Log another?" : "Not about a night? Log a track"}
-          </Text>
-          <Text className="text-xs leading-4 text-paper/60">
-            {posted ? "It's on your profile and in your followers' feeds." : "Something you love or have on repeat."}
-          </Text>
-        </View>
-        <Icon name="arrow-forward" size={18} className="text-paper/70" />
-      </PressScale>
+        onPress={open}
+      />
       {sheet && <TrackPostSheet onClose={() => setSheet(false)} onPosted={() => setPosted(true)} />}
     </>
   );
@@ -259,7 +278,7 @@ function CheckInStrip() {
   if (checkIn.data) {
     const friends = checkIn.data.friendsHere;
     return (
-      <View className="flex-row items-center gap-3 border-2 border-primary bg-ink px-3 py-3">
+      <View className="w-full flex-row items-center gap-3 border-2 border-primary bg-ink px-3 py-3">
         <Icon name="checkmark-circle" size={22} className="text-primary" />
         <View className="flex-1">
           <Text variant="display" className="text-xl leading-5 text-paper">
@@ -279,24 +298,13 @@ function CheckInStrip() {
   }
   return (
     <>
-      <PressScale
-        onPress={open}
-        scaleTo={0.98}
-        accessibilityRole="button"
+      <CompactAction
+        icon="location-sharp"
+        label="Check in"
         accessibilityLabel="Out right now? Check in"
-        className="flex-row items-center gap-3 border-2 border-primary/60 bg-ink/70 px-3 py-2.5"
-      >
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
-          <Icon name="location-sharp" size={16} className="text-paper" />
-        </View>
-        <View className="flex-1">
-          <Text variant="display" className="text-lg leading-5 text-paper">
-            Out right now? Check in
-          </Text>
-          <Text className="text-xs leading-4 text-paper/60">Your log of tonight shows as verified.</Text>
-        </View>
-        <Icon name="arrow-forward" size={18} className="text-primary" />
-      </PressScale>
+        onPress={open}
+        primary
+      />
       {sheet && (
         <Sheet title="Where are you?" onClose={() => setSheet(false)}>
           <View className="gap-3 px-4 pb-2 pt-3">
@@ -456,7 +464,7 @@ export function FindTheNight({
         {!query && !!drafts && (
           <>
             {drafts}
-            <View className="mt-6" />
+            <View className="mt-4" />
           </>
         )}
         <FieldLabel>Who, where, or what party?</FieldLabel>
@@ -487,18 +495,12 @@ export function FindTheNight({
             onPress={() => setRangeIndex((i) => (i + 1) % RANGES.length)}
           />
         </View>
-        {/* Checking in needs an account (it's kept against it). */}
-        {!query && isSignedIn && (
-          <>
-            <View className="mt-4" />
-            <CheckInStrip />
-          </>
-        )}
         {!query && (
-          <>
-            <View className="mt-2" />
+          <View className="mt-4 flex-row flex-wrap gap-2">
+            {/* Checking in needs an account (it's kept against it). */}
+            {isSignedIn && <CheckInStrip />}
             <TrackPostStrip />
-          </>
+          </View>
         )}
 
         {(isLoading || (locating && !area)) && (

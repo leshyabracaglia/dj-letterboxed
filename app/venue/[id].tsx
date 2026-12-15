@@ -160,7 +160,6 @@ function VenueMap({ venue }: { venue: VenueDetail["venue"] }) {
   return (
     <PressScale
       onPress={() => openMaps(url)}
-      scaleTo={0.985}
       accessibilityRole="link"
       accessibilityLabel={`${venue.name} in Google Maps`}
       className="mt-4 overflow-hidden border border-white/10 bg-zine-panel"
