@@ -45,6 +45,8 @@ import { needsOnboarding } from "@/lib/user";
 // The log tab: find the night, then fill in its stub (where and when, who
 // played, how it was), with tracks, tags, friends and set notes behind links. The
 // form's pieces (and its state, useLogForm) live in components/log/.
+const DEFAULT_EXTRAS: StubExtra[] = ["tags"];
+
 export default function CreateReviewScreen() {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -53,7 +55,8 @@ export default function CreateReviewScreen() {
   const djInputRef = useRef<TextInputInstance>(null);
   const [shake] = useState(() => new Animated.Value(0));
   // The stub's extras (tracks, tags, friends, set notes) opened this time.
-  const [openedExtras, setOpenedExtras] = useState<StubExtra[]>([]);
+  // Tags start open, the quickest thing to add, and can still be taken off.
+  const [openedExtras, setOpenedExtras] = useState<StubExtra[]>(DEFAULT_EXTRAS);
 
   const { me, isSignedIn } = useCurrentUser();
   // Signed out and tried to post: asked to make an account, with the night
@@ -358,7 +361,7 @@ export default function CreateReviewScreen() {
             onPress={() => {
               // Kept as a draft, listed on the search.
               autosave.flush();
-              setOpenedExtras([]);
+              setOpenedExtras(DEFAULT_EXTRAS);
               dispatch({ type: "reset" });
             }}
             hitSlop={8}

@@ -71,9 +71,14 @@ export function NightStub({
     .join(".")}`;
   const eventName = eventPickName(draft.eventPick);
   const venueName = draft.venuePick && venuePickName(draft.venuePick);
-  // A party's name is the title, with the venue in the top line; without
-  // one, the venue is the title.
+  // Headlined like the posted card will be: the party's name, else who
+  // played, with the venue in the top line; with neither, the venue. Until
+  // sets are ticked off, an RA lineup stands in, faded.
+  const caught = lineup.filter((entry) => entry.caught);
+  const djNames = (caught.length ? caught : lineup).map((entry) => artistPickName(entry.pick));
   const titledByEvent = !!eventName;
+  const titledByDjs = !titledByEvent && !!djNames.length;
+  const venueOnTop = titledByEvent || titledByDjs;
   const listed = lineup.some((entry) => entry.listed);
 
   return (
@@ -82,7 +87,7 @@ export function NightStub({
       <View className="gap-5 px-3.5 pb-5 pt-4">
         <View className="gap-1.5">
           <View className="flex-row flex-wrap items-center">
-            {titledByEvent && (
+            {venueOnTop && (
               <Animated.View style={{ transform: [{ translateX: shake }] }}>
                 <Pressable onPress={() => onEdit("venue")} hitSlop={6} className="active:opacity-60">
                   <Text
@@ -95,7 +100,7 @@ export function NightStub({
                 </Pressable>
               </Animated.View>
             )}
-            {titledByEvent && (
+            {venueOnTop && (
               <Text variant="label" size="md" className="font-bold text-ink">
                 {" — "}
               </Text>
@@ -119,6 +124,10 @@ export function NightStub({
                 {eventName}
               </FitText>
             </Pressable>
+          ) : titledByDjs ? (
+            <FitText fontSize={40} numberOfLines={3} className={caught.length ? "text-ink" : "text-ink/35"} headline>
+              {djNames.join(" · ")}
+            </FitText>
           ) : (
             <Animated.View style={{ transform: [{ translateX: shake }] }}>
               <Pressable

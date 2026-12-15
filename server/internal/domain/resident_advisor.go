@@ -314,8 +314,14 @@ func (c *RAClient) Event(ctx context.Context, id string) (*RAEvent, error) {
 // venue has no party name, so the log is headed by the venue instead.
 func RAEventName(e RAEvent) string {
 	title := strings.TrimSpace(e.Title)
-	if i := strings.Index(title, ": "); i > 0 {
-		title = strings.TrimSpace(title[:i])
+	// The party's name comes before what's said about who's playing:
+	// "Serum: Dixon", "Mister Saturday Night with Honey Dijon",
+	// "Dekmantel presents Job Jobse", "Sustain-Release - Winter".
+	lower := strings.ToLower(title)
+	for _, sep := range []string{": ", " with ", " w/ ", " presents ", " pres. ", " feat. ", " ft. ", " - ", " – ", " — ", " | "} {
+		if i := strings.Index(lower, sep); i > 0 {
+			title, lower = strings.TrimSpace(title[:i]), lower[:i]
+		}
 	}
 	for _, a := range e.Artists {
 		if name := RAArtistName(a.Name); name != "" && containsWords(title, name) {

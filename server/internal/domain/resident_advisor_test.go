@@ -17,6 +17,11 @@ func TestRAEventName(t *testing.T) {
 		{"Ben UFO: Extended Set", []string{"Ben UFO (extended)"}, ""},
 		{"Ben UFO b2b Joy Orbison: Hessle Audio", []string{"Ben UFO", "Joy Orbison"}, ""},
 		{"Gamechanger: Âme", []string{"Ame"}, "Gamechanger"},
+		{"Mister Saturday Night with Honey Dijon", []string{"Honey Dijon"}, "Mister Saturday Night"},
+		{"Dekmantel presents Job Jobse", []string{"Job Jobse"}, "Dekmantel"},
+		{"Sustain-Release - Winter Edition", nil, "Sustain-Release"},
+		{"Honey Dijon w/ Eli Escobar", []string{"Honey Dijon", "Eli Escobar"}, ""},
+		{"Planetarium | Loner, Batu", []string{"Loner", "Batu"}, "Planetarium"},
 	}
 	for _, tc := range cases {
 		e := RAEvent{Title: tc.title, Venue: venue}
