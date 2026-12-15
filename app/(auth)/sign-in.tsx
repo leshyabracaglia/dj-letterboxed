@@ -139,6 +139,13 @@ export default function SignInScreen() {
     <WallPanelScreen>
       <AuthBrand />
       <AuthTitle className="text-[44px]">Welcome back</AuthTitle>
+      {/* Up top, not in the footer: people new to the app land here too
+          (an old "Log in" link, a sign-out) and went for "Forgot?" instead. */}
+      <Link href={ROUTES.SIGN_UP} replace>
+        <Text className="text-paper/70">
+          New here? <Text className="font-bold text-paper underline">Make an account</Text>
+        </Text>
+      </Link>
       <AppleSignIn buttonStyle="white" />
       <AuthField
         label="Email"
@@ -173,12 +180,7 @@ export default function SignInScreen() {
       <Pressable onPress={sendSignInCode} disabled={busy} className="items-center py-1">
         <Text className="text-sm text-paper">Email me a sign-in code instead</Text>
       </Pressable>
-      <View className="mt-4 flex-row justify-between border-t border-white/25 pt-3">
-        <Link href={ROUTES.SIGN_UP}>
-          <Text className="text-sm text-paper">
-            New here? <Text className="font-bold text-sm text-paper">Sign up</Text>
-          </Text>
-        </Link>
+      <View className="mt-4 flex-row justify-end border-t border-white/25 pt-3">
         <Link href={ROUTES.FEED} replace>
           <Text className="text-sm text-paper/70">Just browse</Text>
         </Link>

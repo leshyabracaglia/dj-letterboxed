@@ -5,14 +5,19 @@ import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
 import { useCurrentUser } from "./auth";
+import { isWeb } from "./platform";
 
 // Product analytics in PostHog: daily actives, retention, funnels. Off in
 // development and wherever EXPO_PUBLIC_POSTHOG_KEY isn't set, so local runs
 // and tests never send anything. Events carry no text anyone wrote and no
-// location, only what kind of thing happened.
+// location, only what kind of thing happened. On the web it's on only at
+// the real address: every Vercel preview gets opened by headless deploy
+// checks, which would otherwise count as people.
+const WEB_HOST = "app.beatboxd.com";
 const key = process.env.EXPO_PUBLIC_POSTHOG_KEY;
+const onLiveHost = !isWeb || (typeof window !== "undefined" && window.location.hostname === WEB_HOST);
 const client =
-  key && !__DEV__
+  key && !__DEV__ && onLiveHost
     ? new PostHog(key, {
         host: process.env.EXPO_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
         // App opened / backgrounded / installed / updated.

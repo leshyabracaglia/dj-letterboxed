@@ -466,7 +466,7 @@ export function FindTheNight({
           value={value}
           onChangeText={setValue}
           autoCorrect={false}
-          className="mt-1"
+          className="mt-2"
           trailing={
             !!value && (
               <Pressable onPress={() => setValue("")} hitSlop={8} accessibilityLabel="Clear search">
@@ -475,7 +475,7 @@ export function FindTheNight({
             )
           }
         />
-        <View className="mt-2 flex-row flex-wrap gap-2">
+        <View className="mt-3 flex-row flex-wrap gap-2">
           <FilterChip
             icon="location-outline"
             label={shownArea?.name ? `Near ${shownArea.name}` : locating && !area ? "Finding you…" : "Pick your city"}

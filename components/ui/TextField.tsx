@@ -27,12 +27,13 @@ export const FIELD_CLASS = `${FIELD_FRAME} py-2.5`;
 // A single-line field is a fixed 40pt tall frame (36pt inside its border)
 // with the input filling it, the text centered. iOS centers the font's
 // whole line box, descender space included, which sets the text visibly
-// low, so the input is shifted up 1pt there. It's moved, not padded: the
-// iOS input applies padding to typed text but draws its placeholder
-// without it, so a padding lift left placeholders lower than the text
-// typed into the same box. Android pads the font unless told not to.
+// low (a lowercase placeholder most of all), so the input is shifted up
+// 2pt there. It's moved, not padded: the iOS input applies padding to
+// typed text but draws its placeholder without it, so a padding lift left
+// placeholders lower than the text typed into the same box. Android pads
+// the font unless told not to.
 const SINGLE_LINE_HEIGHT = 36;
-const IOS_TEXT_LIFT = 1;
+const IOS_TEXT_LIFT = 2;
 const SINGLE_LINE_STYLE = {
   height: SINGLE_LINE_HEIGHT,
   textAlignVertical: "center",
