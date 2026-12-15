@@ -1386,6 +1386,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ra/ai-picks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * This weekend's nights Claude picked for the caller
+         * @description Up to three of this weekend's RA nights in the caller's area (picked as for /api/ra/discover), chosen by Claude from what the caller has logged (their nights, what they wrote about them and each set, the tracks they highlighted), each with why. Made once per weekend and area, the first time it's asked for: until then the status is pending, so ask again every few seconds. Off when picks aren't set up, the caller hasn't logged a night, or they couldn't be made.
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description RA area id */
+                    areaId?: string;
+                    /** @description the caller's current city */
+                    city?: string;
+                    /** @description the caller's current state/province, tried when the city isn't an RA area */
+                    region?: string;
+                    /** @description the caller's latitude, when the device couldn't name the city */
+                    lat?: number;
+                    /** @description the caller's longitude */
+                    lng?: number;
+                    /** @description the caller's today, YYYY-MM-DD */
+                    from: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AIPicksResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ra/areas": {
         parameters: {
             query?: never;
@@ -3967,6 +4046,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AIPickNight: {
+            event: components["schemas"]["RAEvent"];
+            reason: string;
+            seenArtists: string[];
+            venueVisits: number;
+        };
+        AIPicksResponse: {
+            picks: components["schemas"]["AIPickNight"][];
+            /**
+             * @description ready: Picks are this weekend's (empty when nothing fit). pending:
+             *     they're being made, ask again in a few seconds. off: there are none
+             *     to show (not set up, nothing logged yet, or they couldn't be made).
+             * @enum {string}
+             */
+            status: "ready" | "pending" | "off";
+            /** @description The weekend's Friday, YYYY-MM-DD. */
+            weekend: string;
+        };
         AppVersionResponse: {
             iosUpdateUrl: string;
             minIosBuild: number;

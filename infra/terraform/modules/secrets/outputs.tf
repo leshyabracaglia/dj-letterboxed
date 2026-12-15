@@ -26,6 +26,10 @@ output "google_places_api_key_secret_arn" {
   value = aws_secretsmanager_secret.google_places_api_key.arn
 }
 
+output "anthropic_api_key_secret_arn" {
+  value = aws_secretsmanager_secret.anthropic_api_key.arn
+}
+
 output "resend_api_key_secret_arn" {
   value = aws_secretsmanager_secret.resend_api_key.arn
 }
@@ -44,6 +48,7 @@ output "all_secret_arns" {
     aws_secretsmanager_secret.spotify_client_secret.arn,
     aws_secretsmanager_secret.google_places_api_key.arn,
     aws_secretsmanager_secret.resend_api_key.arn,
+    aws_secretsmanager_secret.anthropic_api_key.arn,
     aws_secretsmanager_secret.reports_email.arn,
   ]
 }

@@ -51,6 +51,8 @@ export type AnalyticsEvent =
   | "checked_in"
   | "discover_night_opened"
   | "discover_friend_dj_opened"
+  | "ai_picks_shown"
+  | "ai_pick_opened"
   | "user_followed"
   | "user_unfollowed"
   | "review_liked"

@@ -1150,6 +1150,88 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/ra/ai-picks": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Up to three of this weekend's RA nights in the caller's area (picked as for /api/ra/discover), chosen by Claude from what the caller has logged (their nights, what they wrote about them and each set, the tracks they highlighted), each with why. Made once per weekend and area, the first time it's asked for: until then the status is pending, so ask again every few seconds. Off when picks aren't set up, the caller hasn't logged a night, or they couldn't be made.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ra"
+                ],
+                "summary": "This weekend's nights Claude picked for the caller",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "RA area id",
+                        "name": "areaId",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the caller's current city",
+                        "name": "city",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the caller's current state/province, tried when the city isn't an RA area",
+                        "name": "region",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "the caller's latitude, when the device couldn't name the city",
+                        "name": "lat",
+                        "in": "query"
+                    },
+                    {
+                        "type": "number",
+                        "description": "the caller's longitude",
+                        "name": "lng",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "the caller's today, YYYY-MM-DD",
+                        "name": "from",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/AIPicksResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/ra/areas": {
             "get": {
                 "produces": [
@@ -3374,6 +3456,61 @@ const docTemplate = `{
         }
     },
     "definitions": {
+        "AIPickNight": {
+            "type": "object",
+            "required": [
+                "event",
+                "reason",
+                "seenArtists",
+                "venueVisits"
+            ],
+            "properties": {
+                "event": {
+                    "$ref": "#/definitions/RAEvent"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "seenArtists": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "venueVisits": {
+                    "type": "integer"
+                }
+            }
+        },
+        "AIPicksResponse": {
+            "type": "object",
+            "required": [
+                "picks",
+                "status",
+                "weekend"
+            ],
+            "properties": {
+                "picks": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/AIPickNight"
+                    }
+                },
+                "status": {
+                    "description": "ready: Picks are this weekend's (empty when nothing fit). pending:\nthey're being made, ask again in a few seconds. off: there are none\nto show (not set up, nothing logged yet, or they couldn't be made).",
+                    "type": "string",
+                    "enum": [
+                        "ready",
+                        "pending",
+                        "off"
+                    ]
+                },
+                "weekend": {
+                    "description": "The weekend's Friday, YYYY-MM-DD.",
+                    "type": "string"
+                }
+            }
+        },
         "AppVersionResponse": {
             "type": "object",
             "required": [

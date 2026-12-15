@@ -100,6 +100,17 @@ resource "aws_secretsmanager_secret_version" "resend_api_key" {
   secret_string = var.resend_api_key != "" ? var.resend_api_key : "unset"
 }
 
+# Discover's weekend picks (Claude), reaching the instance the same way as
+# the Places key: refresh-env.sh on each deploy. "unset" means no picks: the
+# section just doesn't show.
+resource "aws_secretsmanager_secret" "anthropic_api_key" {
+  name = "${var.project}/anthropic-api-key"
+}
+resource "aws_secretsmanager_secret_version" "anthropic_api_key" {
+  secret_id     = aws_secretsmanager_secret.anthropic_api_key.id
+  secret_string = var.anthropic_api_key != "" ? var.anthropic_api_key : "unset"
+}
+
 resource "aws_secretsmanager_secret" "reports_email" {
   name = "${var.project}/reports-email"
 }

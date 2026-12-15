@@ -27,10 +27,15 @@ type Config struct {
 	// Optional: with both set, every content report is emailed to
 	// ReportsEmail via Resend (it's only logged otherwise). WebURL builds the
 	// links in it.
-	ResendAPIKey     string
-	ReportsEmail     string
-	ReportsEmailFrom string
-	WebURL           string
+	// Optional: without it Discover has no weekend picks.
+	AnthropicAPIKey string
+	// AIPicksDailyLimit caps the weekend picks made a day across all users;
+	// 0 for no cap.
+	AIPicksDailyLimit int
+	ResendAPIKey      string
+	ReportsEmail      string
+	ReportsEmailFrom  string
+	WebURL            string
 }
 
 func Load() (*Config, error) {
@@ -46,6 +51,8 @@ func Load() (*Config, error) {
 		GooglePlacesAPIKey:        os.Getenv("GOOGLE_PLACES_API_KEY"),
 		GooglePlacesDailyLimit:    getEnvInt("GOOGLE_PLACES_DAILY_LIMIT", 2000),
 		ExpoAccessToken:           os.Getenv("EXPO_ACCESS_TOKEN"),
+		AnthropicAPIKey:           os.Getenv("ANTHROPIC_API_KEY"),
+		AIPicksDailyLimit:         getEnvInt("AI_PICKS_DAILY_LIMIT", 300),
 		ResendAPIKey:              os.Getenv("RESEND_API_KEY"),
 		ReportsEmail:              os.Getenv("REPORTS_EMAIL"),
 		ReportsEmailFrom:          os.Getenv("REPORTS_EMAIL_FROM"),
@@ -55,6 +62,9 @@ func Load() (*Config, error) {
 	// rejects empty strings); treat it as not configured.
 	if cfg.GooglePlacesAPIKey == "unset" {
 		cfg.GooglePlacesAPIKey = ""
+	}
+	if cfg.AnthropicAPIKey == "unset" {
+		cfg.AnthropicAPIKey = ""
 	}
 	if cfg.ResendAPIKey == "unset" {
 		cfg.ResendAPIKey = ""

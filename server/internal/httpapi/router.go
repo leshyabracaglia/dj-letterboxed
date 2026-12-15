@@ -24,12 +24,14 @@ type RouterConfig struct {
 	Push                      *domain.PushClient
 	RA                        *domain.RAClient
 	Email                     *domain.EmailClient
+	AI                        *domain.AIPicker
 	WebURL                    string
 	ClerkWebhookSigningSecret string
 }
 
 func NewRouter(cfg RouterConfig) http.Handler {
 	h := NewHandlers(cfg.Pool, cfg.Spotify, cfg.Places, cfg.Push, cfg.RA, cfg.Email, cfg.WebURL)
+	h.AI = cfg.AI
 	a := &Auth{Verifier: cfg.Verifier, Pool: cfg.Pool}
 
 	r := chi.NewRouter()
@@ -118,6 +120,9 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Use(writesOnly(limitByUser(60, time.Minute)))
 
 			r.With(limitByUser(30, time.Hour)).Post("/djs", h.CreateDj)
+			// Polled every few seconds while the picks are being made; each
+			// person gets one set a weekend whatever they call.
+			r.With(limitByUser(60, time.Minute), limitByUser(500, 24*time.Hour)).Get("/ra/ai-picks", h.AIPicks)
 			// Google calls (Nearby Search; Place Details for a place not
 			// saved yet), so capped by the day as well.
 			r.With(limitByUser(20, time.Hour), limitByUser(50, 24*time.Hour)).Get("/check-ins/nearby", h.NearbyVenues)

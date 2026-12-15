@@ -62,6 +62,12 @@ variable "google_places_api_key_secret_arn" {
   type = string
 }
 
+# Discover's weekend picks; read by server/deploy/refresh-env.sh, like the
+# Places key.
+variable "anthropic_api_key_secret_arn" {
+  type = string
+}
+
 # Report emails; read by server/deploy/refresh-env.sh, like the Places key.
 variable "resend_api_key_secret_arn" {
   type = string

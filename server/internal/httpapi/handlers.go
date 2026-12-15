@@ -13,6 +13,8 @@ type Handlers struct {
 	Places  *domain.PlacesClient
 	Push    *domain.PushClient
 	RA      *domain.RAClient
+	// Nil when Discover's weekend picks aren't configured.
+	AI *domain.AIPicker
 	// Nil when report emails aren't configured.
 	Email  *domain.EmailClient
 	WebURL string

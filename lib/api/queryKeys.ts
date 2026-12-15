@@ -31,6 +31,10 @@ export const queryKeys = {
     // Upcoming nights from `from` (the caller's today), ranked for them.
     discover: (where: Record<string, string | number | undefined>, from: string) =>
       ["ra", "discover", where, from] as const,
+    // This weekend's AI picks for the caller, from `from` (their today).
+    aiPicksAll: () => ["ra", "ai-picks"] as const,
+    aiPicks: (where: Record<string, string | number | undefined>, from: string) =>
+      ["ra", "ai-picks", where, from] as const,
   },
   tags: {
     list: (q: string) => ["tags", q] as const,

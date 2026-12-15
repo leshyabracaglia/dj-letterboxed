@@ -51,6 +51,12 @@ variable "google_places_api_key" {
   default   = ""
 }
 
+variable "anthropic_api_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "resend_api_key" {
   type      = string
   sensitive = true

@@ -77,6 +77,8 @@ export type RAEvent = Schemas["RAEvent"];
  * to add by hand. `eventName` is null for a night with no party name. */
 export type RAEventMatch = Schemas["RAEventMatchResponse"];
 export type DiscoverNight = Schemas["ForYouNight"];
+export type AIPickNight = Schemas["AIPickNight"];
+export type AIPicksResponse = Schemas["AIPicksResponse"];
 /** Something that happened on the caller's account. `reviewId`/`subject`
  * (the night's title) are null on follows, `commentBody` on everything but
  * comments. */

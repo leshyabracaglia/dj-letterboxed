@@ -405,29 +405,10 @@ type DiscoverResponse struct {
 //	@Router			/api/ra/discover [get]
 func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	fromDay, err := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
-	today := time.Now().UTC().Truncate(24 * time.Hour)
-	// The caller's day is local, and the app's "tonight" runs past midnight,
-	// so allow two days either side of the server's.
-	if err != nil || fromDay.Before(today.AddDate(0, 0, -2)) || fromDay.After(today.AddDate(0, 0, 2)) {
-		BadRequest(w, "from must be today (YYYY-MM-DD)")
-		return
-	}
-
 	userID := optionalUserID(r)
-	var area *domain.RAArea
-	if areaID := r.URL.Query().Get("areaId"); areaID != "" {
-		if !raIDPattern.MatchString(areaID) {
-			BadRequest(w, "unknown areaId")
-			return
-		}
-		area = &domain.RAArea{ID: areaID}
-	} else {
-		area, err = h.findRAArea(ctx, r, userID)
-		if err != nil {
-			writeRAError(w, err)
-			return
-		}
+	fromDay, area, ok := h.discoverWhere(w, r, userID)
+	if !ok {
+		return
 	}
 	if area == nil {
 		WriteJSON(w, http.StatusOK, DiscoverResponse{Nights: []domain.ForYouNight{}})
@@ -446,18 +427,9 @@ func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 				start.Format(time.DateOnly), start.AddDate(0, 0, 6).Format(time.DateOnly))
 		}()
 	}
-	var taste domain.Taste
-	var tasteErr error
-	if userID != nil {
-		taste, tasteErr = queries.GetTasteForUser(ctx, h.Pool, *userID)
-	}
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
 		writeRAError(w, err)
-		return
-	}
-	if tasteErr != nil {
-		InternalError(w, tasteErr)
 		return
 	}
 
@@ -473,18 +445,12 @@ func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 	}
 	h.backfillRAArea(area.ID)
 
-	// DJs on these nights who are like the ones the caller has seen.
-	if userID != nil && len(taste.Djs) > 0 {
-		var keys []string
-		for _, e := range events {
-			for _, a := range e.Artists {
-				if k := domain.LooseKey(domain.RAArtistName(a.Name)); k != "" {
-					keys = append(keys, k)
-				}
-			}
-		}
-		taste.Similar, err = queries.SimilarDjs(ctx, h.Pool, *userID, keys)
-		if err != nil {
+	// Signed out, or with nothing to go on, nights stay most attended first.
+	nights := domain.RankForYou(events, domain.Taste{})
+	var taste domain.Taste
+	if userID != nil {
+		var err error
+		if nights, taste, err = h.rankNights(ctx, *userID, events); err != nil {
 			InternalError(w, err)
 			return
 		}
@@ -494,7 +460,7 @@ func (h *Handlers) Discover(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, DiscoverResponse{
 		Area:         area,
-		Nights:       domain.RankForYou(events, taste),
+		Nights:       nights,
 		Personalized: len(taste.Djs)+len(taste.Venues)+len(taste.FriendDjs) > 0,
 	})
 }
@@ -547,3 +513,202 @@ func (h *Handlers) backfillRAArea(areaID string) {
 		}
 	}()
 }
+
+// discoverWhere reads Discover's day (`from`, the caller's today) and area
+// (an RA area id, or found from where they are as for /api/ra/events). A
+// nil area means none could be found; ok false means a reply has been
+// written.
+func (h *Handlers) discoverWhere(w http.ResponseWriter, r *http.Request, userID *string) (time.Time, *domain.RAArea, bool) {
+	fromDay, err := time.Parse(time.DateOnly, r.URL.Query().Get("from"))
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	// The caller's day is local, and the app's "tonight" runs past midnight,
+	// so allow two days either side of the server's.
+	if err != nil || fromDay.Before(today.AddDate(0, 0, -2)) || fromDay.After(today.AddDate(0, 0, 2)) {
+		BadRequest(w, "from must be today (YYYY-MM-DD)")
+		return fromDay, nil, false
+	}
+	if areaID := r.URL.Query().Get("areaId"); areaID != "" {
+		if !raIDPattern.MatchString(areaID) {
+			BadRequest(w, "unknown areaId")
+			return fromDay, nil, false
+		}
+		return fromDay, &domain.RAArea{ID: areaID}, true
+	}
+	area, err := h.findRAArea(r.Context(), r, userID)
+	if err != nil {
+		writeRAError(w, err)
+		return fromDay, nil, false
+	}
+	return fromDay, area, true
+}
+
+// rankNights scores RA nights by someone's taste, as Discover does: the
+// DJs they've seen, DJs like those, their clubs and their friends' DJs.
+func (h *Handlers) rankNights(ctx context.Context, userID string, events []domain.RAEvent) ([]domain.ForYouNight, domain.Taste, error) {
+	taste, err := queries.GetTasteForUser(ctx, h.Pool, userID)
+	if err != nil {
+		return nil, taste, err
+	}
+	if len(taste.Djs) > 0 {
+		var keys []string
+		for _, e := range events {
+			for _, a := range e.Artists {
+				if k := domain.LooseKey(domain.RAArtistName(a.Name)); k != "" {
+					keys = append(keys, k)
+				}
+			}
+		}
+		if taste.Similar, err = queries.SimilarDjs(ctx, h.Pool, userID, keys); err != nil {
+			return nil, taste, err
+		}
+	}
+	return domain.RankForYou(events, taste), taste, nil
+}
+
+// AIPicksResponse is the weekend's picks, or where they're at.
+type AIPicksResponse struct {
+	// ready: Picks are this weekend's (empty when nothing fit). pending:
+	// they're being made, ask again in a few seconds. off: there are none
+	// to show (not set up, nothing logged yet, or they couldn't be made).
+	Status string `json:"status" enums:"ready,pending,off"`
+	// The weekend's Friday, YYYY-MM-DD.
+	Weekend string               `json:"weekend"`
+	Picks   []domain.AIPickNight `json:"picks"`
+}
+
+// Picks that failed (not "nothing fit": an error, the day's budget) aren't
+// tried again for this long, so a failing call isn't repeated on every poll.
+const aiPicksRetryAfter = 30 * time.Minute
+
+var (
+	aiPicksBusy   sync.Map // key -> true while being made
+	aiPicksFailed sync.Map // key -> time.Time of the failure
+)
+
+// weekendOf is the Friday of the weekend a day is in (Friday to Sunday),
+// or the next one from Monday to Thursday.
+func weekendOf(day time.Time) time.Time {
+	switch wd := day.Weekday(); wd {
+	case time.Sunday:
+		return day.AddDate(0, 0, -2)
+	case time.Friday, time.Saturday:
+		return day.AddDate(0, 0, -int(wd-time.Friday))
+	default:
+		return day.AddDate(0, 0, int(time.Friday-wd))
+	}
+}
+
+// AIPicks godoc
+//
+//	@Summary		This weekend's nights Claude picked for the caller
+//	@Description	Up to three of this weekend's RA nights in the caller's area (picked as for /api/ra/discover), chosen by Claude from what the caller has logged (their nights, what they wrote about them and each set, the tracks they highlighted), each with why. Made once per weekend and area, the first time it's asked for: until then the status is pending, so ask again every few seconds. Off when picks aren't set up, the caller hasn't logged a night, or they couldn't be made.
+//	@Tags			ra
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			areaId	query		string	false	"RA area id"
+//	@Param			city	query		string	false	"the caller's current city"
+//	@Param			region	query		string	false	"the caller's current state/province, tried when the city isn't an RA area"
+//	@Param			lat		query		number	false	"the caller's latitude, when the device couldn't name the city"
+//	@Param			lng		query		number	false	"the caller's longitude"
+//	@Param			from	query		string	true	"the caller's today, YYYY-MM-DD"
+//	@Success		200		{object}	AIPicksResponse
+//	@Failure		400		{object}	errorEnvelope
+//	@Failure		401		{object}	errorEnvelope
+//	@Failure		502		{object}	errorEnvelope
+//	@Router			/api/ra/ai-picks [get]
+func (h *Handlers) AIPicks(w http.ResponseWriter, r *http.Request) {
+	user, ok := mustUser(w, r)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	fromDay, area, ok := h.discoverWhere(w, r, &user.ID)
+	if !ok {
+		return
+	}
+	friday := weekendOf(fromDay)
+	reply := func(status string, picks []domain.AIPickNight) {
+		if picks == nil {
+			picks = []domain.AIPickNight{}
+		}
+		WriteJSON(w, http.StatusOK, AIPicksResponse{Status: status, Weekend: friday.Format(time.DateOnly), Picks: picks})
+	}
+	if h.AI == nil || area == nil {
+		reply("off", nil)
+		return
+	}
+
+	picks, saved, err := queries.GetAIPicks(ctx, h.Pool, user.ID, friday, area.ID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	if saved {
+		reply("ready", picks)
+		return
+	}
+	logged, err := queries.HasLoggedNight(ctx, h.Pool, user.ID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	if !logged {
+		reply("off", nil)
+		return
+	}
+
+	key := user.ID + "|" + friday.Format(time.DateOnly) + "|" + area.ID
+	if at, failed := aiPicksFailed.Load(key); failed && time.Since(at.(time.Time)) < aiPicksRetryAfter {
+		reply("off", nil)
+		return
+	}
+	if _, busy := aiPicksBusy.LoadOrStore(key, true); !busy {
+		// The rest of the weekend from the caller's today.
+		start := fromDay
+		if start.Before(friday) {
+			start = friday
+		}
+		go h.makeAIPicks(key, user.ID, area.ID, friday, start, friday.AddDate(0, 0, 2))
+	}
+	reply("pending", nil)
+}
+
+// makeAIPicks makes and keeps someone's weekend picks, in the background
+// (the model takes a while): the weekend's RA nights ranked by their taste,
+// then Claude's pick of them.
+func (h *Handlers) makeAIPicks(key, userID, areaID string, friday, start, end time.Time) {
+	defer aiPicksBusy.Delete(key)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	fail := func(err error) {
+		slog.Error("ai picks", "err", err)
+		aiPicksFailed.Store(key, time.Now())
+	}
+
+	events, err := h.RA.EventListings(ctx, areaID, start.Format(time.DateOnly), end.Format(time.DateOnly))
+	if err != nil {
+		fail(err)
+		return
+	}
+	ranked, _, err := h.rankNights(ctx, userID, events)
+	if err != nil {
+		fail(err)
+		return
+	}
+	nights, err := queries.GetNightsForAI(ctx, h.Pool, userID, aiPicksNights)
+	if err != nil {
+		fail(err)
+		return
+	}
+	picks, err := h.AI.Pick(ctx, nights, ranked)
+	if err != nil {
+		fail(err)
+		return
+	}
+	if err := queries.SaveAIPicks(ctx, h.Pool, userID, friday, areaID, picks); err != nil {
+		fail(err)
+	}
+}
+
+// How many of someone's latest nights the picks read.
+const aiPicksNights = 25

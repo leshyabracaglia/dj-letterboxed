@@ -1,6 +1,6 @@
 import { keepPreviousData, skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Linking, ScrollView, View } from "react-native";
 
 import { addDays, shortDayLabel, startOfTonight } from "@/components/log/draft";
@@ -12,6 +12,7 @@ import {
   PressScale,
   PromptCard,
   SectionTitle,
+  Skeleton,
   Text,
   usePageContentStyle,
   usePullToRefresh,
@@ -19,7 +20,7 @@ import {
 import { track } from "@/lib/analytics";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
-import type { DiscoverNight, RAArea } from "@/lib/api/types";
+import type { AIPickNight, AIPicksResponse, DiscoverNight, RAArea } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
 import { parseDateInputValue, toDateInputValue } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
@@ -107,6 +108,83 @@ function PicksNudge({ isSignedIn }: { isSignedIn: boolean }) {
   );
 }
 
+// What the picks section says while Claude reads your nights, a line at a time.
+const AI_LOADING_LINES = [
+  "Reading your nights…",
+  "Going back over the sets you wrote about…",
+  "Checking this weekend's lineups…",
+  "Picking your weekend…",
+];
+
+function AIPicksLoading() {
+  const [line, setLine] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setLine((l) => (l + 1) % AI_LOADING_LINES.length), 2200);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <View className="gap-3 border border-primary/50 bg-zine-panel/90 p-3">
+      <View className="flex-row items-center gap-2">
+        <View className="h-2 w-2 rounded-full bg-primary" />
+        <Text variant="label" size="sm" className="text-paper/70">
+          {AI_LOADING_LINES[line]}
+        </Text>
+      </View>
+      <Skeleton className="h-4 w-11/12" />
+      <Skeleton className="h-4 w-3/4" />
+    </View>
+  );
+}
+
+// Up to three nights this weekend that Claude picked from the nights you've
+// logged, each with why. Made once a weekend, the first time you open
+// Discover; while that runs the server answers "pending" and this asks again.
+function AIPicks({
+  picks,
+  status,
+  onOpen,
+}: {
+  picks: AIPickNight[];
+  status: AIPicksResponse["status"] | "loading";
+  onOpen: (pick: AIPickNight) => void;
+}) {
+  if (status === "off") return null;
+  return (
+    <View className="mt-6 gap-2">
+      <SectionTitle meta="AI">Picked for your weekend</SectionTitle>
+      {status === "ready" ? (
+        picks.length ? (
+          <View className="gap-4">
+            {picks.map((pick, i) => (
+              <View key={pick.event.id} className="gap-1">
+                <Text variant="label" size="sm" className="text-paper/50">
+                  {dayLabel(pick.event.date)}
+                </Text>
+                <RAEventRow
+                  event={pick.event}
+                  index={i}
+                  seenArtists={pick.seenArtists}
+                  venueVisits={pick.venueVisits}
+                  onPress={() => onOpen(pick)}
+                />
+                <View className="border-l-2 border-primary pl-3 pt-1">
+                  <Text className="text-[15px] leading-5 text-paper/85">{pick.reason}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text className="text-paper/60">
+            Nothing on this weekend lines up with your nights. The full list is below.
+          </Text>
+        )
+      ) : (
+        <AIPicksLoading />
+      )}
+    </View>
+  );
+}
+
 export default function DiscoverScreen() {
   const api = useApi();
   const { isSignedIn } = useCurrentUser();
@@ -127,16 +205,44 @@ export default function DiscoverScreen() {
     retry: 1,
   });
   const shownArea = area ?? data?.area ?? undefined;
+  // Only for someone with nights to reason from, once Discover knows where.
+  const aiPicksOn = isSignedIn && !locating && !!data?.personalized && !!shownArea;
+  const aiPicks = useQuery({
+    queryKey: queryKeys.ra.aiPicks(where, from),
+    queryFn: aiPicksOn
+      ? () => unwrap(api.GET("/api/ra/ai-picks", { params: { query: { ...where, from } } }))
+      : skipToken,
+    refetchInterval: (q) => (q.state.data?.status === "pending" ? 3000 : false),
+    staleTime: 30 * 60 * 1000,
+    retry: 1,
+  });
+  const picks = aiPicks.data?.status === "ready" ? aiPicks.data.picks : [];
+  const pickIds = new Set(picks.map((p) => p.event.id));
+  const shownWeekend = aiPicks.data?.status === "ready" ? aiPicks.data.weekend : undefined;
+  useEffect(() => {
+    if (shownWeekend) track("ai_picks_shown", { count: picks.length });
+    // Once per weekend's picks, not every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownWeekend]);
   const nights = data?.nights ?? [];
-  const forYou = data?.personalized ? nights.filter((n) => n.score > 0).slice(0, FOR_YOU_LIMIT) : [];
+  // The AI's picks have their own section, so For you skips them.
+  const forYou = data?.personalized
+    ? nights.filter((n) => n.score > 0 && !pickIds.has(n.event.id)).slice(0, FOR_YOU_LIMIT)
+    : [];
   const forYouIds = new Set(forYou.map((n) => n.event.id));
   // Everything else by day, soonest first; within a day, most attended.
-  const rest = nights.filter((n) => !forYouIds.has(n.event.id)).sort((a, b) => b.event.attending - a.event.attending);
+  const rest = nights
+    .filter((n) => !forYouIds.has(n.event.id) && !pickIds.has(n.event.id))
+    .sort((a, b) => b.event.attending - a.event.attending);
   const days = [...new Set(rest.map((n) => n.event.date))].sort();
   const loading = isLoading || locating;
   const queryClient = useQueryClient();
   const pullToRefresh = usePullToRefresh(() =>
-    Promise.all([refetch(), queryClient.refetchQueries({ queryKey: queryKeys.djs.fromFriends() })]),
+    Promise.all([
+      refetch(),
+      queryClient.refetchQueries({ queryKey: queryKeys.djs.fromFriends() }),
+      queryClient.refetchQueries({ queryKey: queryKeys.ra.aiPicksAll() }),
+    ]),
   );
 
   const open = (night: DiscoverNight) => {
@@ -181,6 +287,17 @@ export default function DiscoverScreen() {
                 <View className="mt-4" />
                 <PicksNudge isSignedIn={isSignedIn} />
               </>
+            )}
+
+            {aiPicksOn && (
+              <AIPicks
+                picks={picks}
+                status={aiPicks.isError ? "off" : (aiPicks.data?.status ?? "loading")}
+                onOpen={(pick) => {
+                  track("ai_pick_opened", { eventId: pick.event.id });
+                  void Linking.openURL(pick.event.url);
+                }}
+              />
             )}
 
             {!!forYou.length && (

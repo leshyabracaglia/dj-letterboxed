@@ -1,5 +1,47 @@
 basePath: /
 definitions:
+  AIPickNight:
+    properties:
+      event:
+        $ref: '#/definitions/RAEvent'
+      reason:
+        type: string
+      seenArtists:
+        items:
+          type: string
+        type: array
+      venueVisits:
+        type: integer
+    required:
+    - event
+    - reason
+    - seenArtists
+    - venueVisits
+    type: object
+  AIPicksResponse:
+    properties:
+      picks:
+        items:
+          $ref: '#/definitions/AIPickNight'
+        type: array
+      status:
+        description: |-
+          ready: Picks are this weekend's (empty when nothing fit). pending:
+          they're being made, ask again in a few seconds. off: there are none
+          to show (not set up, nothing logged yet, or they couldn't be made).
+        enum:
+        - ready
+        - pending
+        - "off"
+        type: string
+      weekend:
+        description: The weekend's Friday, YYYY-MM-DD.
+        type: string
+    required:
+    - picks
+    - status
+    - weekend
+    type: object
   AppVersionResponse:
     properties:
       iosUpdateUrl:
@@ -2467,6 +2509,66 @@ paths:
         them seen
       tags:
       - notifications
+  /api/ra/ai-picks:
+    get:
+      description: 'Up to three of this weekend''s RA nights in the caller''s area
+        (picked as for /api/ra/discover), chosen by Claude from what the caller has
+        logged (their nights, what they wrote about them and each set, the tracks
+        they highlighted), each with why. Made once per weekend and area, the first
+        time it''s asked for: until then the status is pending, so ask again every
+        few seconds. Off when picks aren''t set up, the caller hasn''t logged a night,
+        or they couldn''t be made.'
+      parameters:
+      - description: RA area id
+        in: query
+        name: areaId
+        type: string
+      - description: the caller's current city
+        in: query
+        name: city
+        type: string
+      - description: the caller's current state/province, tried when the city isn't
+          an RA area
+        in: query
+        name: region
+        type: string
+      - description: the caller's latitude, when the device couldn't name the city
+        in: query
+        name: lat
+        type: number
+      - description: the caller's longitude
+        in: query
+        name: lng
+        type: number
+      - description: the caller's today, YYYY-MM-DD
+        in: query
+        name: from
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/AIPicksResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: This weekend's nights Claude picked for the caller
+      tags:
+      - ra
   /api/ra/areas:
     get:
       parameters:

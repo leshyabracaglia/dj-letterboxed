@@ -55,6 +55,14 @@ variable "google_places_api_key" {
   default   = ""
 }
 
+# Claude API key for Discover's weekend picks (optional: without it the
+# section doesn't show).
+variable "anthropic_api_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 # Content report emails via Resend (optional): the API key, and the address
 # reports go to - the Resend account's own address unless a domain is verified.
 variable "resend_api_key" {
