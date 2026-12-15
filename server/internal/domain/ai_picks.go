@@ -72,38 +72,79 @@ func DayNight(isDay, isNight bool) string {
 	}
 }
 
+// AIPicker is the app's Claude client: the weekend picks, and the short
+// pieces it writes (how people describe a DJ, someone's sound; see
+// ai_writing.go), each with its own app-wide daily budget.
 type AIPicker struct {
 	client anthropic.Client
 
+	picks   aiBudget
+	writing aiBudget
+}
+
+// NewAIPicker returns nil without an API key: no picks, nothing written.
+func NewAIPicker(apiKey string, picksDailyLimit, writingDailyLimit int) *AIPicker {
+	if apiKey == "" {
+		return nil
+	}
+	return &AIPicker{
+		client:  anthropic.NewClient(option.WithAPIKey(apiKey), option.WithRequestTimeout(2*time.Minute)),
+		picks:   aiBudget{limit: picksDailyLimit},
+		writing: aiBudget{limit: writingDailyLimit},
+	}
+}
+
+// aiBudget counts the calls made today (UTC) against a limit (0: none).
+type aiBudget struct {
 	mu    sync.Mutex
 	day   string
 	used  int
 	limit int
 }
 
-// NewAIPicker returns nil without an API key: no picks.
-func NewAIPicker(apiKey string, dailyLimit int) *AIPicker {
-	if apiKey == "" {
-		return nil
-	}
-	return &AIPicker{
-		client: anthropic.NewClient(option.WithAPIKey(apiKey), option.WithRequestTimeout(2*time.Minute)),
-		limit:  dailyLimit,
-	}
-}
-
-func (p *AIPicker) spend() error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
+func (b *aiBudget) spend() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
 	today := time.Now().UTC().Format(time.DateOnly)
-	if p.day != today {
-		p.day, p.used = today, 0
+	if b.day != today {
+		b.day, b.used = today, 0
 	}
-	if p.limit > 0 && p.used >= p.limit {
+	if b.limit > 0 && b.used >= b.limit {
 		return ErrAIOverBudget
 	}
-	p.used++
+	b.used++
 	return nil
+}
+
+// ask sends one request whose answer is JSON in `schema`, and decodes it
+// into out.
+func (p *AIPicker) ask(ctx context.Context, system, prompt string, schema json.RawMessage, effort anthropic.BetaOutputConfigEffort, out any) error {
+	msg, err := p.client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
+		Model:     aiPicksModel,
+		MaxTokens: 16000,
+		System:    []anthropic.BetaTextBlockParam{{Text: system}},
+		Messages: []anthropic.BetaMessageParam{
+			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(prompt)),
+		},
+		OutputConfig: anthropic.BetaOutputConfigParam{
+			Effort: effort,
+			Format: anthropic.BetaJSONOutputFormatParam{Schema: schema},
+		},
+		// A request the model declines is retried on another one instead
+		// of coming back empty.
+		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
+		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
+	})
+	if err != nil {
+		return err
+	}
+	if msg.StopReason == anthropic.BetaStopReasonRefusal {
+		return fmt.Errorf("ai request declined")
+	}
+	if msg.StopReason == anthropic.BetaStopReasonMaxTokens {
+		return fmt.Errorf("ai request ran out of tokens")
+	}
+	return msg.ParseOutput(out)
 }
 
 const aiPicksSystem = `You pick nights out for someone who uses Beatboxd, an app where people log the club nights they've been to and write about the night and the DJs' sets.
@@ -147,39 +188,13 @@ func (p *AIPicker) Pick(ctx context.Context, nights []AINight, ranked []ForYouNi
 	if len(nights) == 0 || len(ranked) == 0 {
 		return []AIPickNight{}, nil
 	}
-	if err := p.spend(); err != nil {
+	if err := p.picks.spend(); err != nil {
 		return nil, err
-	}
-
-	msg, err := p.client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-		Model:     aiPicksModel,
-		MaxTokens: 16000,
-		System:    []anthropic.BetaTextBlockParam{{Text: aiPicksSystem}},
-		Messages: []anthropic.BetaMessageParam{
-			anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(aiPicksPrompt(nights, ranked))),
-		},
-		OutputConfig: anthropic.BetaOutputConfigParam{
-			Effort: anthropic.BetaOutputConfigEffortMedium,
-			Format: anthropic.BetaJSONOutputFormatParam{Schema: aiPicksSchema},
-		},
-		// A request the model declines is retried on another one instead
-		// of coming back empty.
-		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
-		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
-	})
-	if err != nil {
-		return nil, err
-	}
-	if msg.StopReason == anthropic.BetaStopReasonRefusal {
-		return nil, fmt.Errorf("ai picks declined")
-	}
-	if msg.StopReason == anthropic.BetaStopReasonMaxTokens {
-		return nil, fmt.Errorf("ai picks ran out of tokens")
 	}
 	var out struct {
 		Picks []aiRawPick `json:"picks"`
 	}
-	if err := msg.ParseOutput(&out); err != nil {
+	if err := p.ask(ctx, aiPicksSystem, aiPicksPrompt(nights, ranked), aiPicksSchema, anthropic.BetaOutputConfigEffortMedium, &out); err != nil {
 		return nil, err
 	}
 	return keepPicks(out.Picks, ranked), nil

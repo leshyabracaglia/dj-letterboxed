@@ -464,6 +464,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/djs/{slug}/summary": {
+            "get": {
+                "description": "Two or three sentences on how people describe the DJ's sets, made by Claude from everyone's write-ups of them (no usernames are sent) once at least two people have written about three sets. Made in the background the first time it's asked for (status pending: ask again every few seconds) and remade at most once a day as more writing comes in.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "djs"
+                ],
+                "summary": "How people describe a DJ's sets, summarized by Claude",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "DJ slug",
+                        "name": "slug",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DjSummaryResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/events": {
             "get": {
                 "produces": [
@@ -641,6 +676,47 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/PopularResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/feed/track-posts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "Track posts by the caller and the people they follow, newest first, for the Following feed to show between nights",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "only posts at or after this time (RFC3339): the oldest night the feed has loaded",
+                        "name": "since",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/TrackPost"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
                         }
                     }
                 }
@@ -1475,7 +1551,7 @@ const docTemplate = `{
                 "tags": [
                     "moderation"
                 ],
-                "summary": "Report a review, comment, track clip or user for moderation",
+                "summary": "Report a review, comment, track clip, track post or user for moderation",
                 "parameters": [
                     {
                         "description": "what's reported, and why",
@@ -2072,6 +2148,101 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/TagSummary"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/track-posts": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "Post a track you love or have had on repeat, for your profile and your followers' feeds",
+                "parameters": [
+                    {
+                        "description": "the track, and a note on it",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/createTrackPostRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/TrackPost"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/track-posts/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "Delete one of your track posts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "track post id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SuccessResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
                         }
                     }
                 }
@@ -2827,6 +2998,83 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/me/sound": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Claude reads the caller's latest nights (what they wrote, who they saw, tags and tracks) and track posts, no username or location, and writes a headline and a few sentences on their taste. Needs three logged nights; remade at most once a day. Answers pending: poll GET /api/users/{username}/sound.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Make (or remake) the caller's sound, in the background",
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/SoundResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "fewer than three nights logged",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "429": {
+                        "description": "made less than a day ago",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "503": {
+                        "description": "not set up",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "Remove the caller's sound from their profile",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SuccessResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/me/suggested": {
             "get": {
                 "security": [
@@ -3305,6 +3553,41 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/{username}/sound": {
+            "get": {
+                "description": "Empty (none) when they haven't made one, or they and the caller have blocked each other. Pending while it's being made: ask again every few seconds.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "A user's sound: a headline and a few sentences on their taste, written by Claude from their nights and track posts when they asked for it",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SoundResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/{username}/stats": {
             "get": {
                 "produces": [
@@ -3328,6 +3611,49 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/UserStatsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/{username}/track-posts": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "A user's track posts, newest first, for their profile to show between nights; empty if they and the caller have blocked each other",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "only posts at or after this time (RFC3339): the oldest night the profile has loaded",
+                        "name": "since",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/TrackPost"
+                            }
                         }
                     },
                     "404": {
@@ -3836,6 +4162,33 @@ const docTemplate = `{
                 },
                 "user": {
                     "$ref": "#/definitions/User"
+                }
+            }
+        },
+        "DjSummaryResponse": {
+            "type": "object",
+            "required": [
+                "setsRead",
+                "status",
+                "summary"
+            ],
+            "properties": {
+                "setsRead": {
+                    "description": "How many people's write-ups of the DJ's sets it was made from.",
+                    "type": "integer"
+                },
+                "status": {
+                    "description": "ready: Summary is there to show. pending: it's being made, ask again\nin a few seconds. off: there's none to show (too little written\nabout the DJ yet, nothing specific to say, or not set up).",
+                    "type": "string",
+                    "enum": [
+                        "ready",
+                        "pending",
+                        "off"
+                    ]
+                },
+                "summary": {
+                    "type": "string",
+                    "x-nullable": true
                 }
             }
         },
@@ -5087,6 +5440,68 @@ const docTemplate = `{
                 }
             }
         },
+        "Sound": {
+            "type": "object",
+            "required": [
+                "body",
+                "createdAt",
+                "headline"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "headline": {
+                    "type": "string"
+                }
+            }
+        },
+        "SoundResponse": {
+            "type": "object",
+            "required": [
+                "enabled",
+                "nightsNeeded",
+                "remakeAfter",
+                "sound",
+                "status"
+            ],
+            "properties": {
+                "enabled": {
+                    "description": "Whether sounds can be made at all (not set up: no button to show).",
+                    "type": "boolean"
+                },
+                "nightsNeeded": {
+                    "description": "How many more nights they need to log before they can make one.",
+                    "type": "integer"
+                },
+                "remakeAfter": {
+                    "description": "When they can next remake it (a day after it was made).",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "sound": {
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/Sound"
+                        }
+                    ],
+                    "x-nullable": true
+                },
+                "status": {
+                    "description": "ready: Sound is there to show. pending: it's being made (Sound may\nstill hold the one it replaces), ask again in a few seconds. none:\nthey haven't made one. failed: making it just failed; try again\nlater.",
+                    "type": "string",
+                    "enum": [
+                        "ready",
+                        "pending",
+                        "none",
+                        "failed"
+                    ]
+                }
+            }
+        },
         "SpotifyArtist": {
             "type": "object",
             "required": [
@@ -5247,6 +5662,58 @@ const docTemplate = `{
                 "url": {
                     "type": "string",
                     "x-nullable": true
+                }
+            }
+        },
+        "TrackPost": {
+            "type": "object",
+            "required": [
+                "artist",
+                "artworkUrl",
+                "createdAt",
+                "externalId",
+                "id",
+                "note",
+                "source",
+                "title",
+                "url",
+                "user"
+            ],
+            "properties": {
+                "artist": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "artworkUrl": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "externalId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "user": {
+                    "$ref": "#/definitions/User"
                 }
             }
         },
@@ -5694,6 +6161,10 @@ const docTemplate = `{
                     "description": "An audio clip on a track (reported against its night and poster).",
                     "type": "string"
                 },
+                "trackPostId": {
+                    "description": "A track posted on its own (reported against its poster).",
+                    "type": "string"
+                },
                 "userId": {
                     "type": "string"
                 }
@@ -5771,6 +6242,36 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "venueId": {
+                    "type": "string"
+                }
+            }
+        },
+        "createTrackPostRequest": {
+            "type": "object",
+            "required": [
+                "source",
+                "title"
+            ],
+            "properties": {
+                "artist": {
+                    "type": "string"
+                },
+                "artworkUrl": {
+                    "type": "string"
+                },
+                "externalId": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "url": {
                     "type": "string"
                 }
             }

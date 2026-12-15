@@ -151,3 +151,24 @@ test("a profile's lists open to their nights and sets, with notes", async ({ pag
   await expect(text(page, "3. The whole night")).toBeVisible();
   await expect(shown(page.getByText("Acid techno at sunrise after twelve hours", { exact: false }))).toBeVisible();
 });
+
+test("a profile shows the tracks they've posted on their own, between nights", async ({ page }) => {
+  await page.goto("/user/alice");
+
+  await expect(text(page, "@alice has had this on repeat")).toBeVisible();
+  await expect(text(page, "Show Me Love")).toBeVisible();
+  await expect(shown(page.getByText("Found it digging after the Honey Dijon night", { exact: false }))).toBeVisible();
+});
+
+test("a DJ page sums up how people describe their sets, and a profile shows its sound", async ({ page }) => {
+  // Both written by AI (in the seed, saved as if they had been).
+  await page.goto("/dj/dixon");
+  await expect(text(page, "How people describe their sets")).toBeVisible();
+  await expect(
+    shown(page.getByText("long, patient builds that pay off in the last hour", { exact: false })),
+  ).toBeVisible();
+
+  await page.goto("/user/bob");
+  await expect(text(page, "@bob's sound")).toBeVisible();
+  await expect(text(page, "Long nights, big rooms")).toBeVisible();
+});

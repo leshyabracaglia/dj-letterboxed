@@ -17,6 +17,7 @@ import {
 import { BrandWordmark } from "@/components/BrandWordmark";
 import { NotificationsBell } from "@/components/NotificationsBell";
 import { CheckInCard } from "@/components/CheckInCard";
+import { TrackPostCard } from "@/components/TrackPostCard";
 import { nightListKey, withCheckIns } from "@/lib/checkIns";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { unwrap, useApi } from "@/lib/api/client";
@@ -59,7 +60,15 @@ export default function FeedScreen() {
     enabled: !!isSignedIn && !!data,
     placeholderData: keepPreviousData,
   });
-  const items = withCheckIns(reviews, checkIns ?? [], (review) => review.createdAt);
+  // Tracks you and the people you follow posted on their own, the same way.
+  const { data: trackPosts, refetch: refetchTrackPosts } = useQuery({
+    queryKey: queryKeys.feed.trackPosts(checkInsSince),
+    queryFn: () =>
+      unwrap(api.GET("/api/feed/track-posts", { params: { query: checkInsSince ? { since: checkInsSince } : {} } })),
+    enabled: !!isSignedIn && !!data,
+    placeholderData: keepPreviousData,
+  });
+  const items = withCheckIns(reviews, checkIns ?? [], (review) => review.createdAt, trackPosts ?? []);
   const followingCount = pages[0]?.followingCount ?? 0;
   const noFollowing = !isSignedIn || (!isLoading && followingCount === 0);
   const effectiveTab: FeedTab = !isSignedIn
@@ -74,7 +83,7 @@ export default function FeedScreen() {
     refetch: refetchPopular,
   } = usePopularFeed(effectiveTab === FEED_TABS.POPULAR);
 
-  const followingRefresh = usePullToRefresh(() => Promise.all([refetch(), refetchCheckIns()]));
+  const followingRefresh = usePullToRefresh(() => Promise.all([refetch(), refetchCheckIns(), refetchTrackPosts()]));
   // Popular is also what shows while you follow nobody, so a pull there
   // rechecks the Following feed too: once you've followed someone, it (and the
   // tab switcher) appears.
@@ -147,8 +156,10 @@ export default function FeedScreen() {
           renderItem={({ item }) =>
             item.kind === "review" ? (
               <ReviewCard review={item.review} index={item.index} />
-            ) : (
+            ) : item.kind === "checkIn" ? (
               <CheckInCard checkIn={item.checkIn} />
+            ) : (
+              <TrackPostCard trackPost={item.trackPost} />
             )
           }
           ItemSeparatorComponent={PaperCardSeparator}

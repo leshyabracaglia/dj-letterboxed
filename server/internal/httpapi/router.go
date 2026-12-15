@@ -77,12 +77,17 @@ func NewRouter(cfg RouterConfig) http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(a.OptionalAuth)
 			r.Get("/djs/{slug}", h.GetDjBySlug)
+			// Can start a Claude call (at most one per DJ a day, capped
+			// app-wide), so a tighter limit than the rest of the reads.
+			r.With(limitByIP(60, time.Minute)).Get("/djs/{slug}/summary", h.GetDjSummary)
+			r.Get("/users/{username}/sound", h.GetUserSound)
 			r.Get("/djs/{id}/reviews", h.ListReviewsByDj)
 			r.Get("/events/{slug}", h.GetEventBySlug)
 			r.Get("/reviews/{id}", h.GetReviewByID)
 			r.Get("/reviews/{id}/comments", h.ListComments)
 			r.Get("/users/{username}/reviews", h.ListReviewsByUser)
 			r.Get("/users/{username}/check-ins", h.ListUserCheckIns)
+			r.Get("/users/{username}/track-posts", h.ListUserTrackPosts)
 			r.Get("/venues/{id}", h.GetVenueByID)
 			// Each can be a Google call (cached a while after): a tighter
 			// limit than the rest of the reads.
@@ -136,6 +141,8 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Delete("/track-suggestions/{id}", h.DeleteTrackSuggestion)
 			r.With(limitByUser(30, time.Hour)).Put("/tracks/{id}/clip", h.PutTrackClip)
 			r.Delete("/tracks/{id}/clip", h.DeleteTrackClip)
+			r.With(limitByUser(30, time.Hour)).Post("/track-posts", h.CreateTrackPost)
+			r.Delete("/track-posts/{id}", h.DeleteTrackPost)
 
 			r.Get("/follows/is-following/{userId}", h.IsFollowing)
 			r.Post("/follows/{userId}", h.Follow)
@@ -155,6 +162,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 
 			r.Get("/users/me", h.Me)
 			r.Get("/feed/check-ins", h.ListFeedCheckIns)
+			r.Get("/feed/track-posts", h.ListFeedTrackPosts)
 			r.Get("/djs/from-friends", h.FriendsDjs)
 			// Typed into onboarding's username field (debounced), so a
 			// roomier cap than writes; enumerating usernames gets nothing
@@ -168,6 +176,9 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Patch("/users/me", h.UpdateProfile)
 			r.Get("/users/me/settings", h.GetSettings)
 			r.Patch("/users/me/settings", h.UpdateSettings)
+			// A Claude call each; remade at most once a day anyway.
+			r.With(limitByUser(5, 24*time.Hour)).Post("/users/me/sound", h.MakeSound)
+			r.Delete("/users/me/sound", h.DeleteSound)
 			r.Patch("/users/me/favorites", h.SetFavoriteReviews)
 			r.Patch("/users/me/favorite-venues", h.SetFavoriteVenues)
 

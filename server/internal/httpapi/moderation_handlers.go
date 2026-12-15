@@ -153,20 +153,23 @@ var reportReasons = map[string]bool{
 	"other":      true,
 }
 
-// One of reviewId, commentId or userId says what's reported.
+// One of reviewId, commentId, trackId, trackPostId or userId says what's
+// reported.
 type createReportRequest struct {
 	ReviewID  *string `json:"reviewId,omitempty"`
 	CommentID *string `json:"commentId,omitempty"`
 	UserID    *string `json:"userId,omitempty"`
 	// An audio clip on a track (reported against its night and poster).
 	TrackID *string `json:"trackId,omitempty"`
+	// A track posted on its own (reported against its poster).
+	TrackPostID *string `json:"trackPostId,omitempty"`
 	// spam, harassment, hate, sexual, violence or other.
 	Reason string `json:"reason"`
 }
 
 // CreateReport godoc
 //
-//	@Summary	Report a review, comment, track clip or user for moderation
+//	@Summary	Report a review, comment, track clip, track post or user for moderation
 //	@Tags		moderation
 //	@Accept		json
 //	@Produce	json
@@ -223,13 +226,25 @@ func (h *Handlers) CreateReport(w http.ResponseWriter, r *http.Request) {
 			p.ReviewID, p.ReportedUserID, p.Content = &t.ReviewID, ownerID, &content
 			onReviewID = t.ReviewID
 		}
+	case req.TrackPostID != nil && uuidPattern.MatchString(*req.TrackPostID):
+		var t *queries.TrackPost
+		if t, err = queries.GetTrackPost(ctx, h.Pool, *req.TrackPostID); err == nil {
+			content := "Track post " + t.ID + ": " + t.Title
+			if t.Artist != nil {
+				content += " - " + *t.Artist
+			}
+			if t.Note != nil {
+				content += "\n" + *t.Note
+			}
+			p.ReportedUserID, p.Content = t.User.ID, &content
+		}
 	case req.UserID != nil && uuidPattern.MatchString(*req.UserID):
 		var u *db.User
 		if u, err = queries.GetUserByID(ctx, h.Pool, *req.UserID); err == nil {
 			p.ReportedUserID, p.Content = u.ID, u.Bio
 		}
 	default:
-		BadRequest(w, "reviewId, commentId, trackId or userId is required")
+		BadRequest(w, "reviewId, commentId, trackId, trackPostId or userId is required")
 		return
 	}
 	if errors.Is(err, queries.ErrNotFound) {

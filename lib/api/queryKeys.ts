@@ -10,6 +10,7 @@ export const queryKeys = {
     popular: () => ["djs", "popular"] as const,
     fromFriends: () => ["djs", "from-friends"] as const,
     bySlug: (slug: string) => ["djs", "slug", slug] as const,
+    summary: (slug: string) => ["djs", "slug", slug, "summary"] as const,
     spotifySearch: (q: string) => ["djs", "spotify-search", q] as const,
   },
   events: {
@@ -61,6 +62,8 @@ export const queryKeys = {
     following: (userId: string) => ["users", userId, "following"] as const,
     favorites: (username: string) => ["users", username, "favorites"] as const,
     checkIns: (username: string, since: string | null) => ["users", username, "check-ins", since] as const,
+    trackPosts: (username: string, since: string | null) => ["users", username, "track-posts", since] as const,
+    sound: (username: string) => ["users", username, "sound"] as const,
     usernameCheck: (username: string) => ["users", "username-check", username] as const,
   },
   follows: {
@@ -79,6 +82,7 @@ export const queryKeys = {
     activity: () => ["feed"] as const,
     popular: () => ["feed", "popular"] as const,
     checkIns: (since: string | null) => ["feed", "check-ins", since] as const,
+    trackPosts: (since: string | null) => ["feed", "track-posts", since] as const,
   },
   notifications: {
     all: () => ["notifications"] as const,

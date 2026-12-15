@@ -575,6 +575,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/djs/{slug}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How people describe a DJ's sets, summarized by Claude
+         * @description Two or three sentences on how people describe the DJ's sets, made by Claude from everyone's write-ups of them (no usernames are sent) once at least two people have written about three sets. Made in the background the first time it's asked for (status pending: ask again every few seconds) and remade at most once a day as more writing comes in.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description DJ slug */
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DjSummaryResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events": {
         parameters: {
             query?: never;
@@ -789,6 +840,54 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["PopularResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed/track-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Track posts by the caller and the people they follow, newest first, for the Following feed to show between nights */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description only posts at or after this time (RFC3339): the oldest night the feed has loaded */
+                    since?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackPost"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
                     };
                 };
             };
@@ -1724,7 +1823,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a review, comment, track clip or user for moderation */
+        /** Report a review, comment, track clip, track post or user for moderation */
         post: {
             parameters: {
                 query?: never;
@@ -2401,6 +2500,122 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/track-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a track you love or have had on repeat, for your profile and your followers' feeds */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description the track, and a note on it */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["createTrackPostRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackPost"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/track-posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of your track posts */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description track post id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3267,6 +3482,110 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/users/me/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make (or remake) the caller's sound, in the background
+         * @description Claude reads the caller's latest nights (what they wrote, who they saw, tags and tracks) and track posts, no username or location, and writes a headline and a few sentences on their taste. Needs three logged nights; remade at most once a day. Answers pending: poll GET /api/users/{username}/sound.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SoundResponse"];
+                    };
+                };
+                /** @description fewer than three nights logged */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description made less than a day ago */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description not set up */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        /** Remove the caller's sound from their profile */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/me/suggested": {
         parameters: {
             query?: never;
@@ -3849,6 +4168,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{username}/sound": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A user's sound: a headline and a few sentences on their taste, written by Claude from their nights and track posts when they asked for it
+         * @description Empty (none) when they haven't made one, or they and the caller have blocked each other. Pending while it's being made: ask again every few seconds.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description username */
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SoundResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{username}/stats": {
         parameters: {
             query?: never;
@@ -3876,6 +4246,57 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["UserStatsResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/{username}/track-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A user's track posts, newest first, for their profile to show between nights; empty if they and the caller have blocked each other */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description only posts at or after this time (RFC3339): the oldest night the profile has loaded */
+                    since?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description username */
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackPost"][];
                     };
                 };
                 /** @description Not Found */
@@ -4243,6 +4664,18 @@ export interface components {
             text: string;
             user: components["schemas"]["User"];
         };
+        DjSummaryResponse: {
+            /** @description How many people's write-ups of the DJ's sets it was made from. */
+            setsRead: number;
+            /**
+             * @description ready: Summary is there to show. pending: it's being made, ask again
+             *     in a few seconds. off: there's none to show (too little written
+             *     about the DJ yet, nothing specific to say, or not set up).
+             * @enum {string}
+             */
+            status: "ready" | "pending" | "off";
+            summary: string | null;
+        };
         DjVenueCount: {
             name: string;
             nights: number;
@@ -4597,6 +5030,28 @@ export interface components {
             title: string | null;
             url: string | null;
         };
+        Sound: {
+            body: string;
+            createdAt: string;
+            headline: string;
+        };
+        SoundResponse: {
+            /** @description Whether sounds can be made at all (not set up: no button to show). */
+            enabled: boolean;
+            /** @description How many more nights they need to log before they can make one. */
+            nightsNeeded: number;
+            /** @description When they can next remake it (a day after it was made). */
+            remakeAfter: string | null;
+            sound: components["schemas"]["Sound"] | null;
+            /**
+             * @description ready: Sound is there to show. pending: it's being made (Sound may
+             *     still hold the one it replaces), ask again in a few seconds. none:
+             *     they haven't made one. failed: making it just failed; try again
+             *     later.
+             * @enum {string}
+             */
+            status: "ready" | "pending" | "none" | "failed";
+        };
         SpotifyArtist: {
             genres: string[];
             imageUrl: string | null;
@@ -4641,6 +5096,18 @@ export interface components {
             source: string;
             title: string;
             url: string | null;
+        };
+        TrackPost: {
+            artist: string | null;
+            artworkUrl: string | null;
+            createdAt: string;
+            externalId: string | null;
+            id: string;
+            note: string | null;
+            source: string;
+            title: string;
+            url: string | null;
+            user: components["schemas"]["User"];
         };
         TrackSuggestion: {
             artist: string | null;
@@ -4783,6 +5250,8 @@ export interface components {
             reviewId?: string;
             /** @description An audio clip on a track (reported against its night and poster). */
             trackId?: string;
+            /** @description A track posted on its own (reported against its poster). */
+            trackPostId?: string;
             userId?: string;
         };
         createReviewRequest: {
@@ -4810,6 +5279,15 @@ export interface components {
             tracks?: components["schemas"]["trackInput"][];
             venue?: string;
             venueId?: string;
+        };
+        createTrackPostRequest: {
+            artist?: string;
+            artworkUrl?: string;
+            externalId?: string;
+            note?: string;
+            source: string;
+            title: string;
+            url?: string;
         };
         errorEnvelope: {
             error: components["schemas"]["apiError"];

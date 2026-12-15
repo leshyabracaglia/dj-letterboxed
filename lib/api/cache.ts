@@ -81,3 +81,12 @@ export function findCachedReview(queryClient: QueryClient, id: string): ReviewDe
 export function invalidateReviewLists(queryClient: QueryClient) {
   for (const prefix of REVIEW_LIST_PREFIXES) queryClient.invalidateQueries({ queryKey: [prefix] });
 }
+
+/** Refetches every cached list that can hold a track post (the feed's and
+ * each profile's), after posting or deleting one. */
+export function invalidateTrackPosts(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: ["feed", "track-posts"] });
+  void queryClient.invalidateQueries({
+    predicate: (query) => query.queryKey[0] === "users" && query.queryKey[2] === "track-posts",
+  });
+}

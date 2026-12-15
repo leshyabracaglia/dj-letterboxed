@@ -235,6 +235,29 @@ definitions:
     - text
     - user
     type: object
+  DjSummaryResponse:
+    properties:
+      setsRead:
+        description: How many people's write-ups of the DJ's sets it was made from.
+        type: integer
+      status:
+        description: |-
+          ready: Summary is there to show. pending: it's being made, ask again
+          in a few seconds. off: there's none to show (too little written
+          about the DJ yet, nothing specific to say, or not set up).
+        enum:
+        - ready
+        - pending
+        - "off"
+        type: string
+      summary:
+        type: string
+        x-nullable: true
+    required:
+    - setsRead
+    - status
+    - summary
+    type: object
   DjVenueCount:
     properties:
       name:
@@ -1150,6 +1173,55 @@ definitions:
     - title
     - url
     type: object
+  Sound:
+    properties:
+      body:
+        type: string
+      createdAt:
+        type: string
+      headline:
+        type: string
+    required:
+    - body
+    - createdAt
+    - headline
+    type: object
+  SoundResponse:
+    properties:
+      enabled:
+        description: 'Whether sounds can be made at all (not set up: no button to
+          show).'
+        type: boolean
+      nightsNeeded:
+        description: How many more nights they need to log before they can make one.
+        type: integer
+      remakeAfter:
+        description: When they can next remake it (a day after it was made).
+        type: string
+        x-nullable: true
+      sound:
+        allOf:
+        - $ref: '#/definitions/Sound'
+        x-nullable: true
+      status:
+        description: |-
+          ready: Sound is there to show. pending: it's being made (Sound may
+          still hold the one it replaces), ask again in a few seconds. none:
+          they haven't made one. failed: making it just failed; try again
+          later.
+        enum:
+        - ready
+        - pending
+        - none
+        - failed
+        type: string
+    required:
+    - enabled
+    - nightsNeeded
+    - remakeAfter
+    - sound
+    - status
+    type: object
   SpotifyArtist:
     properties:
       genres:
@@ -1264,6 +1336,45 @@ definitions:
     - source
     - title
     - url
+    type: object
+  TrackPost:
+    properties:
+      artist:
+        type: string
+        x-nullable: true
+      artworkUrl:
+        type: string
+        x-nullable: true
+      createdAt:
+        type: string
+      externalId:
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      note:
+        type: string
+        x-nullable: true
+      source:
+        type: string
+      title:
+        type: string
+      url:
+        type: string
+        x-nullable: true
+      user:
+        $ref: '#/definitions/User'
+    required:
+    - artist
+    - artworkUrl
+    - createdAt
+    - externalId
+    - id
+    - note
+    - source
+    - title
+    - url
+    - user
     type: object
   TrackSuggestion:
     properties:
@@ -1589,6 +1700,9 @@ definitions:
       trackId:
         description: An audio clip on a track (reported against its night and poster).
         type: string
+      trackPostId:
+        description: A track posted on its own (reported against its poster).
+        type: string
       userId:
         type: string
     required:
@@ -1648,6 +1762,26 @@ definitions:
     - seenAt
     - taggedUserIds
     - tags
+    type: object
+  createTrackPostRequest:
+    properties:
+      artist:
+        type: string
+      artworkUrl:
+        type: string
+      externalId:
+        type: string
+      note:
+        type: string
+      source:
+        type: string
+      title:
+        type: string
+      url:
+        type: string
+    required:
+    - source
+    - title
     type: object
   errorEnvelope:
     properties:
@@ -2024,6 +2158,33 @@ paths:
         loved from their sets, how people describe them, and recent reviews
       tags:
       - djs
+  /api/djs/{slug}/summary:
+    get:
+      description: 'Two or three sentences on how people describe the DJ''s sets,
+        made by Claude from everyone''s write-ups of them (no usernames are sent)
+        once at least two people have written about three sets. Made in the background
+        the first time it''s asked for (status pending: ask again every few seconds)
+        and remade at most once a day as more writing comes in.'
+      parameters:
+      - description: DJ slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DjSummaryResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: How people describe a DJ's sets, summarized by Claude
+      tags:
+      - djs
   /api/djs/from-friends:
     get:
       parameters:
@@ -2234,6 +2395,33 @@ paths:
       summary: Most-liked-and-commented nights out, ranked
       tags:
       - feed
+  /api/feed/track-posts:
+    get:
+      parameters:
+      - description: 'only posts at or after this time (RFC3339): the oldest night
+          the feed has loaded'
+        in: query
+        name: since
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/TrackPost'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Track posts by the caller and the people they follow, newest first,
+        for the Following feed to show between nights
+      tags:
+      - track-posts
   /api/follows/{userId}:
     delete:
       parameters:
@@ -2806,7 +2994,7 @@ paths:
             $ref: '#/definitions/errorEnvelope'
       security:
       - BearerAuth: []
-      summary: Report a review, comment, track clip or user for moderation
+      summary: Report a review, comment, track clip, track post or user for moderation
       tags:
       - moderation
   /api/review-drafts:
@@ -3173,6 +3361,66 @@ paths:
         used first
       tags:
       - tags
+  /api/track-posts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the track, and a note on it
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/createTrackPostRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/TrackPost'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Post a track you love or have had on repeat, for your profile and your
+        followers' feeds
+      tags:
+      - track-posts
+  /api/track-posts/{id}:
+    delete:
+      parameters:
+      - description: track post id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete one of your track posts
+      tags:
+      - track-posts
   /api/track-suggestions/{id}:
     delete:
       parameters:
@@ -3639,6 +3887,32 @@ paths:
       summary: List a user's nights out, cursor-paginated by seenAt desc
       tags:
       - reviews
+  /api/users/{username}/sound:
+    get:
+      description: 'Empty (none) when they haven''t made one, or they and the caller
+        have blocked each other. Pending while it''s being made: ask again every few
+        seconds.'
+      parameters:
+      - description: username
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SoundResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: 'A user''s sound: a headline and a few sentences on their taste, written
+        by Claude from their nights and track posts when they asked for it'
+      tags:
+      - users
   /api/users/{username}/stats:
     get:
       parameters:
@@ -3662,6 +3936,36 @@ paths:
         their passport of venues and favorite venues'
       tags:
       - users
+  /api/users/{username}/track-posts:
+    get:
+      parameters:
+      - description: username
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: 'only posts at or after this time (RFC3339): the oldest night
+          the profile has loaded'
+        in: query
+        name: since
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/TrackPost'
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: A user's track posts, newest first, for their profile to show between
+        nights; empty if they and the caller have blocked each other
+      tags:
+      - track-posts
   /api/users/me:
     get:
       produces:
@@ -3910,6 +4214,57 @@ paths:
       security:
       - BearerAuth: []
       summary: Change the caller's own settings; omitted ones stay as they are
+      tags:
+      - users
+  /api/users/me/sound:
+    delete:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Remove the caller's sound from their profile
+      tags:
+      - users
+    post:
+      description: 'Claude reads the caller''s latest nights (what they wrote, who
+        they saw, tags and tracks) and track posts, no username or location, and writes
+        a headline and a few sentences on their taste. Needs three logged nights;
+        remade at most once a day. Answers pending: poll GET /api/users/{username}/sound.'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/SoundResponse'
+        "400":
+          description: fewer than three nights logged
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "429":
+          description: made less than a day ago
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "503":
+          description: not set up
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Make (or remake) the caller's sound, in the background
       tags:
       - users
   /api/users/me/suggested:

@@ -32,10 +32,13 @@ type Config struct {
 	// AIPicksDailyLimit caps the weekend picks made a day across all users;
 	// 0 for no cap.
 	AIPicksDailyLimit int
-	ResendAPIKey      string
-	ReportsEmail      string
-	ReportsEmailFrom  string
-	WebURL            string
+	// AIWritingDailyLimit caps the short pieces Claude writes a day across
+	// all users (how people describe a DJ, someone's sound).
+	AIWritingDailyLimit int
+	ResendAPIKey        string
+	ReportsEmail        string
+	ReportsEmailFrom    string
+	WebURL              string
 }
 
 func Load() (*Config, error) {
@@ -53,6 +56,7 @@ func Load() (*Config, error) {
 		ExpoAccessToken:           os.Getenv("EXPO_ACCESS_TOKEN"),
 		AnthropicAPIKey:           os.Getenv("ANTHROPIC_API_KEY"),
 		AIPicksDailyLimit:         getEnvInt("AI_PICKS_DAILY_LIMIT", 300),
+		AIWritingDailyLimit:       getEnvInt("AI_WRITING_DAILY_LIMIT", 500),
 		ResendAPIKey:              os.Getenv("RESEND_API_KEY"),
 		ReportsEmail:              os.Getenv("REPORTS_EMAIL"),
 		ReportsEmailFrom:          os.Getenv("REPORTS_EMAIL_FROM"),
