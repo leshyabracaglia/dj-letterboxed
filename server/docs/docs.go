@@ -3741,9 +3741,11 @@ const docTemplate = `{
                 "createdByUserId",
                 "id",
                 "imageUrl",
+                "lastSeenAt",
                 "name",
                 "reviewCount",
-                "slug"
+                "slug",
+                "topVenue"
             ],
             "properties": {
                 "createdAt": {
@@ -3761,6 +3763,11 @@ const docTemplate = `{
                     "type": "string",
                     "x-nullable": true
                 },
+                "lastSeenAt": {
+                    "description": "The latest night of it anyone logged.",
+                    "type": "string",
+                    "x-nullable": true
+                },
                 "name": {
                     "type": "string"
                 },
@@ -3769,6 +3776,11 @@ const docTemplate = `{
                 },
                 "slug": {
                     "type": "string"
+                },
+                "topVenue": {
+                    "description": "Where it's logged most often (the latest such, on a tie); nil with no\nnights logged.",
+                    "type": "string",
+                    "x-nullable": true
                 }
             }
         },

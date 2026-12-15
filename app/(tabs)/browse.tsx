@@ -178,7 +178,7 @@ export default function BrowseScreen() {
           ListEmptyComponent={
             <ListEmpty
               loading={!events}
-              skeleton={<BrowseCardSkeleton tint="accent" />}
+              skeleton={<BrowseCardSkeleton tint="accent" stamp />}
               message={
                 trimmed.length
                   ? "No events found. Add one when you review a set."

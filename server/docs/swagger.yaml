@@ -280,20 +280,32 @@ definitions:
           it came from Resident Advisor.
         type: string
         x-nullable: true
+      lastSeenAt:
+        description: The latest night of it anyone logged.
+        type: string
+        x-nullable: true
       name:
         type: string
       reviewCount:
         type: integer
       slug:
         type: string
+      topVenue:
+        description: |-
+          Where it's logged most often (the latest such, on a tie); nil with no
+          nights logged.
+        type: string
+        x-nullable: true
     required:
     - createdAt
     - createdByUserId
     - id
     - imageUrl
+    - lastSeenAt
     - name
     - reviewCount
     - slug
+    - topVenue
     type: object
   EventVenue:
     properties:

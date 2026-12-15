@@ -83,27 +83,40 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
 // An event ("Innervisions NY") with its totals across every night of it,
 // and its flyer when it was logged from Resident Advisor.
 export function EventCard({ event }: { event: EventSummary }) {
+  const nights = plural(event.reviewCount, "night");
   return (
     <Card href={ROUTES.EVENT(event.slug)} tint="accent">
-      <View className="flex-row items-center gap-3">
-        {!!event.imageUrl && <Photo uri={event.imageUrl} width={64} height={72} framed rotate={-2} />}
-        <View className="flex-1">
-          <Text variant="display" className="text-3xl leading-8 text-paper">
+      <View className="flex-row items-center gap-4">
+        {!!event.imageUrl && <Photo uri={event.imageUrl} width={56} height={72} framed />}
+        <View className="flex-1 gap-1.5">
+          {!!event.topVenue && <PlaceLabel>{event.topVenue}</PlaceLabel>}
+          <FitText fontSize={30} numberOfLines={2} className="uppercase text-paper" headline>
             {event.name}
-          </Text>
-          <Text variant="display" className="mt-1 text-base text-zine-red-ink">
-            {plural(event.reviewCount, "night")} logged
-          </Text>
+          </FitText>
+          {!!event.lastSeenAt && (
+            <Text variant="label" size="sm" className="text-paper/45" numberOfLines={1}>
+              Last logged {lastLogged(event.lastSeenAt)}
+            </Text>
+          )}
         </View>
         <Stamp
-          star
-          rim="LOGGED · BEATBOXD · "
-          size={52}
-          accessibilityLabel={`${plural(event.reviewCount, "night")} logged`}
+          label={[String(event.reviewCount), event.reviewCount === 1 ? "night" : "nights"]}
+          rim={`${event.name} · `}
+          size={66}
+          rotate={-8}
+          accessibilityLabel={`${nights} logged`}
         />
       </View>
     </Card>
   );
+}
+
+// "8 Nov" this year, "Nov 2025" before.
+function lastLogged(iso: string): string {
+  const date = new Date(iso);
+  return date.getFullYear() === new Date().getFullYear()
+    ? `${date.getDate()} ${date.toLocaleDateString(undefined, { month: "short" })}`
+    : date.toLocaleDateString(undefined, { month: "short", year: "numeric" });
 }
 
 const ROW_PHOTO = 62;
@@ -160,7 +173,8 @@ export function UserRow({ user, isSelf, followedBy }: { user: User; isSelf: bool
   );
 }
 
-// `stamp` for venues: a stamp on the right instead of a photo on the left.
+// `stamp` for venues and events: a stamp on the right instead of a photo on
+// the left.
 export function BrowseCardSkeleton({ tint, stamp = false }: { tint: CardTint; stamp?: boolean }) {
   const tone = skeletonTone(tint);
   return (

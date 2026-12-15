@@ -4086,9 +4086,16 @@ export interface components {
              *     it came from Resident Advisor.
              */
             imageUrl: string | null;
+            /** @description The latest night of it anyone logged. */
+            lastSeenAt: string | null;
             name: string;
             reviewCount: number;
             slug: string;
+            /**
+             * @description Where it's logged most often (the latest such, on a tie); nil with no
+             *     nights logged.
+             */
+            topVenue: string | null;
         };
         EventVenue: {
             city: string | null;

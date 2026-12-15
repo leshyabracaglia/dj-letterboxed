@@ -3,6 +3,7 @@ package queries
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -65,17 +66,27 @@ func GetEventsByIDs(ctx context.Context, q DBTX, ids []string) (map[string]db.Ev
 type EventSummary struct {
 	db.Event
 	ReviewCount int64 `json:"reviewCount"`
+	// Where it's logged most often (the latest such, on a tie); nil with no
+	// nights logged.
+	TopVenue *string `json:"topVenue" extensions:"x-nullable"`
+	// The latest night of it anyone logged.
+	LastSeenAt *time.Time `json:"lastSeenAt" extensions:"x-nullable"`
 }
 
 const eventSummarySelect = `
 	SELECT e.id, e.name, e.slug, e.image_url, e.created_by_user_id, e.created_at,
-		COUNT(r.id) AS review_count
+		COUNT(r.id) AS review_count,
+		(SELECT r2.venue FROM reviews r2
+			WHERE r2.event_id = e.id AND NULLIF(btrim(r2.venue), '') IS NOT NULL
+			GROUP BY r2.venue ORDER BY COUNT(*) DESC, MAX(r2.seen_at) DESC LIMIT 1) AS top_venue,
+		MAX(r.seen_at) AS last_seen_at
 	FROM events e
 	LEFT JOIN reviews r ON r.event_id = e.id`
 
 func scanEventSummary(row pgx.Row) (*EventSummary, error) {
 	var s EventSummary
-	err := row.Scan(&s.ID, &s.Name, &s.Slug, &s.ImageURL, &s.CreatedByUserID, &s.CreatedAt, &s.ReviewCount)
+	err := row.Scan(&s.ID, &s.Name, &s.Slug, &s.ImageURL, &s.CreatedByUserID, &s.CreatedAt, &s.ReviewCount,
+		&s.TopVenue, &s.LastSeenAt)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
