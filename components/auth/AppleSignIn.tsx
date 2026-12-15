@@ -1,4 +1,5 @@
 import { useSignInWithApple } from "@clerk/expo/apple";
+import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { Link, router } from "expo-router";
 import { useState } from "react";
@@ -24,6 +25,10 @@ export function AppleSignIn({ buttonStyle, onDone }: { buttonStyle: "white" | "b
 
 function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
   const { startAppleAuthenticationFlow } = useSignInWithApple();
+  // The attempts in progress before a tap, to tell a cancelled Apple sheet
+  // (nothing new started) from a sign-up or sign-in left unfinished.
+  const { signIn: signInBefore } = useSignIn();
+  const { signUp: signUpBefore } = useSignUp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -32,17 +37,37 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
     setBusy(true);
     setError(null);
     track("apple_auth_started");
+    const before = { signIn: signInBefore?.id, signUp: signUpBefore?.id };
     try {
-      const { createdSessionId, setActive, signUp } = await startAppleAuthenticationFlow();
-      // Cancelled in Apple's sheet.
-      if (!createdSessionId || !setActive) return;
+      const { createdSessionId, setActive, signIn, signUp } = await startAppleAuthenticationFlow();
+      let sessionId = createdSessionId;
+      // A new account comes back unfinished when the Clerk instance wants
+      // something the Apple token doesn't carry. Agreeing to the Terms is the
+      // one we expect (the line under the button says continuing agrees, as
+      // the email form's checkboxes do), so record it and finish.
+      if (!sessionId && signUp?.status === "missing_requirements" && signUp.missingFields.includes("legal_accepted")) {
+        await signUp.update({ legalAccepted: true });
+        sessionId = signUp.createdSessionId;
+      }
+      if (!sessionId || !setActive) {
+        // Cancelled in Apple's sheet: no sign-up or sign-in was started.
+        if (signUp?.id === before.signUp && signIn?.id === before.signIn) return;
+        // Anything else left unfinished would otherwise leave them on this
+        // screen with nothing happening.
+        throw new Error(
+          signUp?.status === "missing_requirements"
+            ? `Apple sign-up needs: ${signUp.missingFields.join(", ")}`
+            : `Apple sign-in stopped at: ${signIn?.status ?? signUp?.status}`,
+        );
+      }
       // A new account's session comes from the sign-up; an existing one's
       // from the sign-in it was handed to.
-      track(signUp?.createdSessionId === createdSessionId ? "signup_completed" : "signed_in", { method: "apple" });
-      await setActive({ session: createdSessionId });
+      track(signUp?.createdSessionId === sessionId ? "signup_completed" : "signed_in", { method: "apple" });
+      await setActive({ session: sessionId });
       if (onDone) onDone();
       else router.dismissTo(ROUTES.FEED);
     } catch (err) {
+      console.warn("Sign in with Apple failed", err);
       setError(clerkErrorMessage(err, "Couldn't sign in with Apple. Try again."));
     } finally {
       setBusy(false);
