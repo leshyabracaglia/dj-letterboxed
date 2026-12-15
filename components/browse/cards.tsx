@@ -1,17 +1,20 @@
 import type { ReactNode } from "react";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { Image, Pressable, View } from "react-native";
 
 import { FollowButton } from "@/components/FollowButton";
 import { PassportMark } from "@/components/PassportMark";
 import {
+  BentoTitle,
   Card,
   type CardTint,
   EmptyState,
   FitText,
+  FlyerArt,
   GenreTags,
   Photo,
   PlaceLabel,
+  PressScale,
   Skeleton,
   skeletonTone,
   Stamp,
@@ -108,6 +111,83 @@ export function EventCard({ event }: { event: EventSummary }) {
         />
       </View>
     </Card>
+  );
+}
+
+// Every event with nothing searched, as a wall of flyers in two columns,
+// like a club's noticeboard: each flyer framed in white with how many nights
+// of it were logged stamped over its corner, its name printed under it. The
+// flyers alternate tall and square, so the columns fall out of step.
+const WALL_RATIOS = [3 / 4, 1, 4 / 5, 3 / 4, 1, 5 / 6];
+
+function EventPoster({ event, index }: { event: EventSummary; index: number }) {
+  return (
+    <PressScale
+      onPress={() => router.push(ROUTES.EVENT(event.slug))}
+      accessibilityRole="link"
+      accessibilityLabel={event.name}
+    >
+      <View className="border-[3px] border-paper bg-paper shadow-md shadow-black/50">
+        <View style={{ aspectRatio: WALL_RATIOS[index % WALL_RATIOS.length] }} className="overflow-hidden">
+          <FlyerArt uri={event.imageUrl} title={event.name} index={index} size={72} />
+        </View>
+      </View>
+      <View className="absolute -right-2" style={{ top: -10 }}>
+        <Stamp
+          label={[String(event.reviewCount), event.reviewCount === 1 ? "night" : "nights"]}
+          rim={`${event.name} · `}
+          size={52}
+          rotate={index % 2 ? 8 : -8}
+          accessibilityLabel={`${plural(event.reviewCount, "night")} logged`}
+        />
+      </View>
+      <View className="mt-2 gap-0.5">
+        <BentoTitle size={19}>{event.name}</BentoTitle>
+        {!!event.topVenue && <PlaceLabel>{event.topVenue}</PlaceLabel>}
+        {!!event.lastSeenAt && (
+          <Text variant="label" size="xs" className="text-paper/45" numberOfLines={1}>
+            Last logged {lastLogged(event.lastSeenAt)}
+          </Text>
+        )}
+      </View>
+    </PressScale>
+  );
+}
+
+export function EventWall({ events }: { events: EventSummary[] }) {
+  const columns = [0, 1].map((col) =>
+    events.map((event, index) => ({ event, index })).filter(({ index }) => index % 2 === col),
+  );
+  return (
+    <View className="flex-row gap-4 pt-2">
+      {columns.map((column, col) => (
+        <View key={col} className="flex-1 gap-6">
+          {column.map(({ event, index }) => (
+            <EventPoster key={event.id} event={event} index={index} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function EventWallSkeleton() {
+  return (
+    <View className="flex-row gap-4 pt-2">
+      {[0, 1].map((col) => (
+        <View key={col} className="flex-1 gap-6">
+          {[0, 1, 2].map((row) => (
+            <View key={row} className="gap-2">
+              <View style={{ aspectRatio: WALL_RATIOS[(row * 2 + col) % WALL_RATIOS.length] }}>
+                <Skeleton className="h-full w-full" />
+              </View>
+              <Skeleton className="h-5 w-4/5" />
+              <Skeleton className="h-3 w-1/2" />
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
   );
 }
 

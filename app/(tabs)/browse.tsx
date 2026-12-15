@@ -6,6 +6,8 @@ import {
   BrowseCardSkeleton,
   DjCard,
   EventCard,
+  EventWall,
+  EventWallSkeleton,
   ListEmpty,
   SuggestionsLabel,
   UserRow,
@@ -167,8 +169,27 @@ export default function BrowseScreen() {
             />
           }
         />
+      ) : tab === BROWSE_TABS.EVENTS && !trimmed.length ? (
+        <FlatList
+          key="event-wall"
+          {...KEYBOARD_DISMISS_PROPS}
+          contentContainerStyle={contentStyle}
+          // One row, the whole wall: its two columns fall out of step, which
+          // a list of rows can't do.
+          data={events?.length ? [events] : []}
+          keyExtractor={() => "wall"}
+          renderItem={({ item }) => <EventWall events={item} />}
+          ListEmptyComponent={
+            <ListEmpty
+              loading={!events}
+              skeleton={<EventWallSkeleton />}
+              message="No events yet. Name one when you review a set."
+            />
+          }
+        />
       ) : tab === BROWSE_TABS.EVENTS ? (
         <FlatList
+          key="event-search"
           {...KEYBOARD_DISMISS_PROPS}
           contentContainerStyle={contentStyle}
           data={events ?? []}
@@ -179,11 +200,7 @@ export default function BrowseScreen() {
             <ListEmpty
               loading={!events}
               skeleton={<BrowseCardSkeleton tint="accent" stamp />}
-              message={
-                trimmed.length
-                  ? "No events found. Add one when you review a set."
-                  : "No events yet. Name one when you review a set."
-              }
+              message="No events found. Add one when you review a set."
             />
           }
         />

@@ -6,13 +6,24 @@ import { Linking, ScrollView, View } from "react-native";
 import { addDays, shortDayLabel, startOfTonight } from "@/components/log/draft";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
+import { PassportMark } from "@/components/PassportMark";
 import {
+  BentoChip,
+  BentoHalf,
+  BentoHero,
+  BentoPair,
+  BentoSkeleton,
+  BentoTitle,
+  BentoWide,
+  bentoRows,
+  FitText,
   Page,
   Photo,
   PressScale,
   PromptCard,
   SectionTitle,
   Skeleton,
+  Stamp,
   Text,
   usePageContentStyle,
   usePullToRefresh,
@@ -108,6 +119,122 @@ function PicksNudge({ isSignedIn }: { isSignedIn: boolean }) {
   );
 }
 
+// Why a night is For you, and whether its club is in your passport.
+function Reasons({ night, max, tone = "chip" }: { night: DiscoverNight; max: number; tone?: "chip" | "text" }) {
+  const reasons = night.reasons.slice(0, max);
+  return (
+    <>
+      {reasons.map((r) =>
+        tone === "chip" ? (
+          <BentoChip key={r} tone="primary">
+            {r}
+          </BentoChip>
+        ) : (
+          <Text key={r} variant="label" size="xs" numberOfLines={3} className="leading-4 text-primary-dark">
+            {r}
+          </Text>
+        ),
+      )}
+      <View className="mt-0.5">
+        <PassportMark visits={night.venueVisits} compact={tone === "text"} />
+      </View>
+    </>
+  );
+}
+
+// "Dec", "19" for the hero's stamp.
+function stampDate(day: string): string[] {
+  const date = parseDateInputValue(day);
+  return date ? [date.toLocaleDateString(undefined, { month: "short" }), String(date.getDate())] : [day];
+}
+
+// For you as a bento: the best match as a big flyer, then pairs and strips.
+function ForYouBento({ nights, onOpen }: { nights: DiscoverNight[]; onOpen: (night: DiscoverNight) => void }) {
+  return (
+    <View className="gap-3">
+      {bentoRows(nights).map((row) => {
+        const { start } = row;
+        if (row.kind === "hero") {
+          const night = row.items[0];
+          return (
+            <BentoHero
+              key={night.event.id}
+              image={night.event.flyerUrl}
+              title={night.event.title}
+              index={start}
+              onPress={() => onOpen(night)}
+              topLeft={<BentoChip>{dayLabel(night.event.date)}</BentoChip>}
+              topRight={
+                <Stamp
+                  label={stampDate(night.event.date)}
+                  rim="For you · Beatboxd · "
+                  size={58}
+                  color="purple"
+                  accessibilityLabel=""
+                />
+              }
+            >
+              <Text variant="label" size="md" numberOfLines={1} className="text-paper/70">
+                {[night.event.venue.name, night.event.attending ? `${night.event.attending} going` : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+              <FitText fontSize={40} numberOfLines={2} className="uppercase text-paper" headline>
+                {night.event.title}
+              </FitText>
+              <Reasons night={night} max={2} />
+            </BentoHero>
+          );
+        }
+        if (row.kind === "pair") {
+          return (
+            <BentoPair key={row.items[0].event.id}>
+              {row.items.map((night, i) => (
+                <BentoHalf
+                  key={night.event.id}
+                  image={night.event.flyerUrl}
+                  title={night.event.title}
+                  index={start + i}
+                  onPress={() => onOpen(night)}
+                >
+                  <Text variant="label" size="xs" numberOfLines={1} className="text-paper/60">
+                    {dayLabel(night.event.date)} · {night.event.venue.name}
+                  </Text>
+                  <BentoTitle>{night.event.title}</BentoTitle>
+                  <Reasons night={night} max={1} tone="text" />
+                </BentoHalf>
+              ))}
+            </BentoPair>
+          );
+        }
+        const night = row.items[0];
+        return (
+          <BentoWide
+            key={night.event.id}
+            image={night.event.flyerUrl}
+            title={night.event.title}
+            index={start}
+            onPress={() => onOpen(night)}
+          >
+            <Text variant="label" size="xs" numberOfLines={1} className="text-paper/70">
+              {dayLabel(night.event.date)} · {night.event.venue.name}
+            </Text>
+            <BentoTitle size={18} lines={1}>
+              {night.event.title}
+            </BentoTitle>
+            {!!night.reasons[0] && (
+              <Text variant="label" size="xs" numberOfLines={2} className="leading-4 text-paper">
+                {night.reasons[0]}
+              </Text>
+            )}
+            <PassportMark visits={night.venueVisits} />
+          </BentoWide>
+        );
+      })}
+    </View>
+  );
+}
+
 // What the picks section says while Claude reads your nights, a line at a time.
 const AI_LOADING_LINES = [
   "Reading your nights…",
@@ -130,8 +257,12 @@ function AIPicksLoading() {
           {AI_LOADING_LINES[line]}
         </Text>
       </View>
-      <Skeleton className="h-4 w-11/12" />
-      <Skeleton className="h-4 w-3/4" />
+      {/* Shaped like a pick: the night's row, the reason under it. */}
+      <EventRowSkeleton />
+      <View className="gap-1.5 border-l-2 border-primary/40 pl-3">
+        <Skeleton className="h-4 w-11/12" />
+        <Skeleton className="h-4 w-2/3" />
+      </View>
     </View>
   );
 }
@@ -262,7 +393,9 @@ export default function DiscoverScreen() {
         </View>
 
         {loading && (
-          <View className="mt-4 gap-3">
+          <View className="mt-6 gap-3">
+            {/* Signed in, it's likely For you's bento first. */}
+            {isSignedIn && <BentoSkeleton />}
             {[0, 1, 2].map((i) => (
               <EventRowSkeleton key={i} />
             ))}
@@ -303,23 +436,7 @@ export default function DiscoverScreen() {
             {!!forYou.length && (
               <View className="mt-6 gap-2">
                 <SectionTitle>For you</SectionTitle>
-                <View className="gap-3">
-                  {forYou.map((night, i) => (
-                    <View key={night.event.id} className="gap-1">
-                      <Text variant="label" size="sm" className="text-paper/50">
-                        {dayLabel(night.event.date)}
-                      </Text>
-                      <RAEventRow
-                        event={night.event}
-                        index={i}
-                        reasons={night.reasons}
-                        seenArtists={night.seenArtists}
-                        venueVisits={night.venueVisits}
-                        onPress={() => open(night)}
-                      />
-                    </View>
-                  ))}
-                </View>
+                <ForYouBento nights={forYou} onOpen={open} />
               </View>
             )}
 

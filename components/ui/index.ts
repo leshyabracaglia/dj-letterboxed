@@ -1,6 +1,19 @@
 // Generic, app-agnostic UI primitives. Domain components that know about
 // reviews/DJs/users (ReviewCard, StatsSummary, …) stay in components/.
 export { Avatar } from "./Avatar";
+export {
+  BentoChip,
+  BentoHalf,
+  BentoHero,
+  BentoPair,
+  BentoSkeleton,
+  BentoTitle,
+  BentoWide,
+  bentoRows,
+  FlyerArt,
+  type BentoKind,
+  type BentoRow,
+} from "./Bento";
 export { Card, CARD_COLORS, paperAt, paperFor, skeletonTone, type CardTint, type Paper } from "./Card";
 export { Checkbox } from "./Checkbox";
 export { DashedButton } from "./DashedButton";
