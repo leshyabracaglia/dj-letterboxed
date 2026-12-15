@@ -54,3 +54,25 @@ test("a new user signs up by email, keeps the suggested username and lands on th
     await deleteClerkUser(email);
   }
 });
+
+test("a refused sign-up says why instead of doing nothing", async ({ page }) => {
+  test.skip(!process.env.CLERK_TESTING_TOKEN, "needs the Clerk dev instance's keys (see e2e/global-setup.ts)");
+
+  await setupClerkTestingToken({ page });
+  await page.goto("/sign-up");
+  await page.getByLabel("Email", { exact: true }).fill(`beatboxd-e2e-refused-${Date.now()}+clerk_test@example.com`);
+  // Too short for Clerk's password rules, so it's turned down.
+  await page.getByLabel("Password", { exact: true }).fill("abc");
+  await page.getByRole("checkbox", { name: "I'm 16 or older" }).click();
+  await page.getByRole("checkbox", { name: "I agree to the Terms of Service and Privacy Policy" }).click();
+  await page.getByRole("button", { name: "Get stamped in" }).click();
+
+  // Clerk's own reason, shown as an error on the form.
+  await expect(page.getByRole("alert").filter({ visible: true }).first()).toContainText(/\w/, { timeout: 30_000 });
+  await expect(page.getByLabel("Verification code", { exact: true })).toHaveCount(0);
+});
+
+test("forgot password opens ready to type the email", async ({ page }) => {
+  await page.goto("/forgot-password");
+  await expect(page.getByLabel("Email", { exact: true })).toBeFocused({ timeout: 30_000 });
+});

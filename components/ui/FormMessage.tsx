@@ -22,5 +22,13 @@ export function FormMessage({
   children?: string | null | false | undefined;
 }) {
   if (!children) return null;
-  return <Text className={`${MESSAGE_TONE_TO_TEXT_CLASS[tone]} mb-3`}>{children}</Text>;
+  // An error is an alert, so a screen reader reads it out when it appears.
+  return (
+    <Text
+      accessibilityRole={tone === MESSAGE_TONE.ERROR ? "alert" : undefined}
+      className={`${MESSAGE_TONE_TO_TEXT_CLASS[tone]} mb-3`}
+    >
+      {children}
+    </Text>
+  );
 }

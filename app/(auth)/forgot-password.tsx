@@ -98,6 +98,7 @@ export default function ForgotPasswordScreen() {
         <Text className="text-paper/70">We sent a code to {email.trim()}. Enter it below with your new password.</Text>
         <AuthField
           label="Reset code"
+          autoFocus
 
           keyboardType="number-pad"
           autoComplete="one-time-code"
@@ -142,6 +143,7 @@ export default function ForgotPasswordScreen() {
       </Text>
       <AuthField
         label="Email"
+        autoFocus
 
         autoCapitalize="none"
         keyboardType="email-address"

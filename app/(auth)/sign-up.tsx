@@ -12,7 +12,7 @@ import { clerkErrorMessage } from "@/lib/clerk";
 import { ROUTES } from "@/lib/routes";
 
 export default function SignUpScreen() {
-  const { signUp, errors, fetchStatus } = useSignUp();
+  const { signUp, fetchStatus } = useSignUp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -47,19 +47,30 @@ export default function SignUpScreen() {
     try {
       // legalAccepted records the agreement (legal_accepted_at) on the Clerk user.
       const { error: submitError } = await signUp.password({
-        emailAddress: email,
+        emailAddress: email.trim(),
         password,
         legalAccepted: true,
       });
       if (submitError) {
         track("auth_failed", { method: "email", step: "sign_up" });
+        // Every refusal says why, a bad field or not (a failed bot check,
+        // sign-ups turned off): a step that fails silently reads as broken.
+        setError(clerkErrorMessage(submitError));
         return;
       }
 
-      await signUp.verifications.sendEmailCode();
+      const { error: sendError } = await signUp.verifications.sendEmailCode();
+      if (sendError) {
+        track("auth_failed", { method: "email", step: "send_code" });
+        setError(clerkErrorMessage(sendError));
+        return;
+      }
       // Past the form: the email code is the step left to drop off at.
       track("signup_started", { method: "email" });
       setPendingVerification(true);
+    } catch (err) {
+      track("auth_failed", { method: "email", step: "sign_up" });
+      setError(clerkErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -67,16 +78,35 @@ export default function SignUpScreen() {
 
   const onVerify = async () => {
     setError(null);
+    if (!code.trim()) {
+      setError("Enter the code from your email.");
+      return;
+    }
     setSubmitting(true);
     try {
-      const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code });
+      const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
       if (verifyError) {
+        track("auth_failed", { method: "email", step: "verify" });
         setError(clerkErrorMessage(verifyError));
         return;
       }
       if (signUp.status === "complete") {
         await navigateAfterAuth();
+        return;
       }
+      // Verified, but Clerk wants more before it makes the account (a field
+      // the dashboard made required that this form doesn't ask for). Say so
+      // instead of sitting on the code screen.
+      track("auth_failed", { method: "email", step: "incomplete" });
+      const missing = signUp.missingFields?.join(", ");
+      setError(
+        missing
+          ? `Your email's verified, but the account still needs: ${missing}. Try signing in, or contact support.`
+          : "Your email's verified, but the account couldn't be finished. Try signing in.",
+      );
+    } catch (err) {
+      track("auth_failed", { method: "email", step: "verify" });
+      setError(clerkErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -93,6 +123,7 @@ export default function SignUpScreen() {
           label="Verification code"
           keyboardType="number-pad"
           autoComplete="one-time-code"
+          autoFocus
           value={code}
           onChangeText={setCode}
         />
@@ -160,9 +191,6 @@ export default function SignUpScreen() {
           </Text>
         </Checkbox>
       </View>
-      <FormMessage>{errors.fields.emailAddress?.message}</FormMessage>
-      <FormMessage>{errors.fields.password?.message}</FormMessage>
-      <FormMessage>{errors.fields.legalAccepted?.message}</FormMessage>
       <FormMessage>{error}</FormMessage>
       <View nativeID="clerk-captcha" />
       <AuthButton label="Get stamped in" onPress={onSubmit} loading={submitting || fetchStatus === "fetching"} />
