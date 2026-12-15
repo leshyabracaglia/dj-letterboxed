@@ -243,23 +243,18 @@ function CheckInStrip() {
         scaleTo={0.98}
         accessibilityRole="button"
         accessibilityLabel="Out right now? Check in"
-        className="flex-row items-center gap-3 bg-primary px-4 py-4 shadow-lg shadow-black/50"
+        className="flex-row items-center gap-3 border-2 border-primary/60 bg-ink/70 px-3 py-2.5"
       >
-        <View className="h-12 w-12 items-center justify-center rounded-full border-2 border-paper bg-ink">
-          <Icon name="location-sharp" size={22} className="text-paper" />
+        <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
+          <Icon name="location-sharp" size={16} className="text-paper" />
         </View>
-        <View className="flex-1 gap-0.5">
-          <Text variant="label" size="sm" className="text-paper/75">
-            Out right now?
+        <View className="flex-1">
+          <Text variant="display" className="text-lg leading-5 text-paper">
+            Out right now? Check in
           </Text>
-          <Text variant="display" className="text-[28px] leading-7 text-paper">
-            Check in
-          </Text>
-          <Text className="text-xs leading-4 text-paper/80">
-            Your log of tonight shows as verified: you were there.
-          </Text>
+          <Text className="text-xs leading-4 text-paper/60">Your log of tonight shows as verified.</Text>
         </View>
-        <Icon name="arrow-forward" size={20} className="text-paper" />
+        <Icon name="arrow-forward" size={18} className="text-primary" />
       </PressScale>
       {sheet && (
         <Sheet title="Where are you?" onClose={() => setSheet(false)}>
