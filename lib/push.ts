@@ -70,9 +70,15 @@ function routeFor(data: Record<string, unknown> | undefined) {
   return undefined;
 }
 
-function openNotification(response: Notifications.NotificationResponse) {
+// `coldStart`: the tap launched the app from closed, rather than bringing
+// it back from the background.
+function openNotification(response: Notifications.NotificationResponse, coldStart = false) {
   const data = response.notification.request.content.data;
-  track("notification_opened", { type: typeof data?.type === "string" ? data.type : "unknown", via: "push" });
+  track("notification_opened", {
+    type: typeof data?.type === "string" ? data.type : "unknown",
+    via: "push",
+    coldStart,
+  });
   const route = routeFor(data);
   if (route) router.push(route);
 }
@@ -120,10 +126,10 @@ export function usePushNotifications() {
     // A tap that launched the app from closed, then any later ones.
     const launch = Notifications.getLastNotificationResponse();
     if (launch) {
-      openNotification(launch);
+      openNotification(launch, true);
       Notifications.clearLastNotificationResponse();
     }
-    const sub = Notifications.addNotificationResponseReceivedListener(openNotification);
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => openNotification(response));
     // Each push is also a new entry in the in-app list and its badge.
     const received = Notifications.addNotificationReceivedListener(() =>
       queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all() }),

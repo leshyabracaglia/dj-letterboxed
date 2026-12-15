@@ -170,6 +170,7 @@ function ForYouBento({ nights, onOpen }: { nights: DiscoverNight[]; onOpen: (nig
                   rim="For you · Beatboxd · "
                   size={58}
                   color="purple"
+                  backed
                   accessibilityLabel=""
                 />
               }

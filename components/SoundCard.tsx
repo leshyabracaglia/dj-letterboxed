@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { router } from "expo-router";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import { Card, HEADLINE_FONT, PromptCard, Text } from "./ui";
@@ -12,6 +13,7 @@ import { colors } from "@/lib/colors";
 import { confirmDestructive, showAlert } from "@/lib/dialog";
 import { success } from "@/lib/haptics";
 import { pluralWord } from "@/lib/format";
+import { ROUTES } from "@/lib/routes";
 
 /** Someone's sound on their profile: a headline and a few sentences on their
  * taste that Claude wrote from their nights and track posts, when they asked
@@ -85,16 +87,14 @@ export function SoundCard({ username, mine }: { username: string | undefined; mi
   if (!sound) {
     if (!data.enabled) return null;
     if (data.nightsNeeded > 0) {
+      // Not enough nights yet: a way to the log tab to get there.
       return (
-        <View className="gap-1 border border-dashed border-paper/30 p-4">
-          <Text variant="display" className="text-xl leading-6 text-paper/80">
-            What&apos;s your sound?
-          </Text>
-          <Text className="text-sm text-paper/60">
-            Log {data.nightsNeeded} more {pluralWord(data.nightsNeeded, "night")} and AI will sum up your taste from
-            them, for your profile.
-          </Text>
-        </View>
+        <PromptCard
+          icon="musical-notes-outline"
+          title={`Log ${data.nightsNeeded} more ${pluralWord(data.nightsNeeded, "night")} to unlock your sound`}
+          message="AI sums up your taste from your nights, for your profile."
+          onPress={() => router.push(ROUTES.REVIEW)}
+        />
       );
     }
     return (

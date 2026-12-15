@@ -76,6 +76,7 @@ export function VenueCard({ venue }: { venue: VenueSummary }) {
           rim={`${venue.name} · ${venue.city ? `${venue.city} · ` : ""}`}
           size={66}
           rotate={-8}
+          backed
           accessibilityLabel={`${plural(venue.reviewCount, "night")} logged at ${venue.name}`}
         />
       </View>
@@ -107,6 +108,7 @@ export function EventCard({ event }: { event: EventSummary }) {
           rim={`${event.name} · `}
           size={66}
           rotate={-8}
+          backed
           accessibilityLabel={`${nights} logged`}
         />
       </View>
@@ -138,6 +140,7 @@ function EventPoster({ event, index }: { event: EventSummary; index: number }) {
           rim={`${event.name} · `}
           size={52}
           rotate={index % 2 ? 8 : -8}
+          backed
           accessibilityLabel={`${plural(event.reviewCount, "night")} logged`}
         />
       </View>

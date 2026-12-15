@@ -448,8 +448,9 @@ const SPREAD_MIN_GAP = 8;
 // newest first. `total` is how many stamps the whole passport has, so each
 // keeps the ink of its place in it. `spread` sets them in one row across the
 // full width with equal gaps (the profile's newest few), shrunk to fit a
-// narrow phone; the full passport's rows line up from the left, so a short
-// last row doesn't fly apart.
+// narrow phone, or from the left when there are only one or two; the full
+// passport's rows line up from the left, so a short last row doesn't fly
+// apart.
 function PassportPage({
   stamps,
   total,
@@ -471,9 +472,9 @@ function PassportPage({
     return (
       <View
         onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
-        // Two stamps at opposite edges look like strays; they share the row
-        // evenly instead.
-        className={`flex-row items-center py-3 ${stamps.length > 2 ? "justify-between" : "justify-around"}`}
+        // A full row spreads to the edges; one or two stamps line up from
+        // the left like the full passport's rows.
+        className={`flex-row items-center py-3 ${stamps.length > 2 ? "justify-between" : "gap-4"}`}
       >
         {stamps.map((stamp, i) => (
           <PassportStamp
