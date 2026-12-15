@@ -27,7 +27,7 @@ import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useCurrentUser } from "@/lib/auth";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
-import { track } from "@/lib/analytics";
+import { track, useTabViews } from "@/lib/analytics";
 
 const BROWSE_TABS = {
   DJS: "djs",
@@ -71,6 +71,7 @@ export default function BrowseScreen() {
   // A search, once typing pauses on two or more letters: which tab, never
   // what was typed.
   const searching = trimmed.length >= 2;
+  useTabViews("browse", tab);
   useEffect(() => {
     if (searching) track("browse_searched", { tab });
   }, [searching, trimmed, tab]);
@@ -105,10 +106,7 @@ export default function BrowseScreen() {
           <SegmentedTabs
             tabs={Object.values(BROWSE_TABS).map((tab) => ({ value: tab, label: BROWSE_TABS_COPY[tab].label }))}
             value={tab}
-            onChange={(next) => {
-              track("browse_tab_opened", { tab: next });
-              setTab(next);
-            }}
+            onChange={setTab}
           />
           <TextField
             icon="search"

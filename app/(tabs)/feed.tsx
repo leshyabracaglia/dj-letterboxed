@@ -24,6 +24,7 @@ import { useFeed, usePopularFeed } from "@/lib/api/hooks";
 import { useCurrentUser } from "@/lib/auth";
 import { colors } from "@/lib/colors";
 import { useTabReselect } from "@/lib/tabReselect";
+import { useTabViews } from "@/lib/analytics";
 
 const FEED_TABS = {
   FOLLOWING: "following",
@@ -114,6 +115,8 @@ export default function FeedScreen() {
   // With nobody followed there's only Popular to show, so the switcher is
   // hidden entirely (also while loading, so it doesn't flash in and out).
   const showTabs = !!isSignedIn && !isLoading && !!followingCount;
+  // Only once there's a choice: with nobody followed it's always Popular.
+  useTabViews("feed", showTabs && effectiveTab);
   const tabs = showTabs && <SegmentedTabs tabs={FEED_TAB_OPTIONS} value={effectiveTab} onChange={setTab} />;
 
   return (

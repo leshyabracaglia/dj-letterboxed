@@ -74,7 +74,7 @@ export type AnalyticsEvent =
   | "settings_changed"
   | "profile_updated"
   | "signup_prompt_dismissed"
-  | "browse_tab_opened"
+  | "tab_viewed"
   | "browse_searched"
   | "area_picked"
   | "link_opened"
@@ -87,6 +87,15 @@ export type AnalyticsEvent =
 
 export function track(event: AnalyticsEvent, properties?: Record<string, string | number | boolean>) {
   client?.capture(event, properties);
+}
+
+/** For a screen with tabs of its own (Browse's DJs/People/Venues/Events,
+ * the feed's Following/Popular), which the screen views can't see: records
+ * the tab showing, the one it opens on and every switch after. */
+export function useTabViews(screen: string, tab: string | false | undefined) {
+  useEffect(() => {
+    if (tab) track("tab_viewed", { screen, tab });
+  }, [screen, tab]);
 }
 
 /** Reports an error a React error boundary caught; the global handlers never
