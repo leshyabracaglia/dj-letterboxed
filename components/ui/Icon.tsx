@@ -1,4 +1,6 @@
 import { cssInterop } from "nativewind";
+
+import { isWeb } from "@/lib/platform";
 import type { IconProps as PhosphorProps, IconWeight, Icon as PhosphorIcon } from "phosphor-react-native";
 import { ArrowRightIcon } from "phosphor-react-native/src/icons/ArrowRight";
 import { BellIcon } from "phosphor-react-native/src/icons/Bell";
@@ -119,7 +121,11 @@ export type IconName = keyof typeof ICONS;
 // `className` never reaches here: cssInterop turns it into the color prop.
 function Glyph({ name, weight, ...props }: PhosphorProps & { name: IconName; className?: string }) {
   const [Component, ownWeight] = ICONS[name] as readonly [PhosphorIcon, IconWeight?];
-  return <Component weight={weight ?? ownWeight ?? DEFAULT_WEIGHT} {...props} />;
+  // On web the className lands on the <svg> as a CSS color instead of
+  // becoming the color prop, and Phosphor fills with black unless told
+  // otherwise: currentColor takes the class's color.
+  const color = props.color ?? (isWeb ? "currentColor" : undefined);
+  return <Component weight={weight ?? ownWeight ?? DEFAULT_WEIGHT} {...props} color={color} />;
 }
 
 // Lets an icon take its color from a text-color className (`text-paper`)

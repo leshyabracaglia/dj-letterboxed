@@ -92,7 +92,7 @@ function VenuePhotos({ venue }: { venue: VenueDetail["venue"] }) {
     queryFn: venue.googlePlaceId
       ? () => unwrap(api.GET("/api/venues/{id}/photos", { params: { path: { id: venue.id } } }))
       : skipToken,
-    staleTime: 60 * 60 * 1000,
+    staleTime: 6 * 60 * 60 * 1000,
   });
   const photos = data?.photos ?? [];
   if (!photos.length) return null;
@@ -123,7 +123,10 @@ function VenuePhotos({ venue }: { venue: VenueDetail["venue"] }) {
 }
 
 function PhotoTile({ photo, width, index }: { photo: PlacePhoto; width: number; index: number }) {
+  const [failed, setFailed] = useState(false);
   const credit = photo.attributions[0];
+  // Google's link lapsed: leave it out rather than show a blank.
+  if (failed) return null;
   return (
     <View style={{ width, height: 210 }} className="overflow-hidden border border-white/10 bg-zine-panel">
       <Image
@@ -131,6 +134,7 @@ function PhotoTile({ photo, width, index }: { photo: PlacePhoto; width: number; 
         style={{ width: "100%", height: "100%" }}
         resizeMode="cover"
         accessibilityLabel={`Photo ${index + 1}`}
+        onError={() => setFailed(true)}
       />
       {!!credit && (
         <Pressable

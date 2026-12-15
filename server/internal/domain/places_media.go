@@ -32,8 +32,11 @@ type PhotoAttribution struct {
 	URL string `json:"url"`
 }
 
-// placePhotosTTL stays under how long Google's photo links last.
-const placePhotosTTL = 6 * time.Hour
+// placePhotosTTL is how long a venue's photos are kept before Google is
+// asked again: a day, which Google's terms allow, so only venues people
+// open cost anything, at most once a day each. (Its photo links can lapse
+// sooner; the app hides any that don't load.)
+const placePhotosTTL = 24 * time.Hour
 
 // PlacePhotos is up to max of a place's photos, Google's first (the ones it
 // shows first) first. A place with none gives an empty list.

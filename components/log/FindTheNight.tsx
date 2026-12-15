@@ -3,18 +3,21 @@ import { type ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
 import {
+  Button,
   DashedButton,
   Icon,
   type IconName,
+  PressScale,
   PromptCard,
   KeyboardScrollView,
+  Sheet,
   Text,
   TextField,
   usePageContentStyle,
 } from "@/components/ui";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { track } from "@/lib/analytics";
-import { success, warn } from "@/lib/haptics";
+import { select, success, warn } from "@/lib/haptics";
 import { useCurrentUser } from "@/lib/auth";
 import { ApiError, useApi, unwrap } from "@/lib/api/client";
 import { useEventSearch } from "@/lib/api/hooks";
@@ -25,7 +28,7 @@ import { parseDateInputValue, toDateInputValue } from "@/lib/format";
 import { getPreciseFix, type PreciseFixError } from "@/lib/checkInLocation";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
-import { FieldLabel } from "./fields";
+import { FieldLabel, SheetSkeletonRow } from "./fields";
 import { colors } from "@/lib/colors";
 
 // ---- Find the night ----------------------------------------------------
@@ -141,7 +144,9 @@ function checkInPlace(venue: NearbyVenue): CheckInPlace {
 function CheckInStrip() {
   const api = useApi();
   const queryClient = useQueryClient();
+  const [sheet, setSheet] = useState(false);
   const [choices, setChoices] = useState<{ fix: Omit<CheckInInput, keyof CheckInPlace>; venues: NearbyVenue[] }>();
+  const [picked, setPicked] = useState<NearbyVenue>();
   const [message, setMessage] = useState<string>();
 
   const checkIn = useMutation({
@@ -149,6 +154,7 @@ function CheckInStrip() {
     onSuccess: ({ friendsHere }) => {
       track("checked_in", { friendsHere: friendsHere.length });
       success();
+      setSheet(false);
       setChoices(undefined);
       setMessage(undefined);
       // A review of tonight already posted there now shows as verified.
@@ -181,21 +187,33 @@ function CheckInStrip() {
       };
     },
     onSuccess: (found) => {
-      setMessage(undefined);
       if ("error" in found) {
         setMessage(LOCATE_ERRORS[found.error]);
       } else if (!found.venues.length) {
         setMessage("Couldn't find a club or bar right where you are.");
       } else {
         setChoices(found);
+        // The closest is most likely it; still yours to change.
+        setPicked(found.venues[0]);
       }
     },
     onError: () => {
       track("check_in_failed", { reason: "locating" });
-      setMessage("Couldn't check in. Try again.");
+      setMessage("Couldn't find where you are. Try again.");
     },
   });
-  const busy = locate.isPending || checkIn.isPending;
+  // Reads a fresh fix each time: where you were an hour ago isn't where
+  // you are now.
+  const findNearby = () => {
+    setMessage(undefined);
+    setChoices(undefined);
+    setPicked(undefined);
+    locate.mutate();
+  };
+  const open = () => {
+    setSheet(true);
+    findNearby();
+  };
 
   if (checkIn.data) {
     const friends = checkIn.data.friendsHere;
@@ -219,43 +237,123 @@ function CheckInStrip() {
     );
   }
   return (
-    <View>
-      <PromptCard
-        icon="checkmark-circle-outline"
-        title="Out right now? Check in"
-        message="Your log of tonight shows as verified: you were there."
-        onPress={() => locate.mutate()}
-        disabled={busy}
-        trailing={busy ? <ActivityIndicator size="small" color={colors.paper} /> : null}
-      />
-      {!!choices && (
-        <View className="mt-2 gap-1">
-          <Text variant="display" className="text-sm text-paper/50">
-            Which one are you at?
-          </Text>
-          <View className="gap-2">
-            {choices.venues.map((venue) => (
-              <Pressable
-                key={venue.id ?? venue.placeId}
-                onPress={() => checkIn.mutate({ ...choices.fix, ...checkInPlace(venue) })}
-                disabled={busy}
-                className="flex-row items-center gap-3 border border-white/10 bg-zine-panel/90 px-3 py-2 active:opacity-80"
-              >
-                <Icon name="location-outline" size={16} className="text-paper" />
-                <View className="flex-1">
-                  <Text numberOfLines={1} variant="display" className="text-lg leading-5 text-paper">
-                    {venue.name}
-                  </Text>
-                  {!!venue.city && <Text className="text-xs text-paper/60">{venue.city}</Text>}
-                </View>
-                <Text className="text-xs text-paper/60">{venue.distanceM}m</Text>
-              </Pressable>
-            ))}
-          </View>
+    <>
+      <PressScale
+        onPress={open}
+        scaleTo={0.98}
+        accessibilityRole="button"
+        accessibilityLabel="Out right now? Check in"
+        className="flex-row items-center gap-3 bg-primary px-4 py-4 shadow-lg shadow-black/50"
+      >
+        <View className="h-12 w-12 items-center justify-center rounded-full border-2 border-paper bg-ink">
+          <Icon name="location-sharp" size={22} className="text-paper" />
         </View>
+        <View className="flex-1 gap-0.5">
+          <Text variant="label" size="sm" className="text-paper/75">
+            Out right now?
+          </Text>
+          <Text variant="display" className="text-[28px] leading-7 text-paper">
+            Check in
+          </Text>
+          <Text className="text-xs leading-4 text-paper/80">
+            Your log of tonight shows as verified: you were there.
+          </Text>
+        </View>
+        <Icon name="arrow-forward" size={20} className="text-paper" />
+      </PressScale>
+      {sheet && (
+        <Sheet title="Where are you?" onClose={() => setSheet(false)}>
+          <View className="gap-3 px-4 pb-2 pt-3">
+            {locate.isPending ? (
+              <>
+                <Text variant="label" size="sm" className="text-paper/60">
+                  Finding clubs and bars around you…
+                </Text>
+                <View className="-mx-4">
+                  {[0, 1, 2].map((i) => (
+                    <SheetSkeletonRow key={i} />
+                  ))}
+                </View>
+              </>
+            ) : choices ? (
+              <>
+                <Text variant="label" size="sm" className="text-paper/60">
+                  Pick the one you&apos;re at
+                </Text>
+                <View className="gap-2">
+                  {choices.venues.map((venue) => {
+                    const selected = picked === venue;
+                    return (
+                      <Pressable
+                        key={venue.id ?? venue.placeId}
+                        onPress={() => {
+                          select();
+                          setPicked(venue);
+                        }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: selected }}
+                        className={`flex-row items-center gap-3 border-2 px-3 py-2.5 active:opacity-80 ${
+                          selected ? "border-primary bg-primary/15" : "border-white/10 bg-ink/40"
+                        }`}
+                      >
+                        <View
+                          className={`h-5 w-5 items-center justify-center rounded-full border-2 ${
+                            selected ? "border-primary bg-primary" : "border-paper/40"
+                          }`}
+                        >
+                          {selected && <View className="h-2 w-2 rounded-full bg-paper" />}
+                        </View>
+                        <View className="flex-1">
+                          <Text numberOfLines={1} variant="display" className="text-lg leading-5 text-paper">
+                            {venue.name}
+                          </Text>
+                          {!!venue.city && (
+                            <Text variant="label" size="xs" className="text-paper/55">
+                              {venue.city}
+                            </Text>
+                          )}
+                        </View>
+                        <Text variant="label" size="xs" className="text-paper/60">
+                          {venue.distanceM}m
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {!!message && <Text className="text-sm text-paper/75">{message}</Text>}
+                <Button
+                  disabled={!picked || checkIn.isPending}
+                  onPress={() => picked && checkIn.mutate({ ...choices.fix, ...checkInPlace(picked) })}
+                  className="mt-1 py-3.5"
+                >
+                  {checkIn.isPending ? (
+                    <ActivityIndicator size="small" color={colors.paper} />
+                  ) : (
+                    <Text variant="display" numberOfLines={1} className="px-3 text-xl text-paper">
+                      {picked ? `Check in at ${picked.name}` : "Check in"}
+                    </Text>
+                  )}
+                </Button>
+                <Pressable onPress={findNearby} hitSlop={8} className="self-center py-1 active:opacity-60">
+                  <Text variant="label" size="sm" className="text-paper/55 underline">
+                    Not here? Look again
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Text className="text-sm text-paper/75">{message ?? "Couldn't find where you are."}</Text>
+                <Button onPress={findNearby} className="py-3">
+                  <Text variant="display" className="text-xl text-paper">
+                    Try again
+                  </Text>
+                </Button>
+              </>
+            )}
+          </View>
+        </Sheet>
       )}
-      {!!message && <Text className="mt-2 text-sm text-paper/70">{message}</Text>}
-    </View>
+    </>
   );
 }
 
