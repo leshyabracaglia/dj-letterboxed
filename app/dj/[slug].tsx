@@ -33,6 +33,7 @@ import type { DjDetail, Review } from "@/lib/api/types";
 import { getNightTitle, nightDateParts } from "@/lib/review";
 import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
+import { track } from "@/lib/analytics";
 
 const HERO_HEIGHT = 280;
 
@@ -107,7 +108,10 @@ const SPOTIFY_ICON_PATH =
 function SpotifyLink({ spotifyId }: { spotifyId: string }) {
   return (
     <Pressable
-      onPress={() => Linking.openURL(`https://open.spotify.com/artist/${spotifyId}`)}
+      onPress={() => {
+        track("link_opened", { to: "spotify_artist" });
+        void Linking.openURL(`https://open.spotify.com/artist/${spotifyId}`);
+      }}
       accessibilityRole="link"
       className="mt-3 flex-row items-center gap-2 self-start active:opacity-70"
     >

@@ -85,6 +85,7 @@ function ListBody({ list }: { list: ListDetail }) {
     if (!confirmed) return;
     try {
       await unwrap(api.DELETE("/api/lists/{id}", { params: { path: { id: list.id } } }));
+      track("list_deleted");
       void queryClient.invalidateQueries({ queryKey: ["lists"] });
       router.back();
     } catch (err) {

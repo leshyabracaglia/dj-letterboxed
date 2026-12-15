@@ -60,7 +60,10 @@ export default function SignInScreen() {
       identifier: email,
       password,
     });
-    if (submitError) return;
+    if (submitError) {
+      track("auth_failed", { method: "email", step: "sign_in" });
+      return;
+    }
     await continueSignIn();
   };
 

@@ -240,6 +240,7 @@ export default function DiscoverScreen() {
       {areaSheet && (
         <AreaSheet
           onPick={(picked) => {
+            track("area_picked", { screen: "discover" });
             setArea(picked);
             setAreaSheet(false);
           }}

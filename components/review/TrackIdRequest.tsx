@@ -59,7 +59,10 @@ export function TrackIdRequest({ review, track }: { review: ReviewDetail; track:
   });
   const remove = useMutation({
     mutationFn: (id: string) => unwrap(api.DELETE("/api/track-suggestions/{id}", { params: { path: { id } } })),
-    onSuccess: applied,
+    onSuccess: (updated) => {
+      trackEvent("id_suggestion_removed");
+      applied(updated);
+    },
     onError,
   });
   const uploadClip = useUploadTrackClip();
@@ -73,7 +76,10 @@ export function TrackIdRequest({ review, track }: { review: ReviewDetail; track:
   });
   const removeClip = useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/tracks/{id}/clip", { params: { path: { id: track.id } } })),
-    onSuccess: applied,
+    onSuccess: (updated) => {
+      trackEvent("id_clip_removed");
+      applied(updated);
+    },
     onError,
   });
 

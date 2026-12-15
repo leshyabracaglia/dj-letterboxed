@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { FlatList, View } from "react-native";
 
@@ -27,6 +27,7 @@ import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useCurrentUser } from "@/lib/auth";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import { track } from "@/lib/analytics";
 
 const BROWSE_TABS = {
   DJS: "djs",
@@ -67,6 +68,12 @@ export default function BrowseScreen() {
 
   // Searches wait for a pause in typing rather than firing per keystroke.
   const trimmed = useDebouncedValue(query.trim(), 200);
+  // A search, once typing pauses on two or more letters: which tab, never
+  // what was typed.
+  const searching = trimmed.length >= 2;
+  useEffect(() => {
+    if (searching) track("browse_searched", { tab });
+  }, [searching, trimmed, tab]);
   // An empty search shows the top few as suggestions instead of a blank list.
   const api = useApi();
   const { data: djs } = useDjSearch(trimmed, { enabled: tab === BROWSE_TABS.DJS });
@@ -98,7 +105,10 @@ export default function BrowseScreen() {
           <SegmentedTabs
             tabs={Object.values(BROWSE_TABS).map((tab) => ({ value: tab, label: BROWSE_TABS_COPY[tab].label }))}
             value={tab}
-            onChange={setTab}
+            onChange={(next) => {
+              track("browse_tab_opened", { tab: next });
+              setTab(next);
+            }}
           />
           <TextField
             icon="search"

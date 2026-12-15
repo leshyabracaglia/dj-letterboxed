@@ -152,8 +152,10 @@ function CheckInStrip() {
       // A review of tonight already posted there now shows as verified.
       invalidateReviewLists(queryClient);
     },
-    onError: (err) =>
-      setMessage((err instanceof ApiError && CHECK_IN_ERRORS[err.code]) || "Couldn't check in. Try again."),
+    onError: (err) => {
+      track("check_in_failed", { reason: err instanceof ApiError ? err.code : "unknown" });
+      setMessage((err instanceof ApiError && CHECK_IN_ERRORS[err.code]) || "Couldn't check in. Try again.");
+    },
   });
   const locate = useMutation({
     mutationFn: async () => {
@@ -185,7 +187,10 @@ function CheckInStrip() {
         setChoices(found);
       }
     },
-    onError: () => setMessage("Couldn't check in. Try again."),
+    onError: () => {
+      track("check_in_failed", { reason: "locating" });
+      setMessage("Couldn't check in. Try again.");
+    },
   });
   const busy = locate.isPending || checkIn.isPending;
 
@@ -453,6 +458,7 @@ export function FindTheNight({
       {areaSheet && (
         <AreaSheet
           onPick={(picked) => {
+            track("area_picked", { screen: "log" });
             setArea(picked);
             setAreaSheet(false);
           }}

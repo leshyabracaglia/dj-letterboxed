@@ -10,6 +10,7 @@ import type { Notification, UnreadNotificationsResponse } from "@/lib/api/types"
 import { useCurrentUser } from "@/lib/auth";
 import { formatTimeAgo } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
+import { track } from "@/lib/analytics";
 
 export default function NotificationsScreen() {
   const api = useApi();
@@ -145,7 +146,7 @@ const AVATAR = 44;
 function NotificationRow({ notification: n }: { notification: Notification }) {
   const href = n.reviewId ? ROUTES.REVIEW_DETAIL(n.reviewId) : ROUTES.USER(n.actor.username);
   return (
-    <Link href={href} asChild>
+    <Link href={href} asChild onPress={() => track("notification_opened", { type: n.type, via: "in_app" })}>
       {/* Open rows on the wall, a thin rule under each; unread ones washed violet. */}
       <Pressable
         className={`flex-row items-start gap-3 border-b border-paper/[0.08] px-3 py-3.5 active:opacity-80 ${

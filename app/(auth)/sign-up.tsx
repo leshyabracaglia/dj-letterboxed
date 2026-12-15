@@ -51,7 +51,10 @@ export default function SignUpScreen() {
         password,
         legalAccepted: true,
       });
-      if (submitError) return;
+      if (submitError) {
+        track("auth_failed", { method: "email", step: "sign_up" });
+        return;
+      }
 
       await signUp.verifications.sendEmailCode();
       // Past the form: the email code is the step left to drop off at.

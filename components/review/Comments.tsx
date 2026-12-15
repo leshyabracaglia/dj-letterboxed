@@ -69,6 +69,7 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
   });
   const deleteComment = useMutation({
     mutationFn: (id: string) => unwrap(api.DELETE("/api/comments/{id}", { params: { path: { id } } })),
+    onSuccess: () => track("comment_deleted"),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: commentsKey });
       const previous = queryClient.getQueryData<ReviewComment[]>(commentsKey);

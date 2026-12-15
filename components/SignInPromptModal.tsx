@@ -89,14 +89,20 @@ function SignInPromptModal({
   useEffect(() => {
     if (visible) track("signup_prompt_shown", { trigger });
   }, [visible, trigger]);
+  // Closed without signing in (backdrop, back, Not now); not when it closes
+  // because they went to sign up or signed in with Apple.
+  const dismiss = () => {
+    track("signup_prompt_dismissed", { trigger });
+    onClose();
+  };
   const go = (route: typeof ROUTES.SIGN_UP) => {
     onClose();
     router.push(route);
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable onPress={onClose} className="flex-1 bg-ink/60" accessibilityLabel="Close" />
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={dismiss}>
+      <Pressable onPress={dismiss} className="flex-1 bg-ink/60" accessibilityLabel="Close" />
       <View className="max-h-[90%] w-full max-w-[520px] self-center border-x border-stub-edge bg-stub-dark">
         <View className="h-[3px] bg-primary" />
         <View className="mt-3 h-1 w-10 self-center bg-paper/25" />
@@ -140,7 +146,7 @@ function SignInPromptModal({
               <Text className="text-sm text-paper underline">Log in</Text>
             </Pressable>
             <Text className="text-sm text-paper/75">·</Text>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={dismiss} hitSlop={8}>
               <Text className="text-sm text-paper underline">Not now</Text>
             </Pressable>
           </View>

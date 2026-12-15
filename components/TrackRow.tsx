@@ -4,6 +4,7 @@ import { Image, Linking, Pressable, View } from "react-native";
 import { Icon, Stamp, Text } from "./ui";
 import type { ReviewTrack } from "@/lib/api/types";
 import { pluralWord } from "@/lib/format";
+import { track as trackEvent } from "@/lib/analytics";
 
 /** What a track row shows; a review's track, a search result, or a draft
  * one all fit. */
@@ -74,7 +75,9 @@ export function TrackRow({
           disabled={!url}
           onPress={(e) => {
             e.stopPropagation();
-            if (url) Linking.openURL(url);
+            if (!url) return;
+            trackEvent("link_opened", { to: `track_${track.source}` });
+            void Linking.openURL(url);
           }}
           accessibilityRole={url ? "link" : undefined}
           accessibilityLabel={url ? `Listen to ${trackTitle(track)}${from ? ` on ${from}` : ""}` : undefined}

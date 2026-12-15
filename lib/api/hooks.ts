@@ -68,7 +68,11 @@ export function useSetBlocked(userId: string) {
       blocked
         ? unwrap(api.POST("/api/users/{userId}/block", { params: { path: { userId } } }))
         : unwrap(api.DELETE("/api/users/{userId}/block", { params: { path: { userId } } })),
-    onSuccess: () => queryClient.invalidateQueries(),
+    onSuccess: (_, blocked) => {
+      // Blocking is tracked where it's done, with what led to it.
+      if (!blocked) track("user_unblocked");
+      return queryClient.invalidateQueries();
+    },
   });
 }
 

@@ -23,6 +23,7 @@ import { useVenueDetail } from "@/lib/api/hooks";
 import type { VenueDetail } from "@/lib/api/types";
 import { plural } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
+import { track } from "@/lib/analytics";
 
 // The club's name in Anton under where it is, its street in small print,
 // and Google's credit when the details came from Places.
@@ -65,7 +66,10 @@ function MapsButton({ venue }: { venue: VenueDetail["venue"] }) {
   if (!url) return null;
   return (
     <Pressable
-      onPress={() => void Linking.openURL(url)}
+      onPress={() => {
+        track("link_opened", { to: "google_maps" });
+        void Linking.openURL(url);
+      }}
       accessibilityRole="link"
       className="mt-2 flex-row items-center gap-2 self-start border-2 border-paper/80 px-3 py-2 active:bg-paper/10"
     >

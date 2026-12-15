@@ -72,7 +72,18 @@ export type AnalyticsEvent =
   | "push_permission_answered"
   | "notification_opened"
   | "settings_changed"
-  | "profile_updated";
+  | "profile_updated"
+  | "signup_prompt_dismissed"
+  | "browse_tab_opened"
+  | "browse_searched"
+  | "area_picked"
+  | "link_opened"
+  | "check_in_failed"
+  | "comment_deleted"
+  | "list_deleted"
+  | "user_unblocked"
+  | "id_suggestion_removed"
+  | "id_clip_removed";
 
 export function track(event: AnalyticsEvent, properties?: Record<string, string | number | boolean>) {
   client?.capture(event, properties);
