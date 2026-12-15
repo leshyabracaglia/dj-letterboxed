@@ -76,6 +76,7 @@ export function FollowButton({ userId, username }: { userId: string; username?: 
   const unfollow = useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/follows/{userId}", { params: { path: { userId } } })),
     onMutate: () => applyOptimistic(false),
+    onSuccess: () => track("user_unfollowed"),
     onError: (_err, _vars, ctx) => rollback(ctx),
     onSettled: invalidate,
   });

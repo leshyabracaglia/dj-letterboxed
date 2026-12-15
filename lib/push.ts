@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Linking, Platform } from "react-native";
 
+import { track } from "./analytics";
 import { useApi, unwrap } from "./api/client";
 import { queryKeys } from "./api/queryKeys";
 import type { PushTokenInput } from "./api/types";
@@ -49,6 +50,7 @@ async function getPushToken(): Promise<string | undefined> {
     // a full NUDGE_EVERY_MS before following up a "Don't Allow".
     await markNudged();
     ({ status } = await Notifications.requestPermissionsAsync());
+    track("push_permission_answered", { granted: status === "granted", from: "first_launch" });
   }
   if (status !== "granted") return undefined;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
@@ -69,7 +71,9 @@ function routeFor(data: Record<string, unknown> | undefined) {
 }
 
 function openNotification(response: Notifications.NotificationResponse) {
-  const route = routeFor(response.notification.request.content.data);
+  const data = response.notification.request.content.data;
+  track("notification_opened", { type: typeof data?.type === "string" ? data.type : "unknown", via: "push" });
+  const route = routeFor(data);
   if (route) router.push(route);
 }
 
@@ -144,6 +148,8 @@ export function useSignOut() {
       await unwrap(api.DELETE("/api/users/me/push-tokens", { body })).catch(() => {});
       registeredToken = undefined;
     }
+    // Before signOut: the sign-out resets analytics to a new anonymous id.
+    track("signed_out");
     await signOut();
   }, [api, signOut]);
 }
@@ -196,6 +202,7 @@ export function usePushPermissionNudge(enabled: boolean) {
     setShow(false);
     if (canAskAgain) {
       const { status } = await Notifications.requestPermissionsAsync().catch(() => ({ status: "denied" }));
+      track("push_permission_answered", { granted: status === "granted", from: "nudge" });
       if (status === "granted") registerAgain?.();
       return;
     }

@@ -68,6 +68,7 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
       else router.dismissTo(ROUTES.FEED);
     } catch (err) {
       console.warn("Sign in with Apple failed", err);
+      track("auth_failed", { method: "apple" });
       setError(clerkErrorMessage(err, "Couldn't sign in with Apple. Try again."));
     } finally {
       setBusy(false);

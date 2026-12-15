@@ -58,6 +58,7 @@ export function LikeButton({
   const unlike = useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/reviews/{id}/like", { params: { path: { id: reviewId } } })),
     onMutate: () => applyOptimistic(false),
+    onSuccess: () => track("review_unliked"),
     onError: (_err, _vars, ctx) => rollback(ctx),
     onSettled: invalidate,
   });

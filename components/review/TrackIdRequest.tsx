@@ -65,7 +65,10 @@ export function TrackIdRequest({ review, track }: { review: ReviewDetail; track:
   const uploadClip = useUploadTrackClip();
   const recordClip = useMutation({
     mutationFn: (clip: LocalClip) => uploadClip(track.id, clip.uri, clip.durationMs),
-    onSuccess: applied,
+    onSuccess: (updated) => {
+      trackEvent("id_clip_recorded");
+      applied(updated);
+    },
     onError,
   });
   const removeClip = useMutation({

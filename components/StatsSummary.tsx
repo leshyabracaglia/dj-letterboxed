@@ -13,6 +13,7 @@ import { plural } from "@/lib/format";
 import type { UserStats } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
+import { track } from "@/lib/analytics";
 
 const DJ_RANKING_TYPES = {
   RECENT: "recent",
@@ -204,6 +205,7 @@ function FavoriteVenuesSheet({
     setError(undefined);
     try {
       const result = await unwrap(api.PATCH("/api/users/me/favorite-venues", { body: { venueIds: selected } }));
+      track("favorite_venues_updated", { count: selected.length });
       queryClient.setQueryData<UserStats>(queryKeys.users.stats(username), (old) =>
         old ? { ...old, favoriteVenues: result.items } : old,
       );

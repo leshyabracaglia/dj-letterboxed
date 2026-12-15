@@ -14,6 +14,7 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { apiUrl, toApiError, useApi, unwrap } from "./client";
 import { queryKeys } from "./queryKeys";
 import type { UpdateSettingsInput, Review } from "./types";
+import { track } from "@/lib/analytics";
 
 // The review tab writes a freshly created review into this same cache entry
 // (queryKeys.reviews.byUser), so keep the key and page size in one place.
@@ -291,7 +292,13 @@ export function useUpdateSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: UpdateSettingsInput) => unwrap(api.PATCH("/api/users/me/settings", { body: input })),
-    onSuccess: (saved) => queryClient.setQueryData(queryKeys.users.settings(), saved),
+    onSuccess: (saved, input) => {
+      // Which switches moved, and to what; never anything typed.
+      for (const [setting, on] of Object.entries(input)) {
+        if (typeof on === "boolean") track("settings_changed", { setting, on });
+      }
+      queryClient.setQueryData(queryKeys.users.settings(), saved);
+    },
   });
 }
 

@@ -11,6 +11,7 @@ import type { ReviewDetail, UpdateReviewInput, User } from "@/lib/api/types";
 import { colors } from "@/lib/colors";
 import { confirmDestructive, showAlert } from "@/lib/dialog";
 import { ROUTES } from "@/lib/routes";
+import { track } from "@/lib/analytics";
 
 // What only a review's author can do to it: it's fixed once logged, except
 // for who they tagged as being there, and it can be deleted.
@@ -26,6 +27,7 @@ export function WhoWasThereButton({ review }: { review: ReviewDetail }) {
     mutationFn: (input: UpdateReviewInput) =>
       unwrap(api.PATCH("/api/reviews/{id}", { params: { path: { id: review.id } }, body: input })),
     onSuccess: ({ taggedUsers }) => {
+      track("friends_tagged", { count: taggedUsers.length });
       patchCachedReview(queryClient, review.id, (r) => ({ ...r, taggedUsers }));
       setOpen(false);
     },
@@ -87,6 +89,7 @@ export function DeleteReviewButton({ reviewId }: { reviewId: string }) {
   const remove = useMutation({
     mutationFn: () => unwrap(api.DELETE("/api/reviews/{id}", { params: { path: { id: reviewId } } })),
     onSuccess: () => {
+      track("review_deleted");
       invalidateReviewLists(queryClient);
       if (router.canGoBack()) router.back();
       else router.replace(ROUTES.FEED);

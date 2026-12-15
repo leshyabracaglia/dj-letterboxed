@@ -38,6 +38,9 @@ export type AnalyticsEvent =
   | "apple_auth_started"
   | "signup_completed"
   | "signed_in"
+  | "signed_out"
+  | "account_deleted"
+  | "auth_failed"
   | "onboarding_started"
   | "onboarding_completed"
   | "log_started"
@@ -49,16 +52,27 @@ export type AnalyticsEvent =
   | "discover_night_opened"
   | "discover_friend_dj_opened"
   | "user_followed"
+  | "user_unfollowed"
   | "review_liked"
+  | "review_unliked"
+  | "review_deleted"
+  | "friends_tagged"
   | "comment_posted"
   | "id_suggested"
   | "id_accepted"
+  | "id_clip_recorded"
   | "story_shared"
   | "list_created"
   | "list_item_added"
+  | "list_item_removed"
+  | "favorite_venues_updated"
   | "rating_prompt_requested"
   | "report_sent"
-  | "user_blocked";
+  | "user_blocked"
+  | "push_permission_answered"
+  | "notification_opened"
+  | "settings_changed"
+  | "profile_updated";
 
 export function track(event: AnalyticsEvent, properties?: Record<string, string | number | boolean>) {
   client?.capture(event, properties);

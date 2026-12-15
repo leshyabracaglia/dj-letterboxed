@@ -22,6 +22,7 @@ import { useCurrentUser } from "@/lib/auth";
 import { confirmDestructive, showAlert } from "@/lib/dialog";
 import { plural } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
+import { track } from "@/lib/analytics";
 
 function ListSkeleton() {
   const contentStyle = usePageContentStyle("roomy");
@@ -70,7 +71,10 @@ function ListBody({ list }: { list: ListDetail }) {
   const removeItem = useMutation({
     mutationFn: (itemId: string) =>
       unwrap(api.DELETE("/api/lists/{id}/items/{itemId}", { params: { path: { id: list.id, itemId } } })),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["lists"] }),
+    onSuccess: () => {
+      track("list_item_removed");
+      void queryClient.invalidateQueries({ queryKey: ["lists"] });
+    },
     onError: (err) => showAlert("Couldn't remove that", errorMessage(err, "Try again in a moment.")),
   });
   const deleteList = async () => {

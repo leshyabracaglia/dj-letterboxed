@@ -29,6 +29,7 @@ import { useSignOut } from "@/lib/push";
 import { colors } from "@/lib/colors";
 import { ProfileIdentity } from "@/components/ProfileHeader";
 import { ROUTES } from "@/lib/routes";
+import { track } from "@/lib/analytics";
 
 const USERNAME_RE = /^[a-z0-9_]{3,32}$/;
 
@@ -164,7 +165,7 @@ function EditProfileForm({ me }: { me: User }) {
       const url = await pickAndUploadAvatar(clerkUser);
       if (url) {
         setAvatarUrl(url);
-        savePhoto.mutate({ avatarUrl: url });
+        savePhoto.mutate({ avatarUrl: url }, { onSuccess: () => track("profile_updated", { photo: true }) });
       }
     } catch {
       setError("Could not upload that photo. Try a different one.");
@@ -179,6 +180,7 @@ function EditProfileForm({ me }: { me: User }) {
       setBio(saved.bio ?? "");
       setCity(saved.city ?? "");
       setSuccess(true);
+      track("profile_updated");
     },
     onError: setError,
   });
@@ -390,6 +392,7 @@ function AccountSettings() {
     setDeletePending(true);
     try {
       await user?.delete();
+      track("account_deleted");
       router.replace(ROUTES.SIGN_IN);
     } catch (err) {
       showAlert("Could not delete account", clerkErrorMessage(err, "Please try again."));
