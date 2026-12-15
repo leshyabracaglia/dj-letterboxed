@@ -18,6 +18,12 @@ import { ROUTES } from "@/lib/routes";
  * elsewhere. Followed by an "or" above the email form. Signing in heads to
  * the feed, or with `onDone` (from the sign-up prompt) calls that instead,
  * leaving them where they were. */
+// "user_" and 8 letters and digits, like the server's fallback username.
+function placeholderUsername() {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  return `user_${Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join("")}`;
+}
+
 export function AppleSignIn({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
   if (!isIos) return null;
   return <AppleSignInButton buttonStyle={buttonStyle} onDone={onDone} />;
@@ -45,15 +51,31 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
       // something the Apple token doesn't carry. Agreeing to the Terms is the
       // one we expect (the line under the button says continuing agrees, as
       // the email form's checkboxes do), so record it and finish.
-      if (!sessionId && signUp?.status === "missing_requirements" && signUp.missingFields.includes("legal_accepted")) {
-        await signUp.update({ legalAccepted: true });
-        sessionId = signUp.createdSessionId;
+      // A username, if the Clerk instance requires one, is a placeholder in
+      // the server's fallback shape, so onboarding still has them pick theirs
+      // straight after (see needsOnboarding).
+      if (!sessionId && signUp?.status === "missing_requirements") {
+        const missing = signUp.missingFields;
+        const fill = {
+          ...(missing.includes("legal_accepted") ? { legalAccepted: true } : {}),
+          ...(missing.includes("username") ? { username: placeholderUsername() } : {}),
+        };
+        if (Object.keys(fill).length) {
+          const updated = await signUp.update(fill);
+          sessionId = updated.createdSessionId ?? signUp.createdSessionId;
+        }
       }
       if (!sessionId || !setActive) {
         // Cancelled in Apple's sheet: no sign-up or sign-in was started.
         if (signUp?.id === before.signUp && signIn?.id === before.signIn) return;
         // Anything else left unfinished would otherwise leave them on this
-        // screen with nothing happening.
+        // screen with nothing happening. Which fields (names only) goes to
+        // analytics, so a Clerk setting the app doesn't cover shows up.
+        track("auth_failed", {
+          method: "apple",
+          step: signUp?.status ?? signIn?.status ?? "unknown",
+          missing: signUp?.missingFields?.join(",") ?? "",
+        });
         throw new Error(
           signUp?.status === "missing_requirements"
             ? `Apple sign-up needs: ${signUp.missingFields.join(", ")}`
