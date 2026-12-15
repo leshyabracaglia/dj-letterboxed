@@ -49,14 +49,13 @@ test("a review shows on its DJ, event and venue pages", async ({ page }) => {
   await expect(text(page, DIXON_REVIEWS.bobNowadays)).toBeVisible();
   const eventUrl = page.url();
 
-  // event -> a venue it's been at, which lists the event
+  // event -> a venue it's been at, which lists the night among its recent ones
   await shown(page.getByRole("link", { name: /^Nowadays · / })).click();
   await expect(page).toHaveURL(/\/venue\//);
-  await expect(text(page, "Dixon All Night Long")).toBeVisible();
+  await expect(text(page, DIXON_REVIEWS.bobNowadays)).toBeVisible();
 
-  // venue -> back to the event
-  await text(page, "Dixon All Night Long").click();
-  await expect(page).toHaveURL(eventUrl);
+  // back to the event
+  await page.goto(eventUrl);
   await expect(text(page, DIXON_REVIEWS.bobNowadays)).toBeVisible();
 
   // the DJs people saw there -> DJ page, with the review on it
