@@ -646,6 +646,47 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/feed/track-posts": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "Track posts by the caller and the people they follow, newest first, for the Following feed to show between nights",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "only posts at or after this time (RFC3339): the oldest night the feed has loaded",
+                        "name": "since",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/TrackPost"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/follows/is-following/{userId}": {
             "get": {
                 "security": [
@@ -1475,7 +1516,7 @@ const docTemplate = `{
                 "tags": [
                     "moderation"
                 ],
-                "summary": "Report a review, comment, track clip or user for moderation",
+                "summary": "Report a review, comment, track clip, track post or user for moderation",
                 "parameters": [
                     {
                         "description": "what's reported, and why",
@@ -2072,6 +2113,101 @@ const docTemplate = `{
                             "items": {
                                 "$ref": "#/definitions/TagSummary"
                             }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/track-posts": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "Post a track you love or have had on repeat, for your profile and your followers' feeds",
+                "parameters": [
+                    {
+                        "description": "the track, and a note on it",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/createTrackPostRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/TrackPost"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/track-posts/{id}": {
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "Delete one of your track posts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "track post id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SuccessResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
                         }
                     }
                 }
@@ -3328,6 +3464,49 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/UserStatsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/users/{username}/track-posts": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "track-posts"
+                ],
+                "summary": "A user's track posts, newest first, for their profile to show between nights; empty if they and the caller have blocked each other",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "only posts at or after this time (RFC3339): the oldest night the profile has loaded",
+                        "name": "since",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/TrackPost"
+                            }
                         }
                     },
                     "404": {
@@ -5250,6 +5429,58 @@ const docTemplate = `{
                 }
             }
         },
+        "TrackPost": {
+            "type": "object",
+            "required": [
+                "artist",
+                "artworkUrl",
+                "createdAt",
+                "externalId",
+                "id",
+                "note",
+                "source",
+                "title",
+                "url",
+                "user"
+            ],
+            "properties": {
+                "artist": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "artworkUrl": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "externalId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "id": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "user": {
+                    "$ref": "#/definitions/User"
+                }
+            }
+        },
         "TrackSuggestion": {
             "type": "object",
             "required": [
@@ -5694,6 +5925,10 @@ const docTemplate = `{
                     "description": "An audio clip on a track (reported against its night and poster).",
                     "type": "string"
                 },
+                "trackPostId": {
+                    "description": "A track posted on its own (reported against its poster).",
+                    "type": "string"
+                },
                 "userId": {
                     "type": "string"
                 }
@@ -5771,6 +6006,36 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "venueId": {
+                    "type": "string"
+                }
+            }
+        },
+        "createTrackPostRequest": {
+            "type": "object",
+            "required": [
+                "source",
+                "title"
+            ],
+            "properties": {
+                "artist": {
+                    "type": "string"
+                },
+                "artworkUrl": {
+                    "type": "string"
+                },
+                "externalId": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "url": {
                     "type": "string"
                 }
             }

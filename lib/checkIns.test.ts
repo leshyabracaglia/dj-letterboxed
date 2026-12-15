@@ -1,10 +1,25 @@
-import type { CheckInPost } from "@/lib/api/types";
+import type { CheckInPost, TrackPost } from "@/lib/api/types";
 import { aReview, aUser } from "@/test/fixtures";
 
 import { checkInsSince, nightListKey, withCheckIns } from "./checkIns";
 
 function aCheckIn(id: string, createdAt: string): CheckInPost {
   return { id, createdAt, user: aUser(), venue: { id: "v1", name: "Good Room", city: null } };
+}
+
+function aTrackPost(id: string, createdAt: string): TrackPost {
+  return {
+    id,
+    createdAt,
+    user: aUser(),
+    source: "manual",
+    externalId: null,
+    url: null,
+    title: "Windowlicker",
+    artist: "Aphex Twin",
+    artworkUrl: null,
+    note: null,
+  };
 }
 
 describe("withCheckIns", () => {
@@ -25,6 +40,14 @@ describe("withCheckIns", () => {
     );
     expect(items.map(nightListKey)).toEqual(["check-in-c1", "r1", "check-in-c2", "r2", "check-in-c3"]);
     expect(items.flatMap((item) => (item.kind === "review" ? [item.index] : []))).toEqual([0, 1]);
+  });
+
+  it("slots track posts in alongside check-ins, newest first", () => {
+    const items = withCheckIns(reviews, [aCheckIn("c1", "2026-10-15T02:00:00Z")], (review) => review.seenAt, [
+      aTrackPost("t1", "2026-10-22T09:00:00Z"),
+      aTrackPost("t2", "2026-10-16T09:00:00Z"),
+    ]);
+    expect(items.map(nightListKey)).toEqual(["track-post-t1", "r1", "track-post-t2", "check-in-c1", "r2"]);
   });
 
   it("is just the nights without check-ins", () => {

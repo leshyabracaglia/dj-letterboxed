@@ -15,6 +15,7 @@ import {
   TextField,
   usePageContentStyle,
 } from "@/components/ui";
+import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { AreaSheet, EventRowSkeleton, FilterChip, RAEventRow, useRAWhere } from "@/components/RAListings";
 import { track } from "@/lib/analytics";
 import { select, success, warn } from "@/lib/haptics";
@@ -29,6 +30,7 @@ import { getPreciseFix, type PreciseFixError } from "@/lib/checkInLocation";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
 import { FieldLabel, SheetSkeletonRow } from "./fields";
+import { TrackPostSheet } from "./TrackPostSheet";
 import { colors } from "@/lib/colors";
 
 // ---- Find the night ----------------------------------------------------
@@ -139,6 +141,45 @@ const LOCATE_ERRORS: Record<PreciseFixError, string> = {
 // A nearby venue is a saved one (id) or a Google place not on Beatboxd yet.
 function checkInPlace(venue: NearbyVenue): CheckInPlace {
   return venue.id ? { venueId: venue.id } : { placeId: venue.placeId ?? "" };
+}
+
+// Not about a night: posting a track you love or have had on repeat, to
+// your profile and your followers' feeds. Signed out, it asks for an
+// account first.
+function TrackPostStrip() {
+  const { isSignedIn } = useCurrentUser();
+  const promptSignIn = usePromptSignIn();
+  const [sheet, setSheet] = useState(false);
+  const [posted, setPosted] = useState(false);
+  const open = () =>
+    isSignedIn
+      ? setSheet(true)
+      : promptSignIn({ trigger: "log_track", title: "Post what's on repeat", message: "Make an account to post it." });
+  return (
+    <>
+      <PressScale
+        onPress={open}
+        scaleTo={0.98}
+        accessibilityRole="button"
+        accessibilityLabel={posted ? "Posted. Log another track" : "Not about a night? Log a track"}
+        className="flex-row items-center gap-3 border-2 border-white/10 bg-ink/70 px-3 py-2.5"
+      >
+        <View className="h-8 w-8 items-center justify-center rounded-full bg-zine-red">
+          <Icon name={posted ? "checkmark-circle" : "musical-notes"} size={16} className="text-paper" />
+        </View>
+        <View className="flex-1">
+          <Text variant="display" className="text-lg leading-5 text-paper">
+            {posted ? "Posted. Log another?" : "Not about a night? Log a track"}
+          </Text>
+          <Text className="text-xs leading-4 text-paper/60">
+            {posted ? "It's on your profile and in your followers' feeds." : "Something you love or have on repeat."}
+          </Text>
+        </View>
+        <Icon name="arrow-forward" size={18} className="text-paper/70" />
+      </PressScale>
+      {sheet && <TrackPostSheet onClose={() => setSheet(false)} onPosted={() => setPosted(true)} />}
+    </>
+  );
 }
 
 function CheckInStrip() {
@@ -451,6 +492,12 @@ export function FindTheNight({
           <>
             <View className="mt-4" />
             <CheckInStrip />
+          </>
+        )}
+        {!query && (
+          <>
+            <View className="mt-2" />
+            <TrackPostStrip />
           </>
         )}
 

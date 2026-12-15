@@ -9,8 +9,16 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { useCurrentUser } from "@/lib/auth";
 import { CheckInCard } from "@/components/CheckInCard";
+import { TrackPostCard } from "@/components/TrackPostCard";
 import { checkInsSince, nightListKey, withCheckIns } from "@/lib/checkIns";
-import { useBlockedUsers, useSetBlocked, useUserCheckIns, useUserProfile, useUserReviews } from "@/lib/api/hooks";
+import {
+  useBlockedUsers,
+  useSetBlocked,
+  useUserCheckIns,
+  useUserProfile,
+  useUserReviews,
+  useUserTrackPosts,
+} from "@/lib/api/hooks";
 import type { UserProfile } from "@/lib/api/types";
 
 function UserProfileSkeleton() {
@@ -46,6 +54,8 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
   const { data: reviews } = useUserReviews(profile.user.username);
   // Their check-ins they haven't logged: only there if you're friends.
   const { data: checkIns } = useUserCheckIns(profile.user.username, checkInsSince(reviews));
+  // And the tracks they've posted on their own.
+  const { data: trackPosts } = useUserTrackPosts(profile.user.username, checkInsSince(reviews));
   const { data: blocked } = useBlockedUsers();
   const setBlocked = useSetBlocked(profile.user.id);
 
@@ -75,13 +85,17 @@ function UserProfileList({ profile }: { profile: UserProfile }) {
           <View className="h-4" />
         </>
       }
-      data={isBlocked ? [] : withCheckIns(reviews?.items ?? [], checkIns ?? [], (review) => review.seenAt)}
+      data={
+        isBlocked ? [] : withCheckIns(reviews?.items ?? [], checkIns ?? [], (review) => review.seenAt, trackPosts ?? [])
+      }
       keyExtractor={nightListKey}
       renderItem={({ item }) =>
         item.kind === "review" ? (
           <ReviewCard review={{ ...item.review, user: profile.user }} index={item.index} />
-        ) : (
+        ) : item.kind === "checkIn" ? (
           <CheckInCard checkIn={item.checkIn} />
+        ) : (
+          <TrackPostCard trackPost={item.trackPost} />
         )
       }
       ItemSeparatorComponent={PaperCardSeparator}

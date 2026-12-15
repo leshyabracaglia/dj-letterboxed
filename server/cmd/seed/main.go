@@ -682,6 +682,28 @@ func seedVariations(ctx context.Context, pool queries.DBTX, alice, bob *db.User,
 	must(0, queries.SetFavoriteVenues(ctx, pool, carla.ID, []string{goodRoom.ID, fabric.ID}))
 	must(0, queries.SetFavoriteVenues(ctx, pool, bob.ID, []string{mirage.ID}))
 
+	// Tracks posted on their own (not on a night), in the feed and on
+	// profiles between nights: bob's from Spotify with a note, carla's
+	// typed in with no note or artist, alice's with a note and no art.
+	for _, p := range []struct {
+		user                       *db.User
+		source                     string
+		externalID, url, art, note *string
+		title                      string
+		artist                     *string
+		createdAt                  string
+	}{
+		{bob, "spotify", strPtr("4uLU6hMCjMI75M1A2tKUQC"), strPtr("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), strPtr(seedArt("post-bob")),
+			strPtr("Been on every commute this week. The breakdown at 4 minutes still gets me."), "Kerala", strPtr("Bonobo"), "2026-10-22T08:30:00Z"},
+		{carla, "manual", nil, nil, nil, nil, "Untitled edit (white label)", nil, "2026-10-12T19:00:00Z"},
+		{alice, "manual", nil, nil, nil, strPtr("Found it digging after the Honey Dijon night. Can't stop."), "Show Me Love", strPtr("Robin S."), "2026-10-28T21:15:00Z"},
+	} {
+		must(pool.Exec(ctx, `
+			INSERT INTO track_posts (user_id, source, external_id, url, title, artist, artwork_url, note, created_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			p.user.ID, p.source, p.externalID, p.url, p.title, p.artist, p.art, p.note, p.createdAt))
+	}
+
 	// Where people are based, under their name on their profile (newbie and
 	// rowdy, below, haven't said).
 	for _, c := range []struct {

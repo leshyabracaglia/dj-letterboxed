@@ -5,8 +5,9 @@ import { EmptyState, Icon, Page, PaperCardSeparator, usePageContentStyle } from 
 import { ProfileHeader } from "@/components/ProfileHeader";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { CheckInCard } from "@/components/CheckInCard";
+import { TrackPostCard } from "@/components/TrackPostCard";
 import { checkInsSince, nightListKey, withCheckIns } from "@/lib/checkIns";
-import { useUserCheckIns, useUserProfile, useUserReviews } from "@/lib/api/hooks";
+import { useUserCheckIns, useUserProfile, useUserReviews, useUserTrackPosts } from "@/lib/api/hooks";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
 
@@ -18,7 +19,8 @@ export default function ProfileScreen() {
   // Your check-ins you haven't logged, slotted in among your nights.
   const reviews = data?.items ?? [];
   const { data: checkIns } = useUserCheckIns(me?.username, checkInsSince(data));
-  const items = withCheckIns(reviews, checkIns ?? [], (review) => review.seenAt);
+  const { data: trackPosts } = useUserTrackPosts(me?.username, checkInsSince(data));
+  const items = withCheckIns(reviews, checkIns ?? [], (review) => review.seenAt, trackPosts ?? []);
   const { data: profile } = useUserProfile(me?.username);
 
   return (
@@ -58,8 +60,10 @@ export default function ProfileScreen() {
         renderItem={({ item }) =>
           item.kind === "review" ? (
             <ReviewCard review={{ ...item.review, user: me }} index={item.index} />
-          ) : (
+          ) : item.kind === "checkIn" ? (
             <CheckInCard checkIn={item.checkIn} />
+          ) : (
+            <TrackPostCard trackPost={item.trackPost} />
           )
         }
         ItemSeparatorComponent={PaperCardSeparator}

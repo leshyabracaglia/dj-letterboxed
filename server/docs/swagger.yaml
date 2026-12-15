@@ -1265,6 +1265,45 @@ definitions:
     - title
     - url
     type: object
+  TrackPost:
+    properties:
+      artist:
+        type: string
+        x-nullable: true
+      artworkUrl:
+        type: string
+        x-nullable: true
+      createdAt:
+        type: string
+      externalId:
+        type: string
+        x-nullable: true
+      id:
+        type: string
+      note:
+        type: string
+        x-nullable: true
+      source:
+        type: string
+      title:
+        type: string
+      url:
+        type: string
+        x-nullable: true
+      user:
+        $ref: '#/definitions/User'
+    required:
+    - artist
+    - artworkUrl
+    - createdAt
+    - externalId
+    - id
+    - note
+    - source
+    - title
+    - url
+    - user
+    type: object
   TrackSuggestion:
     properties:
       artist:
@@ -1589,6 +1628,9 @@ definitions:
       trackId:
         description: An audio clip on a track (reported against its night and poster).
         type: string
+      trackPostId:
+        description: A track posted on its own (reported against its poster).
+        type: string
       userId:
         type: string
     required:
@@ -1648,6 +1690,26 @@ definitions:
     - seenAt
     - taggedUserIds
     - tags
+    type: object
+  createTrackPostRequest:
+    properties:
+      artist:
+        type: string
+      artworkUrl:
+        type: string
+      externalId:
+        type: string
+      note:
+        type: string
+      source:
+        type: string
+      title:
+        type: string
+      url:
+        type: string
+    required:
+    - source
+    - title
     type: object
   errorEnvelope:
     properties:
@@ -2234,6 +2296,33 @@ paths:
       summary: Most-liked-and-commented nights out, ranked
       tags:
       - feed
+  /api/feed/track-posts:
+    get:
+      parameters:
+      - description: 'only posts at or after this time (RFC3339): the oldest night
+          the feed has loaded'
+        in: query
+        name: since
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/TrackPost'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Track posts by the caller and the people they follow, newest first,
+        for the Following feed to show between nights
+      tags:
+      - track-posts
   /api/follows/{userId}:
     delete:
       parameters:
@@ -2806,7 +2895,7 @@ paths:
             $ref: '#/definitions/errorEnvelope'
       security:
       - BearerAuth: []
-      summary: Report a review, comment, track clip or user for moderation
+      summary: Report a review, comment, track clip, track post or user for moderation
       tags:
       - moderation
   /api/review-drafts:
@@ -3173,6 +3262,66 @@ paths:
         used first
       tags:
       - tags
+  /api/track-posts:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: the track, and a note on it
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/createTrackPostRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/TrackPost'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Post a track you love or have had on repeat, for your profile and your
+        followers' feeds
+      tags:
+      - track-posts
+  /api/track-posts/{id}:
+    delete:
+      parameters:
+      - description: track post id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Delete one of your track posts
+      tags:
+      - track-posts
   /api/track-suggestions/{id}:
     delete:
       parameters:
@@ -3662,6 +3811,36 @@ paths:
         their passport of venues and favorite venues'
       tags:
       - users
+  /api/users/{username}/track-posts:
+    get:
+      parameters:
+      - description: username
+        in: path
+        name: username
+        required: true
+        type: string
+      - description: 'only posts at or after this time (RFC3339): the oldest night
+          the profile has loaded'
+        in: query
+        name: since
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/TrackPost'
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: A user's track posts, newest first, for their profile to show between
+        nights; empty if they and the caller have blocked each other
+      tags:
+      - track-posts
   /api/users/me:
     get:
       produces:

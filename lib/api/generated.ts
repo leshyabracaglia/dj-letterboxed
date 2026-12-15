@@ -801,6 +801,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/feed/track-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Track posts by the caller and the people they follow, newest first, for the Following feed to show between nights */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description only posts at or after this time (RFC3339): the oldest night the feed has loaded */
+                    since?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackPost"][];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/follows/is-following/{userId}": {
         parameters: {
             query?: never;
@@ -1724,7 +1772,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a review, comment, track clip or user for moderation */
+        /** Report a review, comment, track clip, track post or user for moderation */
         post: {
             parameters: {
                 query?: never;
@@ -2401,6 +2449,122 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/track-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post a track you love or have had on repeat, for your profile and your followers' feeds */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            /** @description the track, and a note on it */
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["createTrackPostRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackPost"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/track-posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete one of your track posts */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description track post id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -3897,6 +4061,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{username}/track-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A user's track posts, newest first, for their profile to show between nights; empty if they and the caller have blocked each other */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description only posts at or after this time (RFC3339): the oldest night the profile has loaded */
+                    since?: string;
+                };
+                header?: never;
+                path: {
+                    /** @description username */
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TrackPost"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/venues/places-search": {
         parameters: {
             query?: never;
@@ -4642,6 +4857,18 @@ export interface components {
             title: string;
             url: string | null;
         };
+        TrackPost: {
+            artist: string | null;
+            artworkUrl: string | null;
+            createdAt: string;
+            externalId: string | null;
+            id: string;
+            note: string | null;
+            source: string;
+            title: string;
+            url: string | null;
+            user: components["schemas"]["User"];
+        };
         TrackSuggestion: {
             artist: string | null;
             artworkUrl: string | null;
@@ -4783,6 +5010,8 @@ export interface components {
             reviewId?: string;
             /** @description An audio clip on a track (reported against its night and poster). */
             trackId?: string;
+            /** @description A track posted on its own (reported against its poster). */
+            trackPostId?: string;
             userId?: string;
         };
         createReviewRequest: {
@@ -4810,6 +5039,15 @@ export interface components {
             tracks?: components["schemas"]["trackInput"][];
             venue?: string;
             venueId?: string;
+        };
+        createTrackPostRequest: {
+            artist?: string;
+            artworkUrl?: string;
+            externalId?: string;
+            note?: string;
+            source: string;
+            title: string;
+            url?: string;
         };
         errorEnvelope: {
             error: components["schemas"]["apiError"];

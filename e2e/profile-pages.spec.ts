@@ -151,3 +151,11 @@ test("a profile's lists open to their nights and sets, with notes", async ({ pag
   await expect(text(page, "3. The whole night")).toBeVisible();
   await expect(shown(page.getByText("Acid techno at sunrise after twelve hours", { exact: false }))).toBeVisible();
 });
+
+test("a profile shows the tracks they've posted on their own, between nights", async ({ page }) => {
+  await page.goto("/user/alice");
+
+  await expect(text(page, "@alice has had this on repeat")).toBeVisible();
+  await expect(text(page, "Show Me Love")).toBeVisible();
+  await expect(shown(page.getByText("Found it digging after the Honey Dijon night", { exact: false }))).toBeVisible();
+});

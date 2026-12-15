@@ -47,6 +47,25 @@ export function useUserCheckIns(username: string | undefined, since: string | nu
   });
 }
 
+// A user's track posts (the tracks they love or have on repeat, posted on
+// their own), from `since` (the oldest night loaded) when the profile has
+// more nights than it loaded.
+export function useUserTrackPosts(username: string | undefined, since: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.users.trackPosts(username ?? "", since),
+    queryFn: username
+      ? () =>
+          unwrap(
+            api.GET("/api/users/{username}/track-posts", {
+              params: { path: { username }, query: since ? { since } : {} },
+            }),
+          )
+      : skipToken,
+    placeholderData: keepPreviousData,
+  });
+}
+
 // Who the signed-in user has blocked (for the block/unblock toggles).
 export function useBlockedUsers() {
   const { isSignedIn } = useCurrentUser();

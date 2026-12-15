@@ -89,6 +89,7 @@ export type UnreadNotificationsResponse = Schemas["UnreadNotificationsResponse"]
 export type NearbyVenue = Schemas["NearbyVenue"];
 // Someone was at a club and hasn't logged the night (shown to friends).
 export type CheckInPost = Schemas["CheckInPost"];
+export type TrackPost = Schemas["TrackPost"];
 
 // Request bodies, from the spec too. A few are narrowed by hand where the
 // spec can't say "exactly one of": the narrowing still has to fit the spec's
@@ -124,7 +125,7 @@ export type ReportReason = "spam" | "harassment" | "hate" | "sexual" | "violence
 
 /** POST /reports: exactly one review, comment or user, and why. */
 export type CreateReportInput = (
-  { reviewId: string } | { commentId: string } | { trackId: string } | { userId: string }
+  { reviewId: string } | { commentId: string } | { trackId: string } | { trackPostId: string } | { userId: string }
 ) & {
   reason: ReportReason;
 };

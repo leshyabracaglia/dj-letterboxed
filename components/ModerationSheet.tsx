@@ -11,13 +11,15 @@ import type { CreateReportInput, ReportReason, User } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
 import { colors } from "@/lib/colors";
 
-type ReportTarget = { reviewId: string } | { commentId: string } | { trackId: string } | { userId: string };
+type ReportTarget =
+  { reviewId: string } | { commentId: string } | { trackId: string } | { trackPostId: string } | { userId: string };
 
 // What kind of thing was reported, for analytics (never its id).
 function reportTargetKind(target: ReportTarget) {
   if ("reviewId" in target) return "review";
   if ("commentId" in target) return "comment";
   if ("trackId" in target) return "track";
+  if ("trackPostId" in target) return "track_post";
   return "user";
 }
 

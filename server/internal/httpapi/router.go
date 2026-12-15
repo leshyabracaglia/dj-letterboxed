@@ -83,6 +83,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Get("/reviews/{id}/comments", h.ListComments)
 			r.Get("/users/{username}/reviews", h.ListReviewsByUser)
 			r.Get("/users/{username}/check-ins", h.ListUserCheckIns)
+			r.Get("/users/{username}/track-posts", h.ListUserTrackPosts)
 			r.Get("/venues/{id}", h.GetVenueByID)
 			// Each can be a Google call (cached a while after): a tighter
 			// limit than the rest of the reads.
@@ -136,6 +137,8 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Delete("/track-suggestions/{id}", h.DeleteTrackSuggestion)
 			r.With(limitByUser(30, time.Hour)).Put("/tracks/{id}/clip", h.PutTrackClip)
 			r.Delete("/tracks/{id}/clip", h.DeleteTrackClip)
+			r.With(limitByUser(30, time.Hour)).Post("/track-posts", h.CreateTrackPost)
+			r.Delete("/track-posts/{id}", h.DeleteTrackPost)
 
 			r.Get("/follows/is-following/{userId}", h.IsFollowing)
 			r.Post("/follows/{userId}", h.Follow)
@@ -155,6 +158,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 
 			r.Get("/users/me", h.Me)
 			r.Get("/feed/check-ins", h.ListFeedCheckIns)
+			r.Get("/feed/track-posts", h.ListFeedTrackPosts)
 			r.Get("/djs/from-friends", h.FriendsDjs)
 			// Typed into onboarding's username field (debounced), so a
 			// roomier cap than writes; enumerating usernames gets nothing
