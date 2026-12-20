@@ -41,6 +41,7 @@ export type AnalyticsEvent =
   | "signup_prompt_shown"
   | "signup_started"
   | "apple_auth_started"
+  | "apple_auth_cancelled"
   | "signup_completed"
   | "signed_in"
   | "signed_out"
@@ -113,6 +114,13 @@ export function useTabViews(screen: string, tab: string | false | undefined) {
  * see those. Used by the root layout's `ErrorBoundary`. */
 export function captureRenderError(error: Error) {
   client?.captureException(error);
+}
+
+/** Reports an error the app caught and handled, so it shows in PostHog's
+ * error tracking with its message and stack like an uncaught one would.
+ * Only for errors whose message carries nothing anyone typed. */
+export function captureError(error: unknown, properties?: Record<string, string | number | boolean>) {
+  client?.captureException(error, properties);
 }
 
 // Screen names are the route's pattern ("user/[username]"), not the path, so

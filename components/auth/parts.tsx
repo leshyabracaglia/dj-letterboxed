@@ -28,17 +28,20 @@ export function FieldLabel({ children, className = "" }: { children: ReactNode; 
 
 /** A labelled input, see-through like the app's other inputs, with a violet
  * border while focused. `aside` sits at the label's right (a "Forgot?" link). A password field (`secureTextEntry`)
- * gets an eye button that shows what's been typed. */
+ * gets an eye button that shows what's been typed. `error` prints under it
+ * and reddens the border while it isn't focused. */
 export function AuthField({
   label,
   aside,
   labelClassName = "text-paper/60",
   secureTextEntry,
+  error,
   ...props
 }: TextInputProps & {
   label: string;
   aside?: ReactNode;
   labelClassName?: string;
+  error?: string | null | false;
 }) {
   const [revealed, setRevealed] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -50,7 +53,7 @@ export function AuthField({
       </View>
       <View
         className={`h-[46px] flex-row items-center border-2 ${
-          focused ? "border-primary bg-paper/10" : "border-paper/15 bg-paper/[0.07]"
+          focused ? "border-primary bg-paper/10" : `${error ? "border-danger-dark" : "border-paper/15"} bg-paper/[0.07]`
         }`}
       >
         <TextInput
@@ -80,6 +83,11 @@ export function AuthField({
           </Pressable>
         )}
       </View>
+      {!!error && (
+        <Text accessibilityRole="alert" className="text-sm text-danger-dark">
+          {error}
+        </Text>
+      )}
     </View>
   );
 }

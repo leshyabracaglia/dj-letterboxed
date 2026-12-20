@@ -51,7 +51,7 @@ export interface paths {
         put?: never;
         /**
          * Check in at a venue, so the caller's review of it tonight shows as verified
-         * @description At a saved venue (venueId) or a Google place (placeId, saved as a venue on check-in). The venue must have coordinates, and latitude/longitude must be within 150m of it (up to 400m for a less accurate fix). Only the distance is stored, not the coordinates. A repeat check-in the same night is a no-op.
+         * @description At a saved venue (venueId) or a Google place (placeId, saved as a venue on check-in). The venue must have coordinates, and latitude/longitude must be within 400m of it, the radius GET /api/check-ins/nearby lists venues in (with some slack), so any venue it listed passes. Only the distance is stored, not the coordinates. A repeat check-in the same night is a no-op.
          */
         post: {
             parameters: {

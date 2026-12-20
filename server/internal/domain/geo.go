@@ -16,18 +16,16 @@ func DistanceM(lat1, lng1, lat2, lng2 float64) float64 {
 }
 
 const (
-	// CheckInMinRadiusM is how far from a venue's point a check-in can be
-	// whatever the fix's accuracy: a venue's coordinates are one point on a
-	// building, and a club can be a big one.
-	CheckInMinRadiusM = 150
-	// CheckInMaxRadiusM caps how far a vague fix stretches that.
-	CheckInMaxRadiusM = 400
+	// CheckInRadiusM is how far around the caller the check-in prompt lists
+	// venues, and so how far from a venue's point a check-in at it can be.
+	// It doesn't shrink for a precise fix: a venue's coordinates are one
+	// point on a building, a club can be a big one, and GPS indoors drifts,
+	// so someone inside can read as a few hundred meters off.
+	CheckInRadiusM = 400
+	// CheckInSlackM is how much further than that a check-in still passes:
+	// a venue the prompt listed has to be one they can check in at, even if
+	// they walked a little between the list and the tap.
+	CheckInSlackM = 100
 	// CheckInMaxAccuracyM is the vaguest fix a check-in takes at all.
 	CheckInMaxAccuracyM = 1000
 )
-
-// CheckInRadiusM is how far from the venue a check-in with a fix of the
-// given accuracy (meters, 0 if unknown) can be.
-func CheckInRadiusM(accuracyM float64) float64 {
-	return math.Max(CheckInMinRadiusM, math.Min(accuracyM, CheckInMaxRadiusM))
-}

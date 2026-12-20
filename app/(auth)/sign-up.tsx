@@ -5,10 +5,10 @@ import { Image, View } from "react-native";
 
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { AuthButton, AuthField, AuthScreen, FieldLabel, LOGO } from "@/components/auth/parts";
-import { Checkbox, FormMessage, HEADLINE_FONT, Text } from "@/components/ui";
+import { Checkbox, FormMessage, HEADLINE_FONT, PromptCard, Text } from "@/components/ui";
 
 import { track } from "@/lib/analytics";
-import { clerkErrorMessage } from "@/lib/clerk";
+import { authErrorCode, clerkErrorMessage } from "@/lib/clerk";
 import { ROUTES } from "@/lib/routes";
 
 export default function SignUpScreen() {
@@ -20,10 +20,31 @@ export default function SignUpScreen() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The email's already on an account: offer the way to sign in instead.
+  const [accountExists, setAccountExists] = useState(false);
   // Held from the tap until the request finishes: creating the account and
   // sending the email code can take a while, and Clerk's fetchStatus doesn't
   // cover all of it.
   const [submitting, setSubmitting] = useState(false);
+  // Fields left at least once, so their errors wait until someone's done
+  // typing instead of shouting at an empty form.
+  const [touched, setTouched] = useState({ email: false, password: false });
+
+  const trimmedEmail = email.trim();
+  const emailError = !trimmedEmail
+    ? "Enter your email."
+    : !EMAIL_PATTERN.test(trimmedEmail)
+      ? "That doesn't look like an email address."
+      : null;
+  const passwordError = !password ? "Choose a password." : null;
+  // What's still needed before the button works, said under it.
+  const missing = [
+    emailError && "add your email",
+    passwordError && "choose a password",
+    !isOldEnough && "confirm you're 16 or older",
+    !acceptedTerms && "agree to the Terms",
+  ].filter((item): item is string => !!item);
+  const canSubmit = !missing.length;
 
   const navigateAfterAuth = async () => {
     track("signup_completed", { method: "email" });
@@ -39,29 +60,33 @@ export default function SignUpScreen() {
 
   const onSubmit = async () => {
     setError(null);
-    if (!isOldEnough || !acceptedTerms) {
-      setError("To sign up, confirm you're 16 or older and agree to the Terms of Service and Privacy Policy.");
-      return;
-    }
+    if (!canSubmit) return;
     setSubmitting(true);
     try {
       // legalAccepted records the agreement (legal_accepted_at) on the Clerk user.
       const { error: submitError } = await signUp.password({
-        emailAddress: email.trim(),
+        emailAddress: trimmedEmail,
         password,
         legalAccepted: true,
       });
       if (submitError) {
-        track("auth_failed", { method: "email", step: "sign_up" });
+        const code = authErrorCode(submitError);
+        track("auth_failed", { method: "email", step: "sign_up", code });
         // Every refusal says why, a bad field or not (a failed bot check,
         // sign-ups turned off): a step that fails silently reads as broken.
-        setError(clerkErrorMessage(submitError));
+        // An email that's taken is someone back for their account.
+        setAccountExists(code === "form_identifier_exists");
+        setError(
+          code === "form_identifier_exists"
+            ? "There's already an account with this email."
+            : clerkErrorMessage(submitError),
+        );
         return;
       }
 
       const { error: sendError } = await signUp.verifications.sendEmailCode();
       if (sendError) {
-        track("auth_failed", { method: "email", step: "send_code" });
+        track("auth_failed", { method: "email", step: "send_code", code: authErrorCode(sendError) });
         setError(clerkErrorMessage(sendError));
         return;
       }
@@ -69,7 +94,7 @@ export default function SignUpScreen() {
       track("signup_started", { method: "email" });
       setPendingVerification(true);
     } catch (err) {
-      track("auth_failed", { method: "email", step: "sign_up" });
+      track("auth_failed", { method: "email", step: "sign_up", code: authErrorCode(err) });
       setError(clerkErrorMessage(err));
     } finally {
       setSubmitting(false);
@@ -86,7 +111,7 @@ export default function SignUpScreen() {
     try {
       const { error: verifyError } = await signUp.verifications.verifyEmailCode({ code: code.trim() });
       if (verifyError) {
-        track("auth_failed", { method: "email", step: "verify" });
+        track("auth_failed", { method: "email", step: "verify", code: authErrorCode(verifyError) });
         setError(clerkErrorMessage(verifyError));
         return;
       }
@@ -105,7 +130,7 @@ export default function SignUpScreen() {
           : "Your email's verified, but the account couldn't be finished. Try signing in.",
       );
     } catch (err) {
-      track("auth_failed", { method: "email", step: "verify" });
+      track("auth_failed", { method: "email", step: "verify", code: authErrorCode(err) });
       setError(clerkErrorMessage(err));
     } finally {
       setSubmitting(false);
@@ -136,21 +161,21 @@ export default function SignUpScreen() {
   return (
     <TicketScreen
       footer={
-        <>
-          <Link href={ROUTES.SIGN_IN}>
-            <Text className="text-sm text-paper">
-              Already in? <Text className="font-bold text-sm text-paper">Sign in</Text>
-            </Text>
-          </Link>
-          <Link href={ROUTES.FEED} replace>
-            <Text className="text-sm text-paper/70">Just browse</Text>
-          </Link>
-        </>
+        <Link href={ROUTES.FEED} replace>
+          <Text className="text-sm text-paper/70">Just browse</Text>
+        </Link>
       }
     >
       <Text variant="display" className="pr-24 text-[28px] uppercase leading-7 text-paper">
         Create your account
       </Text>
+      {/* Up top, not in the footer: someone signed out lands here from the
+          sign-up sheet and went looking for the way back into their account. */}
+      <Link href={ROUTES.SIGN_IN} replace>
+        <Text className="text-paper/70">
+          Already have an account? <Text className="font-bold text-paper underline">Sign in</Text>
+        </Text>
+      </Link>
       <AppleSignIn buttonStyle="white" />
       <AuthField
         label="Email"
@@ -160,6 +185,8 @@ export default function SignUpScreen() {
         placeholder="you@example.com"
         value={email}
         onChangeText={setEmail}
+        onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+        error={touched.email && emailError}
       />
       <AuthField
         label="Password"
@@ -168,6 +195,8 @@ export default function SignUpScreen() {
         placeholder="••••••••"
         value={password}
         onChangeText={setPassword}
+        onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+        error={touched.password && passwordError}
       />
       <View className="gap-3 py-1">
         <Checkbox checked={isOldEnough} onCheckedChange={setIsOldEnough} label="I'm 16 or older">
@@ -192,10 +221,31 @@ export default function SignUpScreen() {
         </Checkbox>
       </View>
       <FormMessage>{error}</FormMessage>
+      {accountExists && (
+        <PromptCard
+          title="Sign in instead"
+          message="Forgot the password? There's a way in without it there."
+          onPress={() => router.replace(ROUTES.SIGN_IN)}
+        />
+      )}
       <View nativeID="clerk-captcha" />
-      <AuthButton label="Get stamped in" onPress={onSubmit} loading={submitting || fetchStatus === "fetching"} />
+      <AuthButton
+        label="Get stamped in"
+        onPress={onSubmit}
+        disabled={!canSubmit}
+        loading={submitting || fetchStatus === "fetching"}
+      />
+      {!canSubmit && <Text className="text-sm text-paper/60">To continue, {joinList(missing)}.</Text>}
     </TicketScreen>
   );
+}
+
+// Enough to catch a typo or a missing @; Clerk checks the rest.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// "a", "a and b", "a, b and c".
+function joinList(items: string[]) {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
 const PERFORATION_DASHES = Array.from({ length: 48 }, (_, i) => i);
@@ -251,7 +301,7 @@ function TicketScreen({ children, footer }: { children: ReactNode; footer?: Reac
       {!!footer && (
         <>
           <View className="min-h-8 flex-grow" />
-          <View className="w-full max-w-md flex-row justify-between self-center">{footer}</View>
+          <View className="w-full max-w-md flex-row justify-end self-center">{footer}</View>
         </>
       )}
     </AuthScreen>

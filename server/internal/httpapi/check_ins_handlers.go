@@ -22,7 +22,7 @@ const checkInRepeatWindow = 12 * time.Hour
 // How far around the caller the check-in prompt looks for venues, and how
 // many it offers.
 const (
-	nearbyVenuesRadiusM = domain.CheckInMaxRadiusM
+	nearbyVenuesRadiusM = domain.CheckInRadiusM
 	nearbyVenuesLimit   = 5
 )
 
@@ -137,7 +137,7 @@ func (h *Handlers) NearbyVenues(w http.ResponseWriter, r *http.Request) {
 // CheckIn godoc
 //
 //	@Summary		Check in at a venue, so the caller's review of it tonight shows as verified
-//	@Description	At a saved venue (venueId) or a Google place (placeId, saved as a venue on check-in). The venue must have coordinates, and latitude/longitude must be within 150m of it (up to 400m for a less accurate fix). Only the distance is stored, not the coordinates. A repeat check-in the same night is a no-op.
+//	@Description	At a saved venue (venueId) or a Google place (placeId, saved as a venue on check-in). The venue must have coordinates, and latitude/longitude must be within 400m of it, the radius GET /api/check-ins/nearby lists venues in (with some slack), so any venue it listed passes. Only the distance is stored, not the coordinates. A repeat check-in the same night is a no-op.
 //	@Tags			check-ins
 //	@Accept			json
 //	@Produce		json
@@ -198,7 +198,7 @@ func (h *Handlers) CheckIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	distance := domain.DistanceM(req.Latitude, req.Longitude, venue.Latitude, venue.Longitude)
-	if distance > domain.CheckInRadiusM(accuracy) {
+	if distance > domain.CheckInRadiusM+domain.CheckInSlackM {
 		WriteError(w, http.StatusUnprocessableEntity, "TOO_FAR", "you're not at this venue")
 		return
 	}

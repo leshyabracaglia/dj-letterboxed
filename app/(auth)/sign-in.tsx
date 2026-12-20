@@ -4,15 +4,29 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { AppleSignIn } from "@/components/auth/AppleSignIn";
 import { AuthBrand, AuthButton, AuthField, AuthTitle, WallPanelScreen } from "@/components/auth/parts";
-import { FormMessage, Text } from "@/components/ui";
+import { FormMessage, PromptCard, Text } from "@/components/ui";
 
 import { track } from "@/lib/analytics";
-import { clerkErrorMessage } from "@/lib/clerk";
+import { authErrorCode, clerkErrorMessage } from "@/lib/clerk";
+import { isIos } from "@/lib/platform";
 import { ROUTES } from "@/lib/routes";
 
 // Which emailed code the code screen is waiting for: a one-time code to sign
 // in without a password, or Clerk's second-factor / new-device check.
 type CodeStep = "sign_in" | "mfa";
+
+// Clerk's own wording for the usual ways a password sign-in fails is terse
+// and says nothing about what to do; these say it, and point at the ways in
+// that don't need the password (the "Can't get in?" options under the form).
+const SIGN_IN_ERRORS: Record<string, string> = {
+  form_password_incorrect: "That password isn't right. Try it again, or get in without it below.",
+  form_identifier_not_found: "There's no account with that email. Check it for typos, or make an account.",
+  // The Apple button is only on iOS.
+  strategy_for_user_invalid: isIos
+    ? "This account doesn't have a password. It was probably made with Sign in with Apple, so use that button above."
+    : "This account doesn't have a password. It was probably made with Sign in with Apple in the iPhone app, so sign in there.",
+  form_password_pwned: "That password turned up in a data breach somewhere else, so it needs changing. Reset it below.",
+};
 
 export default function SignInScreen() {
   const { signIn, errors, fetchStatus } = useSignIn();
@@ -22,6 +36,9 @@ export default function SignInScreen() {
   const [code, setCode] = useState("");
   const [codeStep, setCodeStep] = useState<CodeStep | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A password attempt has failed: the ways in without it move from a small
+  // link to their own boxes, since that's when people go looking for them.
+  const [failed, setFailed] = useState(false);
 
   const busy = fetchStatus === "fetching";
 
@@ -61,7 +78,14 @@ export default function SignInScreen() {
       password,
     });
     if (submitError) {
-      track("auth_failed", { method: "email", step: "sign_in" });
+      const code = authErrorCode(submitError);
+      track("auth_failed", { method: "email", step: "sign_in", code });
+      setFailed(true);
+      // The usual failures get words that say what to do. Other field errors
+      // show under their fields; anything else (a bot check, a locked
+      // account) needs saying here.
+      if (SIGN_IN_ERRORS[code]) setError(SIGN_IN_ERRORS[code]);
+      else if (!errors.fields.identifier && !errors.fields.password) setError(clerkErrorMessage(submitError));
       return;
     }
     await continueSignIn();
@@ -162,7 +186,7 @@ export default function SignInScreen() {
 
         aside={
           <Link href={ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined)}>
-            <Text className="text-sm text-paper">Forgot?</Text>
+            <Text className="text-sm text-paper underline">Forgot password?</Text>
           </Link>
         }
         secureTextEntry
@@ -171,15 +195,36 @@ export default function SignInScreen() {
         value={password}
         onChangeText={setPassword}
       />
-      <FormMessage>{errors.fields.identifier?.message}</FormMessage>
-      <FormMessage>{errors.fields.password?.message}</FormMessage>
+      {/* Our message replaces Clerk's field one when there is one, so the
+          same failure isn't said twice. */}
+      {!error && <FormMessage>{errors.fields.identifier?.message}</FormMessage>}
+      {!error && <FormMessage>{errors.fields.password?.message}</FormMessage>}
       <FormMessage>{error}</FormMessage>
       <View className="pt-1">
         <AuthButton label="Sign in" onPress={onSubmit} loading={busy} />
       </View>
-      <Pressable onPress={sendSignInCode} disabled={busy} className="items-center py-1">
-        <Text className="text-sm text-paper">Email me a sign-in code instead</Text>
-      </Pressable>
+      {failed ? (
+        <View className="gap-2.5 pt-2">
+          <Text variant="label" size="md" className="text-paper/70">
+            Can&apos;t get in?
+          </Text>
+          <PromptCard
+            title="Email me a sign-in code"
+            message="No password needed: we email you a code to type in."
+            onPress={sendSignInCode}
+            disabled={busy}
+          />
+          <PromptCard
+            title="Reset my password"
+            message="We'll email you a code to set a new one."
+            onPress={() => router.push(ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined))}
+          />
+        </View>
+      ) : (
+        <Pressable onPress={sendSignInCode} disabled={busy} className="items-center py-1">
+          <Text className="text-sm text-paper underline">Email me a sign-in code instead</Text>
+        </Pressable>
+      )}
       <View className="mt-4 flex-row justify-end border-t border-white/25 pt-3">
         <Link href={ROUTES.FEED} replace>
           <Text className="text-sm text-paper/70">Just browse</Text>

@@ -22,17 +22,3 @@ func TestDistanceM(t *testing.T) {
 		}
 	}
 }
-
-func TestCheckInRadiusM(t *testing.T) {
-	cases := map[float64]float64{
-		0:   CheckInMinRadiusM,
-		30:  CheckInMinRadiusM,
-		250: 250,
-		900: CheckInMaxRadiusM,
-	}
-	for accuracy, want := range cases {
-		if got := CheckInRadiusM(accuracy); got != want {
-			t.Errorf("CheckInRadiusM(%v) = %v, want %v", accuracy, got, want)
-		}
-	}
-}

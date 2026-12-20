@@ -1,3 +1,4 @@
+import { isClerkAPIResponseError, useClerk } from "@clerk/expo";
 import { useSignInWithApple } from "@clerk/expo/apple";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import * as AppleAuthentication from "expo-apple-authentication";
@@ -6,8 +7,8 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { FormMessage, Text } from "@/components/ui";
-import { track } from "@/lib/analytics";
-import { clerkErrorMessage } from "@/lib/clerk";
+import { captureError, track } from "@/lib/analytics";
+import { authErrorCode, clerkErrorMessage } from "@/lib/clerk";
 import { isIos } from "@/lib/platform";
 import { ROUTES } from "@/lib/routes";
 
@@ -24,6 +25,28 @@ function placeholderUsername() {
   return `user_${Array.from({ length: 8 }, () => chars[Math.floor(Math.random() * chars.length)]).join("")}`;
 }
 
+// What went wrong, for analytics: a thrown error's message, cut short.
+// Nothing here was typed by anyone (Apple's sheet, Clerk and the native
+// module write these), so unlike the email forms it's safe to send.
+function appleFailureReason(err: unknown): string {
+  if (isClerkAPIResponseError(err)) return "";
+  return err instanceof Error ? err.message.slice(0, 120) : "";
+}
+
+// What to tell them. Clerk's errors say what to fix; Apple's own (the sheet
+// failing before it opens, as it does on a phone with no Apple Account
+// signed in, like App Review's) only say "unknown reason", so point them at
+// what usually causes it and at email instead.
+function appleErrorMessage(err: unknown): string {
+  if (isClerkAPIResponseError(err)) return clerkErrorMessage(err, "Couldn't sign in with Apple. Try again.");
+  const code = authErrorCode(err);
+  const sheetFailed =
+    code.startsWith("ERR_") || (err instanceof Error && err.message.includes("not available on this device"));
+  return sheetFailed
+    ? "Sign in with Apple didn't open. Check you're signed in to your Apple Account in Settings, or sign up with email instead."
+    : "Couldn't sign in with Apple. Try again, or sign up with email instead.";
+}
+
 export function AppleSignIn({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
   if (!isIos) return null;
   return <AppleSignInButton buttonStyle={buttonStyle} onDone={onDone} />;
@@ -31,6 +54,7 @@ export function AppleSignIn({ buttonStyle, onDone }: { buttonStyle: "white" | "b
 
 function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
   const { startAppleAuthenticationFlow } = useSignInWithApple();
+  const clerk = useClerk();
   // The attempts in progress before a tap, to tell a cancelled Apple sheet
   // (nothing new started) from a sign-up or sign-in left unfinished.
   const { signIn: signInBefore } = useSignIn();
@@ -67,7 +91,12 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
       }
       if (!sessionId || !setActive) {
         // Cancelled in Apple's sheet: no sign-up or sign-in was started.
-        if (signUp?.id === before.signUp && signIn?.id === before.signIn) return;
+        // Recorded all the same: if this ever isn't really a cancel, it's the
+        // tap that does nothing, which otherwise leaves no trace.
+        if (signUp?.id === before.signUp && signIn?.id === before.signIn) {
+          track("apple_auth_cancelled");
+          return;
+        }
         // Anything else left unfinished would otherwise leave them on this
         // screen with nothing happening. Which fields (names only) goes to
         // analytics, so a Clerk setting the app doesn't cover shows up.
@@ -90,8 +119,20 @@ function AppleSignInButton({ buttonStyle, onDone }: { buttonStyle: "white" | "bl
       else router.dismissTo(ROUTES.FEED);
     } catch (err) {
       console.warn("Sign in with Apple failed", err);
-      track("auth_failed", { method: "apple" });
-      setError(clerkErrorMessage(err, "Couldn't sign in with Apple. Try again."));
+      captureError(err, { flow: "apple_sign_in" });
+      track("auth_failed", {
+        method: "apple",
+        step: "error",
+        code: authErrorCode(err),
+        reason: appleFailureReason(err),
+      });
+      setError(appleErrorMessage(err));
+      // An Apple attempt that got as far as Clerk leaves its sign-up or
+      // sign-in in progress on the client, and the email form would pick it
+      // up: signUp.password() patches the sign-up in progress rather than
+      // starting its own. Drop them so trying email next starts clean.
+      clerk.client?.resetSignUp();
+      clerk.client?.resetSignIn();
     } finally {
       setBusy(false);
     }
