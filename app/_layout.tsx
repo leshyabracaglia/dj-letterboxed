@@ -6,7 +6,7 @@ import { Jersey10_400Regular } from "@expo-google-fonts/jersey-10";
 import { JetBrainsMono_400Regular, JetBrainsMono_700Bold } from "@expo-google-fonts/jetbrains-mono";
 import { PermanentMarker_400Regular } from "@expo-google-fonts/permanent-marker";
 import { Roboto_400Regular, Roboto_500Medium, Roboto_700Bold } from "@expo-google-fonts/roboto";
-import { QueryClient, QueryClientProvider, useIsRestoring, useQuery } from "@tanstack/react-query";
+import { isServer, QueryClient, QueryClientProvider, useIsRestoring, useQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import * as Application from "expo-application";
 import { useFonts } from "expo-font";
@@ -72,8 +72,11 @@ const makeQueryClient = () =>
     defaultOptions: {
       queries: {
         // Kept a day, so what was loaded is still there to show offline
-        // (lib/offline.ts).
-        gcTime: QUERY_GC_TIME_MS,
+        // (lib/offline.ts). Not when the web build renders a page on the
+        // server: there React Query sets no timers by default, and a day-long
+        // one per query would keep every render's cache alive (Metro ran out
+        // of memory in the e2e suite).
+        gcTime: isServer ? undefined : QUERY_GC_TIME_MS,
         // A 4xx (a deleted review, a mistyped link) won't change on retry, so
         // fail at once and let the screen say so; retry network and 5xx errors.
         retry: (failureCount, error) =>

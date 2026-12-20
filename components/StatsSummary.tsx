@@ -347,8 +347,9 @@ const ROUND_STAMP_SIZE = 92;
 const BOX_STAMP_WIDTH = 118;
 const BOX_STAMP_HEIGHT = 74;
 
-// One club's stamp, inked on the dark wall: its name, and the date of
-// the first visit (with the city on the violet seal). `index` is its place in
+// One club's stamp, inked on the dark wall: its name, its city (so a
+// passport from travelling reads where each club is), and the date of the
+// first visit. `index` is its place in
 // the passport, oldest first, so a stamp keeps its ink as new ones land.
 // A stamp's ink and size from its place in the passport.
 function stampInk(index: number) {
@@ -381,8 +382,7 @@ function PassportStamp({
   const textWidth = width * (round ? 0.68 : 0.84);
   const longestWord = Math.max(1, ...stamp.name.split(/\s+/).map((word) => word.length));
   const nameSize = Math.max(11 * scale, Math.min(18 * scale, textWidth / (longestWord * 0.5)));
-  const date = stampDate(stamp.firstVisitAt);
-  const detail = shape === "violet" && stamp.city ? `${stampCity(stamp)} · ${date}` : date;
+  const city = stamp.city ? stampCity(stamp) : null;
   return (
     <Pressable
       onPress={onPress}
@@ -428,13 +428,25 @@ function PassportStamp({
         >
           {stamp.name}
         </Text>
+        {!!city && (
+          <Text
+            variant="display"
+            className="text-center uppercase"
+            style={{ color: ink, fontSize: 10 * scale, lineHeight: 12 * scale }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {city}
+          </Text>
+        )}
         <Text
           variant="display"
           className="text-center uppercase"
           style={{ color: ink, fontSize: 10 * scale, lineHeight: 12 * scale }}
           numberOfLines={1}
         >
-          {detail}
+          {stampDate(stamp.firstVisitAt)}
         </Text>
       </View>
     </Pressable>
