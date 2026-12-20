@@ -107,10 +107,7 @@ export type SoundResponse = Schemas["SoundResponse"];
  * friends. */
 export type CreateReviewInput = Schemas["createReviewRequest"];
 export type TrackInput = Schemas["trackInput"];
-
-/** PATCH /reviews/{id}: a review is fixed once logged except for who you
- * tagged as being there; this replaces them ([] clears). */
-export type UpdateReviewInput = Schemas["updateReviewRequest"];
+export type UpdateTrackInput = Schemas["updateTrackInput"];
 
 /** POST /djs: an artist from Spotify or typed in by hand. */
 export type CreateDjInput = Schemas["createDjRequest"];

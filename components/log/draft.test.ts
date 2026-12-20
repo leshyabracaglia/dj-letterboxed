@@ -1,9 +1,11 @@
-import type { TrackMatch } from "@/lib/api/types";
-import { aDj } from "@/test/fixtures";
+import type { Review, TrackMatch } from "@/lib/api/types";
+import { aDj, aLineup, aReview } from "@/test/fixtures";
 
 import {
   draftFromCheckIn,
   draftProblem,
+  editableFromReview,
+  editedTracks,
   type DraftLineupEntry,
   type DraftTrack,
   emptyDraft,
@@ -164,5 +166,50 @@ describe("nightLoggedProps", () => {
   it("says when nothing was written and the source isn't known", () => {
     const props = nightLoggedProps(aDraft({ reviewText: " ", isDay: true, isNight: false }), [], undefined);
     expect(props).toMatchObject({ source: "unknown", wroteNight: false, setsWritten: 0, dayNight: "day" });
+  });
+});
+
+describe("editing a posted night", () => {
+  const savedTrack = (overrides: Partial<Review["tracks"][number]>): Review["tracks"][number] => ({
+    id: "t1",
+    reviewId: "review-1",
+    djId: null,
+    source: "manual",
+    externalId: null,
+    url: null,
+    title: null,
+    artist: null,
+    artworkUrl: null,
+    note: null,
+    identifiedBy: null,
+    clipDurationMs: null,
+    ...overrides,
+  });
+  const review = aReview({
+    lineup: aLineup({ name: "Dixon", reviewText: "long and deep" }, "Âme"),
+    tracks: [
+      savedTrack({ id: "t1", djId: "dj-dixon", source: "spotify", externalId: "x", title: "Song", artist: "A" }),
+      savedTrack({ id: "t2", note: "vocal house around 3am" }),
+    ],
+  });
+
+  it("holds the lineup with its set notes, and each track by its id", () => {
+    const { lineup, tracks } = editableFromReview(review);
+    expect(lineup.map((e) => [e.key, e.reviewText, e.caught])).toEqual([
+      ["dj-dj-dixon", "long and deep", true],
+      ["dj-dj-âme", "", true],
+    ]);
+    expect(tracks[0]).toMatchObject({ savedId: "t1", djKey: "dj-dj-dixon", match: { title: "Song" } });
+    expect(tracks[1]).toMatchObject({ savedId: "t2", match: undefined, title: "", note: "vocal house around 3am" });
+  });
+
+  it("sends kept tracks by id with their DJ and note, and new ones in full, in order", () => {
+    const { lineup, tracks } = editableFromReview(review);
+    const added: DraftTrack = { key: "new", title: "Show Me Love", artist: "", note: "" };
+    const edited = editedTracks([added, { ...tracks[0], note: " changed " }], lineup).map((t) => t.input);
+    expect(edited).toEqual([
+      { djId: undefined, source: "manual", title: "Show Me Love", artist: undefined, note: undefined },
+      { id: "t1", djId: "dj-dixon", note: "changed" },
+    ]);
   });
 });

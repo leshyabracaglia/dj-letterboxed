@@ -67,6 +67,7 @@ export type AnalyticsEvent =
   | "user_unfollowed"
   | "review_liked"
   | "review_unliked"
+  | "review_edited"
   | "review_deleted"
   | "friends_tagged"
   | "comment_posted"

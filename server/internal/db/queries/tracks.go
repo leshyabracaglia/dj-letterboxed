@@ -25,14 +25,22 @@ type TrackInput struct {
 
 // AddReviewTracks saves a review's tracks in the order given.
 func AddReviewTracks(ctx context.Context, q DBTX, reviewID string, tracks []TrackInput) error {
+	positions := make([]int16, len(tracks))
+	for i := range tracks {
+		positions[i] = int16(i)
+	}
+	return insertReviewTracks(ctx, q, reviewID, tracks, positions)
+}
+
+func insertReviewTracks(ctx context.Context, q DBTX, reviewID string, tracks []TrackInput, positions []int16) error {
 	if len(tracks) == 0 {
 		return nil
 	}
 	n := len(tracks)
 	djIDs, externalIDs, urls, titles, artists, artworks, notes := make([]*string, n), make([]*string, n), make([]*string, n), make([]*string, n), make([]*string, n), make([]*string, n), make([]*string, n)
-	positions, sources := make([]int16, n), make([]string, n)
+	sources := make([]string, n)
 	for i, t := range tracks {
-		djIDs[i], positions[i], sources[i] = t.DjID, int16(i), t.Source
+		djIDs[i], sources[i] = t.DjID, t.Source
 		externalIDs[i], urls[i], titles[i], artists[i], artworks[i], notes[i] = t.ExternalID, t.URL, t.Title, t.Artist, t.ArtworkURL, t.Note
 	}
 	_, err := q.Exec(ctx, `
@@ -40,6 +48,50 @@ func AddReviewTracks(ctx context.Context, q DBTX, reviewID string, tracks []Trac
 		SELECT $1, * FROM unnest($2::uuid[], $3::smallint[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[])`,
 		reviewID, djIDs, positions, sources, externalIDs, urls, titles, artists, artworks, notes)
 	return err
+}
+
+// TrackEdit is one track in a review's edited list: one already on it (ID
+// set), which keeps its song and takes Input's DjID and Note, or a new one
+// (ID nil) saved from Input.
+type TrackEdit struct {
+	ID    *string
+	Input TrackInput
+}
+
+// ReplaceReviewTracks makes a review's tracks the given list, in its order.
+// Tracks left out are deleted (with their ID suggestions and clip); ones
+// kept keep theirs.
+func ReplaceReviewTracks(ctx context.Context, q DBTX, reviewID string, tracks []TrackEdit) error {
+	// Never nil: NOT (id = ANY(NULL)) would match nothing, keeping every track.
+	keptIDs := []string{}
+	var keptDjs, keptNotes []*string
+	var keptPositions, newPositions []int16
+	var added []TrackInput
+	for i, t := range tracks {
+		if t.ID != nil {
+			keptIDs = append(keptIDs, *t.ID)
+			keptDjs = append(keptDjs, t.Input.DjID)
+			keptNotes = append(keptNotes, t.Input.Note)
+			keptPositions = append(keptPositions, int16(i))
+		} else {
+			added = append(added, t.Input)
+			newPositions = append(newPositions, int16(i))
+		}
+	}
+	if _, err := q.Exec(ctx, `
+		DELETE FROM review_tracks WHERE review_id = $1 AND NOT (id = ANY($2::uuid[]))`, reviewID, keptIDs); err != nil {
+		return err
+	}
+	if len(keptIDs) > 0 {
+		if _, err := q.Exec(ctx, `
+			UPDATE review_tracks t SET position = u.position, dj_id = u.dj_id, note = u.note
+			FROM unnest($2::uuid[], $3::smallint[], $4::uuid[], $5::text[]) AS u(id, position, dj_id, note)
+			WHERE t.review_id = $1 AND t.id = u.id`,
+			reviewID, keptIDs, keptPositions, keptDjs, keptNotes); err != nil {
+			return err
+		}
+	}
+	return insertReviewTracks(ctx, q, reviewID, added, newPositions)
 }
 
 const reviewTrackCols = `t.id, t.review_id, t.dj_id, t.source, t.external_id, t.url, t.title, t.artist, t.artwork_url, t.note, t.identified_by_user_id,

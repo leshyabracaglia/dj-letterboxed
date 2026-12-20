@@ -149,7 +149,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Delete("/follows/{userId}", h.Unfollow)
 
 			r.With(limitByUser(20, time.Hour)).Post("/reviews", h.CreateReview)
-			r.Patch("/reviews/{id}", h.UpdateReview)
+			r.With(limitByUser(60, time.Hour)).Patch("/reviews/{id}", h.UpdateReview)
 			r.Delete("/reviews/{id}", h.DeleteReview)
 			// Autosaved from the log form (debounced), so a roomier cap.
 			r.Get("/review-drafts", h.ListReviewDrafts)

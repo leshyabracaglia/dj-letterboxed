@@ -17,7 +17,7 @@ import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { AddToListButton } from "@/components/review/AddToListButton";
 import { CommentCount, CommentSection } from "@/components/review/Comments";
 import { LikeButton } from "@/components/review/LikeButton";
-import { DeleteReviewButton, WhoWasThereButton } from "@/components/review/OwnerActions";
+import { DeleteReviewButton, EditReviewButton } from "@/components/review/OwnerActions";
 import { ShareStoryButton } from "@/components/review/ShareStoryButton";
 import { TrackIdRequest } from "@/components/review/TrackIdRequest";
 import { findCachedReview } from "@/lib/api/cache";
@@ -149,7 +149,7 @@ function ReviewDetailBody({
       </View>
 
       {loaded && review.viewerLoggedNight === false && <LogItTooPrompt review={review} />}
-      {isAuthor && <WhoWasThereButton review={review} />}
+      {isAuthor && <EditReviewButton reviewId={review.id} />}
 
       {/* Story sharing hands the image to Instagram via the OS share sheet,
           which only works well from the native iOS app. */}

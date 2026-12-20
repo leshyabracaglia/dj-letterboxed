@@ -173,8 +173,11 @@ function TrackDetails({
 }) {
   const [error, setError] = useState<string>();
   const set = (changes: Partial<DraftTrack>) => onChange({ ...track, ...changes });
-  const typedIn = !track.match;
-  const unidentified = typedIn && !track.title.trim();
+  // A track already on a posted night keeps its song (and an ID its clip):
+  // to change it, it's removed and another added.
+  const saved = !!track.savedId;
+  const typedIn = !track.match && !saved;
+  const unidentified = !track.match && !track.title.trim();
 
   const save = () => {
     if (unidentified && !track.note.trim()) {
@@ -210,7 +213,10 @@ function TrackDetails({
           )}
         </>
       ) : (
-        <TrackRow track={draftTrackDisplay(track)} showNote={false} />
+        <View className="gap-2">
+          <TrackRow track={draftTrackDisplay(track)} showNote={false} />
+          {saved && <Text className="text-xs text-paper/60">To change the track, remove it and add another.</Text>}
+        </View>
       )}
 
       {!!lineup.length && (
@@ -248,7 +254,7 @@ function TrackDetails({
         />
       </View>
 
-      {unidentified && (
+      {unidentified && !saved && (
         <View className="gap-2">
           <FieldLabel>A clip (optional)</FieldLabel>
           {track.clip ? (

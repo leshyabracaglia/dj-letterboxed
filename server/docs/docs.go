@@ -1862,7 +1862,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "The rest of a review - event, venue, date, lineup, text and tags - is fixed once logged.",
+                "description": "Fields left out stay as they are. The event, venue, date and lineup are fixed once logged.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1872,7 +1872,7 @@ const docTemplate = `{
                 "tags": [
                     "reviews"
                 ],
-                "summary": "Change who was tagged as being at a night out owned by the caller (404, never 403, if not owned/found)",
+                "summary": "Edit a night out owned by the caller: what they wrote about it and each set, day or night, tracks, tags and who was there (404, never 403, if not owned/found)",
                 "parameters": [
                     {
                         "type": "string",
@@ -1882,7 +1882,7 @@ const docTemplate = `{
                         "required": true
                     },
                     {
-                        "description": "who was there",
+                        "description": "what changed",
                         "name": "body",
                         "in": "body",
                         "required": true,
@@ -1895,7 +1895,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/UpdateReviewResponse"
+                            "$ref": "#/definitions/ReviewDTO"
                         }
                     },
                     "400": {
@@ -5779,20 +5779,6 @@ const docTemplate = `{
                 }
             }
         },
-        "UpdateReviewResponse": {
-            "type": "object",
-            "required": [
-                "taggedUsers"
-            ],
-            "properties": {
-                "taggedUsers": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/User"
-                    }
-                }
-            }
-        },
         "User": {
             "type": "object",
             "required": [
@@ -6458,15 +6444,44 @@ const docTemplate = `{
         },
         "updateReviewRequest": {
             "type": "object",
-            "required": [
-                "taggedUserIds"
-            ],
             "properties": {
+                "isDay": {
+                    "description": "When they went: day, night or both (neither is night). Given together.",
+                    "type": "boolean"
+                },
+                "isNight": {
+                    "type": "boolean"
+                },
+                "lineup": {
+                    "description": "What they said about each set, by DJ (each on the lineup already);\nDJs left out keep theirs, and an empty reviewText clears it.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/lineupEntryInput"
+                    }
+                },
+                "reviewText": {
+                    "description": "What they thought of the night as a whole; \"\" clears it.",
+                    "type": "string"
+                },
                 "taggedUserIds": {
                     "description": "Replaces the tagged friends; [] clears them.",
                     "type": "array",
                     "items": {
                         "type": "string"
+                    }
+                },
+                "tags": {
+                    "description": "Replaces the descriptive tags; [] clears them.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "tracks": {
+                    "description": "Replaces the tracks, in order: a track already on the night is given\nby its id (keeping its song, suggestions and clip, with djId and note\nas given), a new one as when logging. Tracks left out are deleted.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/updateTrackInput"
                     }
                 }
             }
@@ -6481,6 +6496,38 @@ const docTemplate = `{
                 "whatsNewSeen": {
                     "description": "The \"What's new\" sheet version just closed. It only ever moves\nforward, so an older build can't make a newer sheet show again.",
                     "type": "integer"
+                }
+            }
+        },
+        "updateTrackInput": {
+            "type": "object",
+            "properties": {
+                "artist": {
+                    "type": "string"
+                },
+                "artworkUrl": {
+                    "type": "string"
+                },
+                "djId": {
+                    "type": "string"
+                },
+                "externalId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
                 }
             }
         },

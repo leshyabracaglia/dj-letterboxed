@@ -94,6 +94,34 @@ func AddReviewLineup(ctx context.Context, q DBTX, reviewID string, lineup []Line
 	return err
 }
 
+// UpdateReviewNight changes when someone went (day, night or both) and what
+// they wrote about the night as a whole.
+func UpdateReviewNight(ctx context.Context, q DBTX, id string, isDay, isNight bool, reviewText *string) error {
+	_, err := q.Exec(ctx, `
+		UPDATE reviews SET is_day = $2, is_night = $3, review_text = $4, updated_at = now() WHERE id = $1`,
+		id, isDay, isNight, reviewText)
+	return err
+}
+
+// SetLineupReviewTexts changes what was said about each given DJ's set on a
+// night; DJs not on its lineup are ignored, and ones not given are left as
+// they were.
+func SetLineupReviewTexts(ctx context.Context, q DBTX, reviewID string, lineup []LineupInput) error {
+	if len(lineup) == 0 {
+		return nil
+	}
+	djIDs := make([]string, len(lineup))
+	texts := make([]*string, len(lineup))
+	for i, e := range lineup {
+		djIDs[i], texts[i] = e.DjID, e.ReviewText
+	}
+	_, err := q.Exec(ctx, `
+		UPDATE review_lineup rl SET review_text = u.text
+		FROM unnest($2::uuid[], $3::text[]) AS u(dj_id, text)
+		WHERE rl.review_id = $1 AND rl.dj_id = u.dj_id`, reviewID, djIDs, texts)
+	return err
+}
+
 // GetLineupsByReviewIDs returns each given review's lineup, alphabetically,
 // keyed by review id. Reviews with an empty lineup are left out.
 func GetLineupsByReviewIDs(ctx context.Context, q DBTX, reviewIDs []string) (map[string][]db.LineupEntry, error) {

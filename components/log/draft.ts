@@ -7,6 +7,7 @@ import type {
   Review,
   TrackInput,
   TrackMatch,
+  UpdateTrackInput,
   User,
   VenueSummary,
 } from "@/lib/api/types";
@@ -42,9 +43,12 @@ export const MAX_TRACKS = 10;
 // or typed in (`title`/`artist`, both blank for an unidentified one, which
 // then needs a note). `djKey` is the lineup entry who played it; none is a
 // track from the night as a whole. An unidentified one can carry a
-// recording (`clip`), uploaded once the night's logged.
+// recording (`clip`), uploaded once the night's logged. A track already on
+// a posted night being edited has its `savedId`: its song stays, and only
+// who played it and the note can change.
 export type DraftTrack = {
   key: string;
+  savedId?: string;
   djKey?: string;
   match?: TrackMatch;
   title: string;
@@ -313,6 +317,50 @@ export function draftFromReview(
     },
     lineup,
   };
+}
+
+/** A posted night's lineup and tracks as the edit screen holds them: each
+ * DJ as a caught lineup entry (with what was said about their set), and
+ * each track keeping its id. */
+export function editableFromReview(review: Review): { lineup: DraftLineupEntry[]; tracks: DraftTrack[] } {
+  const lineup: DraftLineupEntry[] = review.lineup.map(({ dj, reviewText }) => {
+    const pick: ArtistPick = { type: "existing", dj };
+    return { key: artistPickKey(pick), pick, reviewText: reviewText ?? "", reviewing: false, caught: true };
+  });
+  const tracks: DraftTrack[] = review.tracks.map((t) => {
+    const fromService = t.source !== "manual" && !!t.externalId && !!t.title;
+    return {
+      key: `saved-${t.id}`,
+      savedId: t.id,
+      djKey: t.djId ? `dj-${t.djId}` : undefined,
+      match: fromService
+        ? {
+            source: t.source,
+            externalId: t.externalId!,
+            title: t.title!,
+            artist: t.artist ?? "",
+            url: t.url,
+            artworkUrl: t.artworkUrl,
+          }
+        : undefined,
+      title: fromService ? "" : (t.title ?? ""),
+      artist: fromService ? "" : (t.artist ?? ""),
+      note: t.note ?? "",
+    };
+  });
+  return { lineup, tracks };
+}
+
+/** The edit request's tracks, in order: a track already on the night by
+ * its id (with who played it and the note), a new one as when logging. */
+export function editedTracks(
+  tracks: DraftTrack[],
+  lineup: DraftLineupEntry[],
+): { track: DraftTrack; input: UpdateTrackInput }[] {
+  return loggedTracks(tracks, lineup, (entry) => (entry.pick.type === "existing" ? entry.pick.dj.id : "")).map(
+    ({ track, input }) =>
+      track.savedId ? { track, input: { id: track.savedId, djId: input.djId, note: input.note } } : { track, input },
+  );
 }
 
 // What stops the draft being logged, if anything: `code` names it (for

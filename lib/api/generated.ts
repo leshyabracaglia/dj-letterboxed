@@ -2185,8 +2185,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change who was tagged as being at a night out owned by the caller (404, never 403, if not owned/found)
-         * @description The rest of a review - event, venue, date, lineup, text and tags - is fixed once logged.
+         * Edit a night out owned by the caller: what they wrote about it and each set, day or night, tracks, tags and who was there (404, never 403, if not owned/found)
+         * @description Fields left out stay as they are. The event, venue, date and lineup are fixed once logged.
          */
         patch: {
             parameters: {
@@ -2198,7 +2198,7 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            /** @description who was there */
+            /** @description what changed */
             requestBody: {
                 content: {
                     "application/json": components["schemas"]["updateReviewRequest"];
@@ -2211,7 +2211,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["UpdateReviewResponse"];
+                        "application/json": components["schemas"]["ReviewDTO"];
                     };
                 };
                 /** @description Bad Request */
@@ -5124,9 +5124,6 @@ export interface components {
         UnreadNotificationsResponse: {
             count: number;
         };
-        UpdateReviewResponse: {
-            taggedUsers: components["schemas"]["User"][];
-        };
         User: {
             avatarUrl: string | null;
             bio: string | null;
@@ -5351,8 +5348,26 @@ export interface components {
             username?: string;
         };
         updateReviewRequest: {
+            /** @description When they went: day, night or both (neither is night). Given together. */
+            isDay?: boolean;
+            isNight?: boolean;
+            /**
+             * @description What they said about each set, by DJ (each on the lineup already);
+             *     DJs left out keep theirs, and an empty reviewText clears it.
+             */
+            lineup?: components["schemas"]["lineupEntryInput"][];
+            /** @description What they thought of the night as a whole; "" clears it. */
+            reviewText?: string;
             /** @description Replaces the tagged friends; [] clears them. */
-            taggedUserIds: string[];
+            taggedUserIds?: string[];
+            /** @description Replaces the descriptive tags; [] clears them. */
+            tags?: string[];
+            /**
+             * @description Replaces the tracks, in order: a track already on the night is given
+             *     by its id (keeping its song, suggestions and clip, with djId and note
+             *     as given), a new one as when logging. Tracks left out are deleted.
+             */
+            tracks?: components["schemas"]["updateTrackInput"][];
         };
         updateSettingsRequest: {
             /**
@@ -5365,6 +5380,17 @@ export interface components {
              *     forward, so an older build can't make a newer sheet show again.
              */
             whatsNewSeen?: number;
+        };
+        updateTrackInput: {
+            artist?: string;
+            artworkUrl?: string;
+            djId?: string;
+            externalId?: string;
+            id?: string;
+            note?: string;
+            source?: string;
+            title?: string;
+            url?: string;
         };
         usernameCheck: {
             available: boolean;

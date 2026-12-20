@@ -20,6 +20,8 @@ export const ROUTES = {
   // The log tab, filled in from the night out a review belongs to (when
   // you were tagged in someone else's): its event, venue, date and lineup.
   REVIEW_FROM: (reviewId: string): Href => `/(tabs)/review?fromReview=${reviewId}` as Href,
+  // The log tab with a blank night that has this DJ on the lineup.
+  REVIEW_WITH_DJ: (djSlug: string): Href => `/(tabs)/review?withDj=${encodeURIComponent(djSlug)}` as Href,
   // The log tab, filled in from a check-in you haven't logged: its club and
   // the night's date.
   REVIEW_FROM_CHECK_IN: (venueId: string, checkedInAt: string): Href =>
@@ -42,6 +44,8 @@ export const ROUTES = {
     const params = [opts?.justLogged && "justLogged=1", opts?.tint && `tint=${opts.tint}`].filter(Boolean);
     return `/review/${id}${params.length ? `?${params.join("&")}` : ""}` as Href;
   },
+  // Editing your own night: what you said, day or night, tracks, tags, friends.
+  REVIEW_EDIT: (id: string): Href => `/review/${id}/edit` as Href,
   USER: (username: string): Href => `/user/${username}` as Href,
   // A curated list of nights and sets.
   LIST: (id: string): Href => `/list/${id}` as Href,

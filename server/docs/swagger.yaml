@@ -1421,15 +1421,6 @@ definitions:
     required:
     - count
     type: object
-  UpdateReviewResponse:
-    properties:
-      taggedUsers:
-        items:
-          $ref: '#/definitions/User'
-        type: array
-    required:
-    - taggedUsers
-    type: object
   User:
     properties:
       avatarUrl:
@@ -1908,13 +1899,40 @@ definitions:
     type: object
   updateReviewRequest:
     properties:
+      isDay:
+        description: 'When they went: day, night or both (neither is night). Given
+          together.'
+        type: boolean
+      isNight:
+        type: boolean
+      lineup:
+        description: |-
+          What they said about each set, by DJ (each on the lineup already);
+          DJs left out keep theirs, and an empty reviewText clears it.
+        items:
+          $ref: '#/definitions/lineupEntryInput'
+        type: array
+      reviewText:
+        description: What they thought of the night as a whole; "" clears it.
+        type: string
       taggedUserIds:
         description: Replaces the tagged friends; [] clears them.
         items:
           type: string
         type: array
-    required:
-    - taggedUserIds
+      tags:
+        description: Replaces the descriptive tags; [] clears them.
+        items:
+          type: string
+        type: array
+      tracks:
+        description: |-
+          Replaces the tracks, in order: a track already on the night is given
+          by its id (keeping its song, suggestions and clip, with djId and note
+          as given), a new one as when logging. Tracks left out are deleted.
+        items:
+          $ref: '#/definitions/updateTrackInput'
+        type: array
     type: object
   updateSettingsRequest:
     properties:
@@ -1928,6 +1946,27 @@ definitions:
           The "What's new" sheet version just closed. It only ever moves
           forward, so an older build can't make a newer sheet show again.
         type: integer
+    type: object
+  updateTrackInput:
+    properties:
+      artist:
+        type: string
+      artworkUrl:
+        type: string
+      djId:
+        type: string
+      externalId:
+        type: string
+      id:
+        type: string
+      note:
+        type: string
+      source:
+        type: string
+      title:
+        type: string
+      url:
+        type: string
     type: object
   usernameCheck:
     properties:
@@ -3173,15 +3212,15 @@ paths:
     patch:
       consumes:
       - application/json
-      description: The rest of a review - event, venue, date, lineup, text and tags
-        - is fixed once logged.
+      description: Fields left out stay as they are. The event, venue, date and lineup
+        are fixed once logged.
       parameters:
       - description: review id
         in: path
         name: id
         required: true
         type: string
-      - description: who was there
+      - description: what changed
         in: body
         name: body
         required: true
@@ -3193,7 +3232,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/UpdateReviewResponse'
+            $ref: '#/definitions/ReviewDTO'
         "400":
           description: Bad Request
           schema:
@@ -3208,8 +3247,9 @@ paths:
             $ref: '#/definitions/errorEnvelope'
       security:
       - BearerAuth: []
-      summary: Change who was tagged as being at a night out owned by the caller (404,
-        never 403, if not owned/found)
+      summary: 'Edit a night out owned by the caller: what they wrote about it and
+        each set, day or night, tracks, tags and who was there (404, never 403, if
+        not owned/found)'
       tags:
       - reviews
   /api/reviews/{id}/comments:
