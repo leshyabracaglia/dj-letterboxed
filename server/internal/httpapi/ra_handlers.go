@@ -745,3 +745,52 @@ func (h *Handlers) makeAIPicks(key, userID, areaID string, friday, start, end ti
 
 // How many of someone's latest nights the picks read.
 const aiPicksNights = 25
+
+// djGigDays is how far back and ahead a DJ page lists their RA gigs.
+const djGigDays = 31
+
+// DjGigsResponse is a DJ's gigs on Resident Advisor around now. ArtistURL
+// is their RA page, null when RA has nobody by their name.
+type DjGigsResponse struct {
+	ArtistURL *string          `json:"artistUrl" extensions:"x-nullable"`
+	Gigs      []domain.RAEvent `json:"gigs"`
+}
+
+// GetDjGigs godoc
+//
+//	@Summary		A DJ's gigs on Resident Advisor, a month back to a month ahead
+//	@Description	Found on RA by the DJ's name. Empty when RA has nobody by that name or can't be reached: it's extra, never an error on the DJ page.
+//	@Tags			djs
+//	@Produce		json
+//	@Param			slug	path		string	true	"DJ slug"
+//	@Success		200		{object}	DjGigsResponse
+//	@Failure		404		{object}	errorEnvelope
+//	@Router			/api/djs/{slug}/gigs [get]
+func (h *Handlers) GetDjGigs(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	d, err := queries.GetDjBySlug(ctx, h.Pool, chi.URLParam(r, "slug"))
+	dj, ok := fetchOr404(w, d, err)
+	if !ok {
+		return
+	}
+	empty := DjGigsResponse{Gigs: []domain.RAEvent{}}
+	artist, err := h.RA.ArtistByName(ctx, dj.Name)
+	if err != nil {
+		slog.Error("ra artist lookup failed", "error", err)
+		WriteJSON(w, http.StatusOK, empty)
+		return
+	}
+	if artist == nil {
+		WriteJSON(w, http.StatusOK, empty)
+		return
+	}
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	gigs, err := h.RA.ArtistGigs(ctx, artist.ID,
+		today.AddDate(0, 0, -djGigDays).Format(time.DateOnly), today.AddDate(0, 0, djGigDays).Format(time.DateOnly))
+	if err != nil {
+		slog.Error("ra artist gigs failed", "error", err)
+		WriteJSON(w, http.StatusOK, empty)
+		return
+	}
+	WriteJSON(w, http.StatusOK, DjGigsResponse{ArtistURL: &artist.URL, Gigs: gigs})
+}

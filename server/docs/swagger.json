@@ -598,6 +598,41 @@
                 }
             }
         },
+        "/api/djs/{slug}/gigs": {
+            "get": {
+                "description": "Found on RA by the DJ's name. Empty when RA has nobody by that name or can't be reached: it's extra, never an error on the DJ page.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "djs"
+                ],
+                "summary": "A DJ's gigs on Resident Advisor, a month back to a month ahead",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "DJ slug",
+                        "name": "slug",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DjGigsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/djs/{slug}/summary": {
             "get": {
                 "description": "Two or three sentences on how people describe the DJ's sets, made by Claude from everyone's write-ups of them (no usernames are sent) once at least two people have written about three sets. Made in the background the first time it's asked for (status pending: ask again every few seconds) and remade at most once a day as more writing comes in.",
@@ -4252,6 +4287,25 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/TopTrack"
+                    }
+                }
+            }
+        },
+        "DjGigsResponse": {
+            "type": "object",
+            "required": [
+                "artistUrl",
+                "gigs"
+            ],
+            "properties": {
+                "artistUrl": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "gigs": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/RAEvent"
                     }
                 }
             }

@@ -43,7 +43,7 @@ export default function SignInScreen() {
   const busy = fetchStatus === "fetching";
 
   const navigateAfterAuth = async () => {
-    track("signed_in", { method: "email" });
+    track("signed_in", { method: codeStep === "sign_in" ? "email_code" : "email" });
     await signIn.finalize({
       navigate: ({ session, decorateUrl }) => {
         if (session?.currentTask) return;
@@ -92,6 +92,7 @@ export default function SignInScreen() {
   };
 
   const sendSignInCode = async () => {
+    track("sign_in_code_requested", { after_failure: failed });
     setError(null);
     if (!email.trim()) {
       setError("Enter your email first");
@@ -185,7 +186,10 @@ export default function SignInScreen() {
         label="Password"
 
         aside={
-          <Link href={ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined)}>
+          <Link
+            href={ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined)}
+            onPress={() => track("password_reset_opened", { after_failure: failed })}
+          >
             <Text className="text-sm text-paper underline">Forgot password?</Text>
           </Link>
         }
@@ -217,7 +221,10 @@ export default function SignInScreen() {
           <PromptCard
             title="Reset my password"
             message="We'll email you a code to set a new one."
-            onPress={() => router.push(ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined))}
+            onPress={() => {
+              track("password_reset_opened", { after_failure: true });
+              router.push(ROUTES.FORGOT_PASSWORD(email.trim() ? { email: email.trim() } : undefined));
+            }}
           />
         </View>
       ) : (

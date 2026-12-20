@@ -84,6 +84,8 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			// Can start a Claude call (at most one per DJ a day, capped
 			// app-wide), so a tighter limit than the rest of the reads.
 			r.With(limitByIP(60, time.Minute)).Get("/djs/{slug}/summary", h.GetDjSummary)
+			// Asks Resident Advisor (cached), so limited like the summary.
+			r.With(limitByIP(60, time.Minute)).Get("/djs/{slug}/gigs", h.GetDjGigs)
 			r.Get("/users/{username}/sound", h.GetUserSound)
 			r.Get("/djs/{id}/reviews", h.ListReviewsByDj)
 			r.Get("/events/{slug}", h.GetEventBySlug)

@@ -31,8 +31,9 @@ import { TrackRow } from "@/components/TrackRow";
 import { unwrap, useApi } from "@/lib/api/client";
 import { useDjDetail } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
-import { plural } from "@/lib/format";
-import type { DjDetail, Review } from "@/lib/api/types";
+import { parseDateInputValue, plural, toDateInputValue } from "@/lib/format";
+import { shortDayLabel } from "@/components/log/draft";
+import type { DjDetail, RAEvent, Review } from "@/lib/api/types";
 import { getNightTitle, nightDateParts } from "@/lib/review";
 import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
@@ -231,6 +232,92 @@ function Portrait({ portrait, slug }: { portrait: DjDetail["portrait"]; slug: st
   );
 }
 
+// How many gigs each way (coming up, just played) the card lists before
+// leaving the rest to RA.
+const GIGS_SHOWN = 5;
+
+// Where the DJ is playing and just played, a month either side of today,
+// from Resident Advisor (found by their name). Nothing shows when RA has no
+// gigs for them.
+function Gigs({ slug }: { slug: string }) {
+  const api = useApi();
+  const { data } = useQuery({
+    queryKey: queryKeys.djs.gigs(slug),
+    queryFn: () => unwrap(api.GET("/api/djs/{slug}/gigs", { params: { path: { slug } } })),
+    staleTime: 30 * 60 * 1000,
+  });
+  if (!data?.gigs.length) return null;
+  const today = toDateInputValue(new Date());
+  const upcoming = data.gigs.filter((gig) => gig.date >= today).slice(0, GIGS_SHOWN);
+  const past = data.gigs
+    .filter((gig) => gig.date < today)
+    .reverse()
+    .slice(0, GIGS_SHOWN);
+  const artistUrl = data.artistUrl;
+  return (
+    <Card className="gap-4 bg-zine-panel">
+      <Text variant="display" className="text-xl text-paper/70">
+        Gigs
+      </Text>
+      {!!upcoming.length && <GigGroup title="Coming up" gigs={upcoming} />}
+      {!!past.length && <GigGroup title="Last month" gigs={past} />}
+      {!!artistUrl && (
+        <Pressable
+          onPress={() => {
+            track("link_opened", { to: "ra_artist" });
+            void Linking.openURL(artistUrl);
+          }}
+          accessibilityRole="link"
+          className="self-start active:opacity-70"
+        >
+          <Text variant="label" size="sm" className="text-paper/70 underline">
+            All gigs on Resident Advisor
+          </Text>
+        </Pressable>
+      )}
+    </Card>
+  );
+}
+
+function GigGroup({ title, gigs }: { title: string; gigs: RAEvent[] }) {
+  return (
+    <View className="gap-3">
+      <Text variant="label" size="md" className="text-zine-red-ink">
+        {title}
+      </Text>
+      {gigs.map((gig) => {
+        const day = parseDateInputValue(gig.date);
+        const place = [gig.venue.name, gig.venue.area].filter(Boolean).join(" · ");
+        return (
+          <Pressable
+            key={gig.id}
+            onPress={() => {
+              track("link_opened", { to: "ra_event" });
+              void Linking.openURL(gig.url);
+            }}
+            accessibilityRole="link"
+            className="flex-row gap-3 active:opacity-70"
+          >
+            <Text variant="label" size="sm" className="w-20 pt-1 text-paper/70">
+              {day ? shortDayLabel(day) : gig.date}
+            </Text>
+            <View className="flex-1">
+              <Text variant="display" className="text-lg leading-6 text-paper" numberOfLines={2}>
+                {place || gig.title}
+              </Text>
+              {!!place && !!gig.title && (
+                <Text className="text-sm text-paper/60" numberOfLines={1}>
+                  {gig.title}
+                </Text>
+              )}
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 // The tracks people highlighted from the DJ's sets, most picked first and
 // numbered; until anyone has, a nudge to be the first.
 function TopTracks({ tracks, name }: { tracks: DjDetail["topTracks"]; name: string }) {
@@ -412,6 +499,7 @@ function DjProfileList({ data }: { data: DjDetail }) {
           <View style={[contentStyle, { paddingTop: 72, paddingBottom: 0 }]} className="gap-4">
             <Portrait portrait={data.portrait} slug={data.dj.slug} />
             <TopTracks tracks={data.topTracks} name={data.dj.name} />
+            <Gigs slug={data.dj.slug} />
             <SectionTitle>Recent logs</SectionTitle>
           </View>
           <View className="h-2" />

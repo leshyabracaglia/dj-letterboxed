@@ -751,6 +751,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/djs/{slug}/gigs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A DJ's gigs on Resident Advisor, a month back to a month ahead
+         * @description Found on RA by the DJ's name. Empty when RA has nobody by that name or can't be reached: it's extra, never an error on the DJ page.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description DJ slug */
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DjGigsResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/djs/{slug}/summary": {
         parameters: {
             query?: never;
@@ -4831,6 +4882,10 @@ export interface components {
              *     picked first.
              */
             topTracks: components["schemas"]["TopTrack"][];
+        };
+        DjGigsResponse: {
+            artistUrl: string | null;
+            gigs: components["schemas"]["RAEvent"][];
         };
         DjPortrait: {
             descriptors: components["schemas"]["TagCount"][];

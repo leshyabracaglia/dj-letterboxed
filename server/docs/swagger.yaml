@@ -203,6 +203,19 @@ definitions:
     - timesSeen
     - topTracks
     type: object
+  DjGigsResponse:
+    properties:
+      artistUrl:
+        type: string
+        x-nullable: true
+      gigs:
+        items:
+          $ref: '#/definitions/RAEvent'
+        type: array
+    required:
+    - artistUrl
+    - gigs
+    type: object
   DjPortrait:
     properties:
       descriptors:
@@ -2263,6 +2276,30 @@ paths:
             $ref: '#/definitions/errorEnvelope'
       summary: Get a DJ by slug, with how often they were seen, the tracks people
         loved from their sets, how people describe them, and recent reviews
+      tags:
+      - djs
+  /api/djs/{slug}/gigs:
+    get:
+      description: 'Found on RA by the DJ''s name. Empty when RA has nobody by that
+        name or can''t be reached: it''s extra, never an error on the DJ page.'
+      parameters:
+      - description: DJ slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DjGigsResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: A DJ's gigs on Resident Advisor, a month back to a month ahead
       tags:
       - djs
   /api/djs/{slug}/summary:

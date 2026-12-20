@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -544,4 +545,90 @@ func SameNameLoosely(a, b string) bool {
 		return strings.EqualFold(strings.TrimSpace(a), strings.TrimSpace(b))
 	}
 	return na == nb
+}
+
+// raArtistGigLimit is how many gigs each way (coming up, gone) are asked of
+// RA for one artist: plenty for a month either side of a busy touring DJ.
+const raArtistGigLimit = 40
+
+// RAArtistPage is an artist found on RA: their id and their page.
+type RAArtistPage struct {
+	ID   string
+	Name string
+	URL  string
+}
+
+// ArtistByName finds the RA artist named like `name` (loosely: case, spacing
+// and punctuation aside), or nil when RA's search has nobody by that name.
+func (c *RAClient) ArtistByName(ctx context.Context, name string) (*RAArtistPage, error) {
+	key := LooseKey(name)
+	if key == "" {
+		return nil, nil
+	}
+	v, err := c.cached("artist:"+key, func() (any, error) {
+		var data struct {
+			Search []struct {
+				ID         string `json:"id"`
+				Value      string `json:"value"`
+				ContentURL string `json:"contentUrl"`
+			} `json:"search"`
+		}
+		err := c.query(ctx, `query($q: String) {
+			search(searchTerm: $q, limit: 5, indices: [ARTIST], includeNonLive: false) { id value contentUrl }
+		}`, map[string]any{"q": name}, &data)
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range data.Search {
+			if SameNameLoosely(s.Value, name) {
+				return &RAArtistPage{ID: s.ID, Name: s.Value, URL: "https://ra.co" + s.ContentURL}, nil
+			}
+		}
+		return (*RAArtistPage)(nil), nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.(*RAArtistPage), nil
+}
+
+// ArtistGigs lists the RA nights an artist plays between two days
+// (inclusive, YYYY-MM-DD), in date order.
+func (c *RAClient) ArtistGigs(ctx context.Context, artistID, from, to string) ([]RAEvent, error) {
+	var id int
+	if _, err := fmt.Sscan(artistID, &id); err != nil {
+		return nil, fmt.Errorf("bad RA artist id %q", artistID)
+	}
+	v, err := c.cached("artist-gigs:"+artistID+":"+from+":"+to, func() (any, error) {
+		var data struct {
+			Artist *struct {
+				Upcoming []raEventNode `json:"upcoming"`
+				Past     []raEventNode `json:"past"`
+			} `json:"artist"`
+		}
+		err := c.query(ctx, `query($id: ID!) { artist(id: $id) {
+			upcoming: events(limit: `+fmt.Sprint(raArtistGigLimit)+`, type: LATEST) { `+raEventFields+` }
+			past: events(limit: `+fmt.Sprint(raArtistGigLimit)+`, type: PREVIOUS) { `+raEventFields+` }
+		} }`, map[string]any{"id": id}, &data)
+		if err != nil {
+			return nil, err
+		}
+		out := []RAEvent{}
+		if data.Artist == nil {
+			return out, nil
+		}
+		for _, n := range append(data.Artist.Past, data.Artist.Upcoming...) {
+			e := n.toEvent()
+			if e.Date >= from && e.Date <= to {
+				out = append(out, e)
+			}
+		}
+		out = dedupeRAEvents(out)
+		sort.SliceStable(out, func(i, j int) bool { return out[i].Date < out[j].Date })
+		return out, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.([]RAEvent), nil
 }

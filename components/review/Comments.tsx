@@ -246,41 +246,44 @@ function CommentRow({
         </View>
         <Text className="text-[15px] leading-5 text-paper/90">{comment.body}</Text>
       </View>
+      {/* The heart and the menu share one center line, level with the
+          comment's middle. */}
       {!pending && (
-        <Pressable
-          onPress={onToggleLike}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityState={{ selected: comment.isLikedByMe }}
-          accessibilityLabel={`${comment.isLikedByMe ? "Unlike" : "Like"} comment, ${comment.likeCount} likes`}
-          className="flex-row items-center gap-1 p-1 active:opacity-70"
-        >
-          <Icon
-            name={comment.isLikedByMe ? "heart" : "heart-outline"}
-            size={15}
-            className={comment.isLikedByMe ? "text-primary" : "text-paper/40"}
-          />
-          {!!comment.likeCount && (
-            <Text variant="label" size="sm" className={comment.isLikedByMe ? "text-primary" : "text-paper/45"}>
-              {comment.likeCount}
-            </Text>
-          )}
-        </Pressable>
-      )}
-      {!pending &&
-        (isMine ? (
+        <View className="flex-row items-center gap-1 self-center">
           <Pressable
-            onPress={onDelete}
+            onPress={onToggleLike}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="Delete comment"
-            className="p-1 active:opacity-70"
+            accessibilityState={{ selected: comment.isLikedByMe }}
+            accessibilityLabel={`${comment.isLikedByMe ? "Unlike" : "Like"} comment, ${comment.likeCount} likes`}
+            className="flex-row items-center gap-1 p-1 active:opacity-70"
           >
-            <Icon name="trash-outline" size={15} className="text-paper/40" />
+            <Icon
+              name={comment.isLikedByMe ? "heart" : "heart-outline"}
+              size={15}
+              className={comment.isLikedByMe ? "text-primary" : "text-paper/40"}
+            />
+            {!!comment.likeCount && (
+              <Text variant="label" size="sm" className={comment.isLikedByMe ? "text-primary" : "text-paper/45"}>
+                {comment.likeCount}
+              </Text>
+            )}
           </Pressable>
-        ) : (
-          !!user && <ModerationButton user={user} target={{ commentId: comment.id }} />
-        ))}
+          {isMine ? (
+            <Pressable
+              onPress={onDelete}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Delete comment"
+              className="p-1 active:opacity-70"
+            >
+              <Icon name="trash-outline" size={15} className="text-paper/40" />
+            </Pressable>
+          ) : (
+            !!user && <ModerationButton user={user} target={{ commentId: comment.id }} />
+          )}
+        </View>
+      )}
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 import { AuthBrand, AuthButton, AuthField, AuthTitle, WallPanelScreen } from "@/components/auth/parts";
 import { FormMessage, Text } from "@/components/ui";
 
+import { track } from "@/lib/analytics";
 import { clerkErrorMessage } from "@/lib/clerk";
 import { ROUTES } from "@/lib/routes";
 
@@ -36,6 +37,7 @@ export default function ForgotPasswordScreen() {
       setError(clerkErrorMessage(sendError));
       return;
     }
+    track("password_reset_code_sent");
     setCode("");
     setCodeSent(true);
   };
@@ -73,6 +75,7 @@ export default function ForgotPasswordScreen() {
       setError(clerkErrorMessage(submitError));
       return;
     }
+    track("password_reset_completed");
 
     if (signIn.status === "complete") {
       await signIn.finalize({
