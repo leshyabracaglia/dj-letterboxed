@@ -3,7 +3,7 @@
 // only uses FAQ markup whose answers are visible on the page).
 export const FAQ: { q: string; a: string }[] = [
   {
-    q: "What is BeatBox'd?",
+    q: "What is Front Left?",
     a: "An app for logging the nights you go out: the party, the club, the date and the DJs you saw. You write about the night or each set, save the tracks that stood out, collect a passport stamp for every club, and get AI picks for where to go next. Think Letterboxd, for DJ sets.",
   },
   {
@@ -31,11 +31,15 @@ export const FAQ: { q: string; a: string }[] = [
     a: "No, on purpose. There are no star ratings and no rankings of DJs. You write about what you heard instead.",
   },
   {
-    q: "Is BeatBox'd free?",
+    q: "Is this Beatboxd?",
+    a: "Yes. Beatboxd is now Front Left: same app, same nights, same account. Nothing to do but update.",
+  },
+  {
+    q: "Is Front Left free?",
     a: "Yes, completely, and there are no ads. Logging nights, collecting stamps, AI picks, track IDs, lists and following friends all cost nothing.",
   },
   {
     q: "Is it on Android?",
-    a: "It's on iPhone, and on the web at app.beatboxd.com for any phone or computer.",
+    a: "It's on iPhone, and on the web at app.frontleft.app for any phone or computer.",
   },
 ];

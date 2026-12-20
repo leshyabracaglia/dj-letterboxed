@@ -299,8 +299,8 @@ function NotificationSettings() {
         <View className="flex-1">
           <Text className="text-base text-paper">Reminders</Text>
           <Text className="text-sm text-muted">
-            A heads-up when people you follow log nights and you haven&apos;t opened Beatboxd in a couple of days, and a
-            nudge on Sunday afternoon to log the weekend if you haven&apos;t yet.
+            A heads-up when people you follow log nights and you haven&apos;t opened Front Left in a couple of days, and
+            a nudge on Sunday afternoon to log the weekend if you haven&apos;t yet.
           </Text>
         </View>
         <Switch

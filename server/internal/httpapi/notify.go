@@ -63,6 +63,18 @@ func (h *Handlers) notifyComment(actor *db.User, comment *db.ReviewComment) {
 	})
 }
 
+// notifyCommentLike tells a comment's author that actor liked it.
+func (h *Handlers) notifyCommentLike(actor *db.User, comment *db.ReviewComment) {
+	h.notifyAsync(func(ctx context.Context) error {
+		text := displayName(actor) + " liked your comment: " + truncate(comment.Body, 120)
+		return h.recordAndPush(ctx, queries.CreateNotificationParams{
+			UserID: comment.UserID, ActorID: actor.ID, Type: "comment_like", ReviewID: &comment.ReviewID, CommentID: &comment.ID,
+		}, text, map[string]string{
+			"type": "comment_like", "reviewId": comment.ReviewID,
+		})
+	})
+}
+
 // notifyTagged tells each of userIDs that actor tagged them as being at the
 // night out reviewID belongs to. Anyone already notified of it is skipped,
 // so re-saving who was there only reaches the newly tagged.

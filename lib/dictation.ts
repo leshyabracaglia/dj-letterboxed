@@ -76,7 +76,10 @@ export function useDictation({
     // Silence ends the session with "no-speech"; stopping it yourself, "aborted".
     if (event.error === "no-speech" || event.error === "aborted") return;
     if (event.error === "not-allowed") {
-      showAlert("Dictation is off", "Allow the microphone and speech recognition for Beatboxd in Settings to dictate.");
+      showAlert(
+        "Dictation is off",
+        "Allow the microphone and speech recognition for Front Left in Settings to dictate.",
+      );
     } else {
       showAlert("Couldn't dictate", "Try again, or type it instead.");
     }
@@ -97,7 +100,10 @@ export function useDictation({
     // The browser asks for the microphone itself when listening starts.
     const granted = isWeb || !!(await ExpoSpeechRecognitionModule?.requestPermissionsAsync())?.granted;
     if (!granted) {
-      showAlert("Dictation is off", "Allow the microphone and speech recognition for Beatboxd in Settings to dictate.");
+      showAlert(
+        "Dictation is off",
+        "Allow the microphone and speech recognition for Front Left in Settings to dictate.",
+      );
       return;
     }
     if (active) {

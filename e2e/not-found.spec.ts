@@ -6,9 +6,9 @@ const shown = (page: Page, value: string) => page.getByText(value, { exact: true
 // instead of leaving the page's loading skeleton up forever.
 test("missing detail pages say they don't exist", async ({ page }) => {
   for (const [path, message] of [
-    ["/dj/no-such-dj", "This DJ isn't on Beatboxd."],
-    ["/event/no-such-event", "This event isn't on Beatboxd."],
-    ["/venue/00000000-0000-0000-0000-000000000000", "This venue isn't on Beatboxd."],
+    ["/dj/no-such-dj", "This DJ isn't on Front Left."],
+    ["/event/no-such-event", "This event isn't on Front Left."],
+    ["/venue/00000000-0000-0000-0000-000000000000", "This venue isn't on Front Left."],
     ["/user/no_such_user", "There's no one here by that name."],
     ["/review/00000000-0000-0000-0000-000000000000", "This review has been deleted."],
   ]) {

@@ -134,9 +134,9 @@ export default function Home() {
   return (
     <>
       <header className="site-header wrap">
-        <a className="brand" href="/" aria-label="BeatBox'd home">
+        <a className="brand" href="/" aria-label="Front Left home">
           <Image src="/logo-mark.png" alt="" width={40} height={40} priority />
-          <span className="headline">BeatBox&apos;d</span>
+          <span className="headline">Front Left</span>
         </a>
         <nav aria-label="Sections" className="nav mono">
           <a href="#log">Log</a>
@@ -471,7 +471,7 @@ export default function Home() {
         </section>
 
         <section className="wrap cta" aria-labelledby="cta-title">
-          <Stamp star rim="BEATBOXD · LOGGED · BEATBOXD · LOGGED · " label="" size={104} rotate={-8} />
+          <Stamp star rim="FRONT LEFT · LOGGED · FRONT LEFT · LOGGED · " label="" size={104} rotate={-8} />
           <h2 id="cta-title" className="headline">
             Where were you last night?
           </h2>
@@ -485,12 +485,12 @@ export default function Home() {
               Open in your browser
             </a>
           </div>
-          <p className="fine">No download needed on Android or a computer: it all works at app.beatboxd.com.</p>
+          <p className="fine">No download needed on Android or a computer: it all works at app.frontleft.app.</p>
         </section>
       </main>
 
       <footer className="wrap site-footer">
-        <span>BeatBox&apos;d · Made in Brooklyn</span>
+        <span>Front Left · Made in Brooklyn</span>
         <nav aria-label="Legal">
           <a href={PRIVACY_URL}>Privacy</a>
           <a href={TERMS_URL}>Terms</a>

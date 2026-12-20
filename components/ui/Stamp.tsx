@@ -6,7 +6,7 @@ import { colors } from "@/lib/colors";
 
 // About how many glyphs fit evenly around the rim at the rim's type size.
 const RIM_GLYPHS = 40;
-const DEFAULT_RIM = "BEATBOXD · ";
+const DEFAULT_RIM = "FRONT LEFT · ";
 
 /** The rim text, repeated to run the whole way round. */
 function rimText(rim: string): string {

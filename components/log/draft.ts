@@ -384,8 +384,8 @@ export function draftProblem(draft: ReviewDraft): DraftProblem | undefined {
 }
 
 // Where a log started: a Resident Advisor night, a party already on
-// Beatboxd, a blank poster, a night someone tagged you in, or a check-in.
-export type LogSource = "ra" | "party" | "blank" | "tag" | "check_in";
+// Front Left, a blank poster, a night someone tagged you in, or a check-in.
+export type LogSource = "ra" | "party" | "blank" | "tag" | "check_in" | "dj";
 
 // The night_logged analytics event's view of a draft: counts and yes/no
 // only, never what anyone wrote.

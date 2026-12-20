@@ -41,7 +41,7 @@ export function ClipRecorder({ onRecorded }: { onRecorded: (clip: LocalClip) => 
   }, [state.isRecording, state.durationMillis, recorder, onRecorded]);
 
   if (isWeb) {
-    return <Text className="text-sm text-paper/60">Record a clip from the Beatboxd app on your phone.</Text>;
+    return <Text className="text-sm text-paper/60">Record a clip from the Front Left app on your phone.</Text>;
   }
 
   const start = async () => {
@@ -49,7 +49,7 @@ export function ClipRecorder({ onRecorded }: { onRecorded: (clip: LocalClip) => 
     try {
       const { granted } = await requestRecordingPermissionsAsync();
       if (!granted) {
-        showAlert("Microphone needed", "Allow Beatboxd to use the microphone in Settings to record a clip.");
+        showAlert("Microphone needed", "Allow Front Left to use the microphone in Settings to record a clip.");
         return;
       }
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });

@@ -298,18 +298,23 @@ func UnlikeReview(ctx context.Context, q DBTX, reviewID, userID string) error {
 	return err
 }
 
-func ListComments(ctx context.Context, q DBTX, reviewID string) ([]db.ReviewComment, error) {
+// ListComments returns a night's comments, oldest first, each with its like
+// count and whether viewerID (nil when signed out) liked it.
+func ListComments(ctx context.Context, q DBTX, reviewID string, viewerID *string) ([]db.ReviewComment, error) {
 	rows, err := q.Query(ctx, `
-		SELECT c.id, c.review_id, c.user_id, c.body, c.created_at, `+qualifiedUserCols+`
+		SELECT c.id, c.review_id, c.user_id, c.body, c.created_at, `+qualifiedUserCols+`,
+			(SELECT count(*) FROM comment_likes l WHERE l.comment_id = c.id),
+			$2::uuid IS NOT NULL AND EXISTS (SELECT 1 FROM comment_likes l WHERE l.comment_id = c.id AND l.user_id = $2)
 		FROM review_comments c
 		JOIN users u ON u.id = c.user_id
 		WHERE c.review_id = $1
-		ORDER BY c.created_at ASC`, reviewID)
+		ORDER BY c.created_at ASC`, reviewID, viewerID)
 	return collect(rows, err, func(row pgx.CollectableRow) (db.ReviewComment, error) {
 		var c db.ReviewComment
 		var u db.User
 		err := row.Scan(&c.ID, &c.ReviewID, &c.UserID, &c.Body, &c.CreatedAt,
-			&u.ID, &u.ClerkID, &u.Username, &u.DisplayName, &u.Bio, &u.AvatarURL, &u.CreatedAt, &u.UpdatedAt, &u.City)
+			&u.ID, &u.ClerkID, &u.Username, &u.DisplayName, &u.Bio, &u.AvatarURL, &u.CreatedAt, &u.UpdatedAt, &u.City,
+			&c.LikeCount, &c.IsLikedByMe)
 		c.User = &u
 		return c, err
 	})
@@ -339,6 +344,17 @@ func GetCommentByID(ctx context.Context, q DBTX, id string) (*db.ReviewComment, 
 		return nil, err
 	}
 	return &c, nil
+}
+
+// LikeComment reports whether this was a new like (false if already liked).
+func LikeComment(ctx context.Context, q DBTX, commentID, userID string) (bool, error) {
+	tag, err := q.Exec(ctx, "INSERT INTO comment_likes (comment_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", commentID, userID)
+	return tag.RowsAffected() > 0, err
+}
+
+func UnlikeComment(ctx context.Context, q DBTX, commentID, userID string) error {
+	_, err := q.Exec(ctx, "DELETE FROM comment_likes WHERE comment_id = $1 AND user_id = $2", commentID, userID)
+	return err
 }
 
 func DeleteComment(ctx context.Context, q DBTX, id string) error {

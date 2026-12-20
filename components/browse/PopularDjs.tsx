@@ -70,7 +70,7 @@ export function PopularDjFeature({ popular }: { popular: PopularDj }) {
           </Text>
           <View className="mt-1.5 h-7 flex-row items-center gap-3 bg-paper px-3.5">
             <Text variant="display" className="text-base text-ink" numberOfLines={1}>
-              {dj.genres?.length ? dj.genres.slice(0, 3).join(" · ") : "On the lineup at beatboxd"}
+              {dj.genres?.length ? dj.genres.slice(0, 3).join(" · ") : "On the lineup at Front Left"}
             </Text>
           </View>
         </View>
@@ -91,7 +91,7 @@ export function CrateDj({ popular, rank }: { popular: PopularDj; rank: number })
           <View className="absolute left-2 top-2">
             <Stamp
               label={`#${rank}`}
-              rim="POPULAR · BEATBOXD · "
+              rim="POPULAR · FRONT LEFT · "
               size={44}
               backed
               accessibilityLabel={`Number ${rank}`}

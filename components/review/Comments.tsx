@@ -54,6 +54,8 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
         user: me,
         body: input.body,
         createdAt: new Date().toISOString(),
+        likeCount: 0,
+        isLikedByMe: false,
       };
       queryClient.setQueryData<ReviewComment[]>(commentsKey, (old) => [...(old ?? []), optimisticComment]);
       setBody("");
@@ -88,6 +90,35 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
     onSettled: invalidate,
   });
 
+  // Liking a comment flips its heart and count straight away, and puts them
+  // back if the server says no.
+  const likeComment = useMutation({
+    mutationFn: ({ id, like }: { id: string; like: boolean }) => {
+      const params = { params: { path: { id } } };
+      return unwrap(like ? api.POST("/api/comments/{id}/like", params) : api.DELETE("/api/comments/{id}/like", params));
+    },
+    onMutate: async ({ id, like }) => {
+      tap();
+      await queryClient.cancelQueries({ queryKey: commentsKey });
+      const previous = queryClient.getQueryData<ReviewComment[]>(commentsKey);
+      queryClient.setQueryData<ReviewComment[]>(commentsKey, (old) =>
+        (old ?? []).map((c) =>
+          c.id === id ? { ...c, isLikedByMe: like, likeCount: Math.max(0, c.likeCount + (like ? 1 : -1)) } : c,
+        ),
+      );
+      return { previous };
+    },
+    onSuccess: (_data, { like }) => track(like ? "comment_liked" : "comment_unliked"),
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.previous) queryClient.setQueryData(commentsKey, ctx.previous);
+    },
+    onSettled: invalidate,
+  });
+  const toggleLike = (comment: ReviewComment) => {
+    if (!isSignedIn) return promptSignIn({ trigger: "like" });
+    likeComment.mutate({ id: comment.id, like: !comment.isLikedByMe });
+  };
+
   const remove = async (id: string) => {
     const confirmed = await confirmDestructive({
       title: "Delete comment",
@@ -111,6 +142,7 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
             comment={comment}
             isMine={me?.id === comment.userId}
             onDelete={() => void remove(comment.id)}
+            onToggleLike={() => toggleLike(comment)}
           />
         ))}
         {!comments &&
@@ -177,9 +209,20 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
 const MAX_COMMENT = 500;
 
 // One comment, a row on the wall: who (linked to their profile) and how long ago,
-// what they said, and a way to delete your own or report someone else's.
-// A comment still on its way up is faded with "Posting…".
-function CommentRow({ comment, isMine, onDelete }: { comment: ReviewComment; isMine: boolean; onDelete: () => void }) {
+// what they said, a heart with its likes, and a way to delete your own or
+// report someone else's. A comment still on its way up is faded with
+// "Posting…".
+function CommentRow({
+  comment,
+  isMine,
+  onDelete,
+  onToggleLike,
+}: {
+  comment: ReviewComment;
+  isMine: boolean;
+  onDelete: () => void;
+  onToggleLike: () => void;
+}) {
   const pending = comment.id.startsWith(TEMP_ID_PREFIX);
   const user = comment.user;
   const openProfile = () => user && router.push(ROUTES.USER(user.username));
@@ -203,6 +246,27 @@ function CommentRow({ comment, isMine, onDelete }: { comment: ReviewComment; isM
         </View>
         <Text className="text-[15px] leading-5 text-paper/90">{comment.body}</Text>
       </View>
+      {!pending && (
+        <Pressable
+          onPress={onToggleLike}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityState={{ selected: comment.isLikedByMe }}
+          accessibilityLabel={`${comment.isLikedByMe ? "Unlike" : "Like"} comment, ${comment.likeCount} likes`}
+          className="flex-row items-center gap-1 p-1 active:opacity-70"
+        >
+          <Icon
+            name={comment.isLikedByMe ? "heart" : "heart-outline"}
+            size={15}
+            className={comment.isLikedByMe ? "text-primary" : "text-paper/40"}
+          />
+          {!!comment.likeCount && (
+            <Text variant="label" size="sm" className={comment.isLikedByMe ? "text-primary" : "text-paper/45"}>
+              {comment.likeCount}
+            </Text>
+          )}
+        </Pressable>
+      )}
       {!pending &&
         (isMine ? (
           <Pressable

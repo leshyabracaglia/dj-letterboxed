@@ -18,7 +18,7 @@ const HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
 // as a campaign and App Store Connect counts downloads per sticker.
 const PROVIDER_TOKEN = process.env.NEXT_PUBLIC_APP_STORE_PROVIDER_TOKEN;
 
-// A sticker's id, from its QR code (beatboxd.com/?s=goodroom-1), or any other
+// A sticker's id, from its QR code (frontleft.app/?s=goodroom-1), or any other
 // link's source (?ref=instagram, ?utm_source=producthunt).
 const ID_RE = /^[a-z0-9-]{1,32}$/;
 

@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
@@ -30,16 +30,43 @@ import { getPreciseFix, type PreciseFixError } from "@/lib/checkInLocation";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { addDays, type BlankSeed, nightsLogged, shortDayLabel, startOfTonight } from "./draft";
 import { FieldLabel, SheetSkeletonRow } from "./fields";
+import { DateSheet } from "./sheets";
 import { TrackPostSheet } from "./TrackPostSheet";
 import { colors } from "@/lib/colors";
 
 // ---- Find the night ----------------------------------------------------
 
-// How far back the search looks: most logs are about last night.
+// How far back the search looks: most logs are about last night, but a
+// night from a while back can be found by picking its day.
 const RANGES = [
   { days: 3, label: "Last 3 nights" },
   { days: 7, label: "Past week" },
+  { days: 14, label: "Past 2 weeks" },
 ] as const;
+
+// Which nights the search covers: one of RANGES back from tonight, or the
+// days around one picked on the calendar (the night before and after too,
+// since a night that ran past midnight is listed on the day it started).
+type When = { type: "range"; index: number } | { type: "day"; day: string };
+
+// RA's listings go back this far (the API's limit, less a day either side).
+const MAX_LOOKBACK_DAYS = 364;
+
+function whenWindow(when: When, tonight: Date): { from: string; to: string; label: string } {
+  if (when.type === "day") {
+    const day = parseDateInputValue(when.day) ?? tonight;
+    const earliest = addDays(tonight, -MAX_LOOKBACK_DAYS);
+    const from = addDays(day, -1) < earliest ? earliest : addDays(day, -1);
+    const to = addDays(day, 1) > tonight ? tonight : addDays(day, 1);
+    return { from: toDateInputValue(from), to: toDateInputValue(to), label: `Around ${shortDayLabel(day)}` };
+  }
+  const range = RANGES[when.index];
+  return {
+    from: toDateInputValue(addDays(tonight, -(range.days - 1))),
+    to: toDateInputValue(tonight),
+    label: range.label,
+  };
+}
 
 // "Tonight", "Last night", else "Sat 3 Oct".
 function nightLabel(day: string) {
@@ -50,10 +77,70 @@ function nightLabel(day: string) {
   return date ? shortDayLabel(date) : day;
 }
 
+// Lowercased, without accents: "DIXÔN" and "dixon" are the same.
+function fold(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+// Every word typed is in the night's title, venue or lineup: "ben ufo
+// nowadays" finds Ben UFO's night at Nowadays. The server matches the same
+// way over every night listed (domain.RAEventMatches); this is the instant
+// version over the ones already loaded, while it looks.
 function raEventMatchesQuery(event: RAEvent, q: string) {
-  const needle = q.toLowerCase();
-  return [event.title, event.venue.name, ...event.artists.map((a) => a.name)].some((s) =>
-    s.toLowerCase().includes(needle),
+  const haystack = fold([event.title, event.venue.name, ...event.artists.map((a) => a.name)].join(" "));
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  return !!words.length && words.every((w) => haystack.includes(w));
+}
+
+// The search's dates: a few ranges back from tonight, or a day picked on
+// the calendar for a night from longer ago.
+function WhenSheet({
+  when,
+  onPick,
+  onPickDay,
+  onClose,
+}: {
+  when: When;
+  onPick: (when: When) => void;
+  onPickDay: () => void;
+  onClose: () => void;
+}) {
+  const options = [
+    ...RANGES.map((range, index) => ({
+      label: range.label,
+      selected: when.type === "range" && when.index === index,
+      onPress: () => onPick({ type: "range", index }),
+    })),
+    {
+      label: when.type === "day" ? whenWindow(when, startOfTonight()).label : "Pick a day…",
+      selected: when.type === "day",
+      onPress: onPickDay,
+    },
+  ];
+  return (
+    <Sheet title="When was it?" onClose={onClose}>
+      <View className="gap-2 px-4">
+        {options.map((o) => (
+          <Pressable
+            key={o.label}
+            onPress={o.onPress}
+            accessibilityRole="button"
+            accessibilityState={{ selected: o.selected }}
+            className={`flex-row items-center justify-between border-2 px-3 py-3 active:opacity-80 ${
+              o.selected ? "border-paper bg-paper" : "border-white/15"
+            }`}
+          >
+            <Text variant="display" className={`text-xl leading-6 ${o.selected ? "text-ink" : "text-paper"}`}>
+              {o.label}
+            </Text>
+            {o.selected && <Icon name="checkmark" size={18} className="text-ink" />}
+          </Pressable>
+        ))}
+      </View>
+    </Sheet>
   );
 }
 
@@ -133,12 +220,12 @@ const CHECK_IN_ERRORS: Record<string, string> = {
 
 // What to tell someone whose location couldn't be read, by reason.
 const LOCATE_ERRORS: Record<PreciseFixError, string> = {
-  denied: "Allow Beatboxd to use your location (in Settings) to check in.",
+  denied: "Allow Front Left to use your location (in Settings) to check in.",
   services_off: "Location is turned off on your phone. Turn it on to check in.",
   unavailable: "Couldn't pin down where you are. Turning on Wi-Fi helps indoors, even without joining a network.",
 };
 
-// A nearby venue is a saved one (id) or a Google place not on Beatboxd yet.
+// A nearby venue is a saved one (id) or a Google place not on Front Left yet.
 function checkInPlace(venue: NearbyVenue): CheckInPlace {
   return venue.id ? { venueId: venue.id } : { placeId: venue.placeId ?? "" };
 }
@@ -403,7 +490,7 @@ function CheckInStrip() {
 
 // The log tab opens here: one box over the nights listed on Resident
 // Advisor near you lately (most logs are about last night), and parties
-// already on Beatboxd. Picking an RA night fills the poster from it; a blank
+// already on Front Left. Picking an RA night fills the poster from it; a blank
 // poster is always one tap away.
 export function FindTheNight({
   drafts,
@@ -427,15 +514,14 @@ export function FindTheNight({
   // A city picked by hand; unset = where you are now, as the server finds it
   // (or, without location, the city of your latest log).
   const [area, setArea] = useState<RAArea>();
-  const [rangeIndex, setRangeIndex] = useState(0);
+  const [when, setWhen] = useState<When>({ type: "range", index: 0 });
+  const [whenSheet, setWhenSheet] = useState<"options" | "day">();
   const [areaSheet, setAreaSheet] = useState(false);
   const query = value.trim();
-  const range = RANGES[rangeIndex];
   // Counted back from the night going on now, so after midnight the night
   // you're still out on is "Tonight" and tomorrow's listings stay out.
   const tonight = startOfTonight();
-  const to = toDateInputValue(tonight);
-  const from = toDateInputValue(addDays(tonight, -(range.days - 1)));
+  const { from, to, label: whenLabel } = whenWindow(when, tonight);
 
   const { where, locating } = useRAWhere(area);
 
@@ -451,11 +537,29 @@ export function FindTheNight({
   const { data: parties } = useEventSearch(debounced);
   const shownArea = area ?? data?.area ?? undefined;
 
-  const events = (data?.events ?? []).filter((e) => !query || raEventMatchesQuery(e, query));
+  // Typed into: the server looks through every night RA listed in the area
+  // over those days, not just the busiest hundred loaded above. Until it
+  // answers, the loaded ones are filtered here.
+  const searchQ = useDebouncedValue(query, 350);
+  const search = useQuery({
+    queryKey: queryKeys.ra.search(where, from, to, searchQ),
+    queryFn:
+      searchQ && (!!area || !locating)
+        ? () => unwrap(api.GET("/api/ra/events", { params: { query: { ...where, from, to, q: searchQ } } }))
+        : skipToken,
+    placeholderData: keepPreviousData,
+    retry: 1,
+  });
+  const searched = !!query && searchQ === query && !!search.data && !search.isPlaceholderData;
+  const searching = !!query && !searched && !search.isError;
+
+  const events = searched
+    ? (search.data?.events ?? [])
+    : (data?.events ?? []).filter((e) => !query || raEventMatchesQuery(e, query));
   // Newest night first; within a night, RA's most-attended order.
   const days = [...new Set(events.map((e) => e.date))].sort().reverse();
   const matchingParties = query ? (parties ?? []).slice(0, 3) : [];
-  const nothingFound = !!query && !isLoading && !events.length && !matchingParties.length;
+  const nothingFound = !!query && !isLoading && !searching && !events.length && !matchingParties.length;
 
   return (
     <>
@@ -489,11 +593,7 @@ export function FindTheNight({
             label={shownArea?.name ? `Near ${shownArea.name}` : locating && !area ? "Finding you…" : "Pick your city"}
             onPress={() => setAreaSheet(true)}
           />
-          <FilterChip
-            icon="calendar-outline"
-            label={range.label}
-            onPress={() => setRangeIndex((i) => (i + 1) % RANGES.length)}
-          />
+          <FilterChip icon="calendar-outline" label={whenLabel} onPress={() => setWhenSheet("options")} />
         </View>
         {!query && (
           <View className="mt-4 flex-row flex-wrap gap-2">
@@ -508,6 +608,12 @@ export function FindTheNight({
             {[0, 1, 2].map((i) => (
               <EventRowSkeleton key={i} />
             ))}
+          </View>
+        )}
+        {searching && !events.length && (
+          <View className="mt-4 flex-row items-center gap-2">
+            <ActivityIndicator size="small" color={colors.muted} />
+            <Text className="text-sm text-paper/60">Looking through every night listed…</Text>
           </View>
         )}
         {isError && !data && (
@@ -555,7 +661,7 @@ export function FindTheNight({
         {!!matchingParties.length && (
           <View className="mt-4 gap-2">
             <Text variant="display" className="text-sm text-paper/50">
-              Parties on Beatboxd
+              Parties on Front Left
             </Text>
             {matchingParties.map((event, i) => (
               <Pressable
@@ -576,7 +682,7 @@ export function FindTheNight({
                 </View>
                 <View className="border border-paper/60 px-1">
                   <Text variant="display" className="text-xs leading-4 text-paper">
-                    Beatboxd
+                    Front Left
                   </Text>
                 </View>
               </Pressable>
@@ -600,6 +706,28 @@ export function FindTheNight({
           <Text className="mt-6 text-right text-[10px] text-paper/40">Listings from Resident Advisor</Text>
         )}
       </KeyboardScrollView>
+      {whenSheet === "options" && (
+        <WhenSheet
+          when={when}
+          onPick={(picked) => {
+            setWhen(picked);
+            setWhenSheet(undefined);
+          }}
+          onPickDay={() => setWhenSheet("day")}
+          onClose={() => setWhenSheet(undefined)}
+        />
+      )}
+      {whenSheet === "day" && (
+        <DateSheet
+          value={when.type === "day" ? when.day : toDateInputValue(tonight)}
+          onPick={(day) => {
+            track("log_day_picked");
+            setWhen({ type: "day", day });
+            setWhenSheet(undefined);
+          }}
+          onClose={() => setWhenSheet(undefined)}
+        />
+      )}
       {areaSheet && (
         <AreaSheet
           onPick={(picked) => {

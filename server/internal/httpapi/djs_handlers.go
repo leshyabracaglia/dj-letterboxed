@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"errors"
+	"log/slog"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -202,7 +204,73 @@ func (h *Handlers) CreateDj(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dj, err := queries.CreateDj(r.Context(), h.Pool, req.Name, slug, req.Bio, req.Genres, req.SpotifyID, req.ImageURL, user.ID)
+	dj, err := queries.CreateDj(r.Context(), h.Pool, req.Name, slug, req.Bio, req.Genres, req.SpotifyID, req.ImageURL, &user.ID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, dj)
+}
+
+var spotifyIDPattern = regexp.MustCompile(`^[0-9A-Za-z]{22}$`)
+
+// DjFromSpotify godoc
+//
+//	@Summary		Get the DJ for a Spotify artist, adding them from Spotify if they aren't on Front Left yet
+//	@Description	For a Spotify search result someone opens: the DJ already linked to that artist, else one already named the same, else a new DJ made from Spotify's own name, photo and genres. Open to everyone, signed in or not.
+//	@Tags			djs
+//	@Produce		json
+//	@Param			spotifyId	path		string	true	"Spotify artist id"
+//	@Success		200			{object}	db.Dj
+//	@Failure		400			{object}	errorEnvelope
+//	@Failure		404			{object}	errorEnvelope
+//	@Failure		502			{object}	errorEnvelope
+//	@Router			/api/djs/spotify/{spotifyId} [post]
+func (h *Handlers) DjFromSpotify(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	spotifyID := chi.URLParam(r, "spotifyId")
+	if !spotifyIDPattern.MatchString(spotifyID) {
+		BadRequest(w, "invalid spotifyId")
+		return
+	}
+	existing, err := queries.GetDjBySpotifyID(ctx, h.Pool, spotifyID)
+	if err != nil && !errors.Is(err, queries.ErrNotFound) {
+		InternalError(w, err)
+		return
+	}
+	if existing != nil {
+		WriteJSON(w, http.StatusOK, existing)
+		return
+	}
+
+	artist, err := h.Spotify.Artist(ctx, spotifyID)
+	if errors.Is(err, domain.ErrSpotifyNotFound) {
+		NotFound(w)
+		return
+	}
+	if err != nil {
+		slog.Error("spotify artist lookup failed", "error", err)
+		WriteError(w, http.StatusBadGateway, "UPSTREAM_ERROR", "Spotify is unavailable")
+		return
+	}
+	if artist.Name == "" || len(artist.Name) > 128 || domain.IsObjectionable(append([]string{artist.Name}, artist.Genres...)...) {
+		BadRequest(w, "this artist can't be added")
+		return
+	}
+
+	// Someone typed them in by hand before: that's them.
+	slug := domain.Slugify(artist.Name)
+	existing, err = queries.GetDjBySlug(ctx, h.Pool, slug)
+	if err != nil && !errors.Is(err, queries.ErrNotFound) {
+		InternalError(w, err)
+		return
+	}
+	if existing != nil {
+		WriteJSON(w, http.StatusOK, existing)
+		return
+	}
+
+	dj, err := queries.CreateDj(ctx, h.Pool, artist.Name, slug, nil, artist.Genres, &artist.SpotifyID, artist.ImageURL, optionalUserID(r))
 	if err != nil {
 		InternalError(w, err)
 		return

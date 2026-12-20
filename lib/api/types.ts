@@ -18,6 +18,8 @@ export type User = Schemas["User"];
  * and up to two of their usernames. */
 export type SuggestedUser = Schemas["SuggestedUser"];
 export type Dj = Schemas["Dj"];
+/** An artist from a Spotify search, who may or may not be on Front Left yet. */
+export type SpotifyArtist = Schemas["SpotifyArtist"];
 export type PopularDj = Schemas["PopularDj"];
 /** A named party ("Innervisions NY"): it can happen at many venues on many
  * dates, and collects every review of it. */
@@ -72,7 +74,7 @@ export type RAArea = Schemas["RAArea"];
  * wall-clock times with no zone. */
 export type RAEvent = Schemas["RAEvent"];
 /** An RA night turned into a log to fill in: the lineup matched to
- * Beatboxd DJs (`dj`) or Spotify artists (`spotify`) - neither means it's
+ * Front Left DJs (`dj`) or Spotify artists (`spotify`) - neither means it's
  * added by name - and the venue matched to a saved venue (`venue`) or a
  * Google place (`place`, saved with `placeSessionToken`), else `name`/`city`
  * to add by hand. `eventName` is null for a night with no party name. */

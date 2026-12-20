@@ -10,6 +10,7 @@ import { AppState, Linking, Platform } from "react-native";
 import { track } from "./analytics";
 import { useApi, unwrap } from "./api/client";
 import { queryKeys } from "./api/queryKeys";
+import { clearQueryCache } from "./offline";
 import type { PushTokenInput } from "./api/types";
 import { ROUTES } from "./routes";
 import { isAndroid } from "@/lib/platform";
@@ -146,6 +147,7 @@ export function usePushNotifications() {
 export function useSignOut() {
   const { signOut } = useAuth();
   const api = useApi();
+  const queryClient = useQueryClient();
   return useCallback(async () => {
     const token = registeredToken;
     if (token) {
@@ -157,7 +159,10 @@ export function useSignOut() {
     // Before signOut: the sign-out resets analytics to a new anonymous id.
     track("signed_out");
     await signOut();
-  }, [api, signOut]);
+    // What this account loaded, kept for offline (lib/offline.ts), goes
+    // with it.
+    await clearQueryCache(queryClient).catch(() => {});
+  }, [api, queryClient, signOut]);
 }
 
 // How often someone with notifications off is asked to turn them on.

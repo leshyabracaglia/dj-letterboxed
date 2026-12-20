@@ -155,6 +155,9 @@ type ReviewComment struct {
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"createdAt"`
 	User      *User     `json:"user,omitempty"`
+	// How many people liked it, and whether the caller is one of them.
+	LikeCount   int64 `json:"likeCount"`
+	IsLikedByMe bool  `json:"isLikedByMe"`
 }
 
 type Follow struct {

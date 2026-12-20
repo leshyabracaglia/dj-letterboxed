@@ -5,16 +5,16 @@ import { SectionTitle, Text } from "@/components/ui";
 import { ContactEmailLink, InfoPage, type InfoSection } from "@/components/InfoPage";
 import { ROUTES } from "@/lib/routes";
 
-const EFFECTIVE_DATE = "December 8, 2026";
+const EFFECTIVE_DATE = "December 20, 2026";
 
 // The App Store privacy policy (linked from App Store Connect as
-// https://beatboxd.com/privacy). Keep it in step with what the app actually
+// https://frontleft.app/privacy). Keep it in step with what the app actually
 // collects and the App Privacy answers given there.
 const SECTIONS: InfoSection[] = [
   {
     title: "Who we are",
     body: [
-      "Beatboxd is an app for logging and reviewing DJ sets and nights out, operated by Leshya Bracaglia, an individual developer (“we”, “us”). This policy explains what we collect when you use the Beatboxd app or website, why, and the choices you have.",
+      "Front Left (formerly Beatboxd) is an app for logging and reviewing DJ sets and nights out, operated by Leshya Bracaglia, an individual developer (“we”, “us”). This policy explains what we collect when you use the Front Left app or website, why, and the choices you have.",
     ],
   },
   {
@@ -27,10 +27,10 @@ const SECTIONS: InfoSection[] = [
       "Dictation: if you tap the microphone on a text box to speak instead of type, your device’s own speech recognition turns what you say into text (Apple’s on iPhone, Google’s on Android, your browser’s on the web, which may process the audio on their servers under their own privacy policies). We never receive the audio, only the text you then post. The microphone is on only until you tap stop or stop talking.",
       "Approximate location: when you open the log tab, the app uses your device’s location, at low accuracy, to find nights near you. On iPhone and Android your device turns it into a city name and only the city is sent to us; on the web, coordinates rounded to about 1km are sent and turned into a city. We use it for that search and don’t store it. You can decline location access and pick a city by hand instead.",
       "Your city: when you set up your profile you can type the city you’re based in, or tap to fill it in from your location. That works out the city on your device and only the city is kept, as part of your profile; you can change or clear it in Settings. Check-ins: when you tap Check in on the log tab, the app takes one precise reading of your device’s location and sends it to us to find the venue you’re at. We compare it with the venue’s location and then discard it. We keep only that you checked in at that venue, when, and roughly how far from it you were, so your log of that night can show as verified. Nothing is read in the background. Your friends (people you follow who follow you back) can see where you checked in and when: on your profile and in their feed until you log that night, and on that venue’s page. A friend who checks in at the same venue within a few hours is told you’re there too, and you’re told about them. Anyone else sees only how many people have checked in at a venue, never who.",
-      "Device push token: if you allow notifications, we store your device’s push token so we can tell you about new followers, likes and comments, and when someone tags you at a night. If you haven’t opened Beatboxd in a couple of days, we may also send an occasional reminder that people you follow have logged nights (at most once a week), and on Sunday afternoon a reminder to log the weekend if you haven’t. To send that one at the right local time we store your device’s time zone with its push token. You can turn both reminders off in Settings.",
-      "Activity and server logs: we record when you last used the app (to decide when that reminder is due, if you have it on). Our servers log each request, including its IP address, device type and time, and count requests per account and IP address to stop spam and abuse. We use these logs only to keep Beatboxd running and secure.",
+      "Device push token: if you allow notifications, we store your device’s push token so we can tell you about new followers, likes and comments, and when someone tags you at a night. If you haven’t opened Front Left in a couple of days, we may also send an occasional reminder that people you follow have logged nights (at most once a week), and on Sunday afternoon a reminder to log the weekend if you haven’t. To send that one at the right local time we store your device’s time zone with its push token. You can turn both reminders off in Settings.",
+      "Activity and server logs: we record when you last used the app (to decide when that reminder is due, if you have it on). Our servers log each request, including its IP address, device type and time, and count requests per account and IP address to stop spam and abuse. We use these logs only to keep Front Left running and secure.",
       "Safety reports and blocks: if you report a review, comment, track or user, we keep the report, including a copy of the reported text, and who you block.",
-      "Usage analytics: we use PostHog to understand how Beatboxd is used, such as how many people open it each day and which features they use. It records which screens you open (including which DJ, event, venue, night, list or profile page) and actions like logging a night, checking in, following, liking or commenting, linked to your account id and username, along with your device type, operating system, app version, language and time zone. It never receives what you write, your location or your email address. On beatboxd.com, the same service counts visits and taps on the App Store button, with the sticker or link that brought you there and your browser and device type; it sets no cookies and isn\u2019t linked to an account.",
+      "Usage analytics: we use PostHog to understand how Front Left is used, such as how many people open it each day and which features they use. It records which screens you open (including which DJ, event, venue, night, list or profile page) and actions like logging a night, checking in, following, liking or commenting, linked to your account id and username, along with your device type, operating system, app version, language and time zone. It never receives what you write, your location or your email address. On frontleft.app, the same service counts visits and taps on the App Store button, with the sticker or link that brought you there and your browser and device type; it sets no cookies and isn\u2019t linked to an account.",
       "Crash and error reports: when the app crashes or hits an error, PostHog receives a report of what went wrong in the app’s code (the error, where in the code it happened, your device type, operating system and app version), linked to your account id, so we can fix it. It doesn’t include what you write or your location.",
       "Weekend picks: if you’ve logged a night, the first time you open Discover each weekend we send Anthropic (the company that makes Claude, an AI model) the nights you’ve logged (dates, events, clubs, the DJs you saw, what you wrote about them, your tags and highlighted tracks) and that weekend’s nights near you, so it can pick up to three for you and say why. We don’t send your name, username, email or location, or who your friends are (only that a friend saw a DJ). We keep the picks for that weekend. Anthropic doesn’t use what we send to train its models.",
       "How people describe a DJ: once at least two people have written about a DJ's sets, we send Anthropic what people wrote about those sets (with the dates, clubs, tags and the tracks highlighted from them), never who wrote it, so it can write a short summary for the DJ's page. We keep the summary and remake it now and then as more is written.",
@@ -41,20 +41,20 @@ const SECTIONS: InfoSection[] = [
   {
     title: "How we use it",
     body: [
-      "To run Beatboxd: create your account, show your logs and reviews, build the feed and DJ, event and venue pages, find nights near you, send the notifications you’ve allowed, and keep the community safe by reviewing reports and enforcing blocks.",
+      "To run Front Left: create your account, show your logs and reviews, build the feed and DJ, event and venue pages, find nights near you, send the notifications you’ve allowed, and keep the community safe by reviewing reports and enforcing blocks.",
       "We don’t sell your data, share it for advertising, or use it to profile you.",
     ],
   },
   {
     title: "What’s public",
     body: [
-      "Beatboxd is a social app. Your username, display name, bio, the city you say you’re based in, when you joined, your profile photo, followers and following, and everything you post (logs, reviews, comments, tags and favorites) can be seen by anyone, including people who aren’t signed in. Friends you tag on a night are shown on it; people you’ve blocked, or who’ve blocked you, can’t tag you. Your email address is never shown.",
+      "Front Left is a social app. Your username, display name, bio, the city you say you’re based in, when you joined, your profile photo, followers and following, and everything you post (logs, reviews, comments, tags and favorites) can be seen by anyone, including people who aren’t signed in. Friends you tag on a night are shown on it; people you’ve blocked, or who’ve blocked you, can’t tag you. Your email address is never shown.",
     ],
   },
   {
     title: "Services we use",
     body: [
-      "We share data only with the service providers that run Beatboxd for us, and only what each needs:",
+      "We share data only with the service providers that run Front Left for us, and only what each needs:",
       "Clerk (sign-in and accounts). Amazon Web Services (our servers and database, in the United States). Vercel (hosting the website). Expo (delivering push notifications). Anthropic (choosing your weekend picks on Discover). Resend (emailing safety reports to us; a report email contains the reported content and the usernames involved). Google Maps Platform (venue search, and turning web coordinates into a city). PostHog (usage analytics and crash reports, in the United States). Spotify and Resident Advisor (we search their catalogs for DJs and nights from our servers; we don’t send them anything about you).",
       "We may also disclose information if the law requires it, or to protect the safety of our users or others.",
     ],
@@ -75,7 +75,7 @@ const SECTIONS: InfoSection[] = [
   {
     title: "Age",
     body: [
-      "You must be 16 or older to use Beatboxd, and we ask you to confirm it when you sign up. We don’t knowingly collect data from anyone under 16; if you believe someone under 16 has made an account, contact us and we’ll delete it.",
+      "You must be 16 or older to use Front Left, and we ask you to confirm it when you sign up. We don’t knowingly collect data from anyone under 16; if you believe someone under 16 has made an account, contact us and we’ll delete it.",
     ],
   },
   {

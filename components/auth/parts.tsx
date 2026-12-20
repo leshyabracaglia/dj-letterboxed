@@ -183,7 +183,7 @@ function NightsCollage() {
         </View>
       ))}
       <View className="absolute" style={{ left: 24 * scale, top: 200 * scale }}>
-        <Stamp label={[month, day]} rim="LOGGED · BEATBOXD · " size={84 * scale} rotate={-10} accessibilityLabel="" />
+        <Stamp label={[month, day]} rim="LOGGED · FRONT LEFT · " size={84 * scale} rotate={-10} accessibilityLabel="" />
       </View>
     </View>
   );
@@ -233,7 +233,7 @@ export function AuthBrand() {
     <View className="flex-row items-center gap-2.5">
       <Image source={LOGO} style={{ width: 36, height: 36 }} accessibilityIgnoresInvertColors />
       <Text variant="display" className="text-[30px] text-paper" style={{ fontFamily: HEADLINE_FONT }}>
-        BeatBox&apos;d
+        Front Left
       </Text>
     </View>
   );

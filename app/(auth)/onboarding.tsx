@@ -144,7 +144,7 @@ export default function OnboardingScreen() {
           <View className="h-[3px] bg-primary" />
           <View className="flex-row items-center justify-between bg-stub-light px-4 py-3">
             <Text variant="display" className="text-[22px] uppercase text-ink">
-              BeatBox&apos;d passport
+              Front Left passport
             </Text>
             <Image source={LOGO} style={{ width: 30, height: 30 }} accessibilityIgnoresInvertColors />
           </View>
@@ -229,10 +229,10 @@ export default function OnboardingScreen() {
           <View className="absolute -bottom-9 -right-2">
             <Stamp
               label={joinedLabel()}
-              rim="JOINED · BEATBOXD · "
+              rim="JOINED · FRONT LEFT · "
               size={96}
               rotate={-12}
-              accessibilityLabel="Joined Beatboxd"
+              accessibilityLabel="Joined Front Left"
             />
           </View>
         </View>

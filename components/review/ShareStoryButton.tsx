@@ -89,7 +89,7 @@ function StoryCard({
                 textShadowRadius: u(8),
               }}
             >
-              BeatBox&apos;d
+              Front Left
             </Text>
           </View>
           <Text

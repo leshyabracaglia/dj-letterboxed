@@ -29,6 +29,9 @@ export const queryKeys = {
     // (none = the area of their latest log).
     events: (where: Record<string, string | number | undefined>, from: string, to: string) =>
       ["ra", "events", where, from, to] as const,
+    // The same, searched for `q` over every night listed (not just the busiest).
+    search: (where: Record<string, string | number | undefined>, from: string, to: string, q: string) =>
+      ["ra", "search", where, from, to, q] as const,
     match: (eventId: string) => ["ra", "match", eventId] as const,
     // Upcoming nights from `from` (the caller's today), ranked for them.
     discover: (where: Record<string, string | number | undefined>, from: string) =>

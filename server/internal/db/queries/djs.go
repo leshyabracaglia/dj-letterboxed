@@ -128,7 +128,9 @@ func GetDjBySpotifyID(ctx context.Context, q DBTX, spotifyID string) (*db.Dj, er
 	return scanDj(q.QueryRow(ctx, "SELECT "+djCols+" FROM djs WHERE spotify_id = $1", spotifyID))
 }
 
-func CreateDj(ctx context.Context, q DBTX, name, slug string, bio *string, genres []string, spotifyID, imageURL *string, createdByUserID string) (*db.Dj, error) {
+// CreateDj adds a DJ; createdByUserID is nil for one made from Spotify for
+// someone signed out.
+func CreateDj(ctx context.Context, q DBTX, name, slug string, bio *string, genres []string, spotifyID, imageURL, createdByUserID *string) (*db.Dj, error) {
 	return scanDj(q.QueryRow(ctx, `
 		INSERT INTO djs (name, slug, bio, genres, image_url, spotify_id, created_by_user_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)

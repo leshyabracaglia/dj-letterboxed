@@ -7,7 +7,7 @@ import { isWeb } from "@/lib/platform";
 
 // Public web origin for links printed on / copied alongside shared images.
 // The web export is served here; review pages are viewable signed out.
-export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://beatboxd.com").replace(/\/$/, "");
+export const WEB_URL = (process.env.EXPO_PUBLIC_WEB_URL ?? "https://frontleft.app").replace(/\/$/, "");
 
 // Instagram story canvas (9:16).
 const STORY_WIDTH = 1080;

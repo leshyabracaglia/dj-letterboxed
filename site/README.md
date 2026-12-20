@@ -1,8 +1,10 @@
-# beatboxd.com — the marketing site
+# frontleft.app — the marketing site
 
 A single static, SEO-first landing page (Next.js App Router), separate from
-the Expo app. It lives at **beatboxd.com**; the app's web version lives at
-**app.beatboxd.com**.
+the Expo app. It lives at **frontleft.app**; the app's web version lives at
+**app.frontleft.app**. The app was called Beatboxd until December 2026:
+beatboxd.com and app.beatboxd.com redirect to the new domains, path and
+query kept, since printed sticker QR codes and old shared links point there.
 
 ```
 npm --prefix site install
@@ -36,8 +38,8 @@ It's its own npm project (own `node_modules`, its own React): the root
   assistants; keep it in step with the page.
 - `app/sitemap.ts`, `app/robots.ts`, `app/icon.png`, `app/apple-icon.png`.
 - `next.config.ts` — redirects every path the app serves (`/feed`, `/dj/…`,
-  `/review/…`, `/privacy`, `/support`, …) to app.beatboxd.com, since
-  beatboxd.com used to be the app and those links are out there (App Store
+  `/review/…`, `/privacy`, `/support`, …) to app.frontleft.app, since
+  the site's domain used to be the app and those links are out there (App Store
   Connect's privacy and support URLs, links on shared story images).
 - `public/` — the concrete wall, the night photos, the logo and `og.png`
   (copied from the app's `assets/`; re-copy them if those change).
@@ -46,25 +48,27 @@ It's its own npm project (own `node_modules`, its own React): the root
 
 1. In Vercel, create a new project from this repo with **Root Directory
    `site`** (framework: Next.js).
-2. Move the domains: point **app.beatboxd.com** at the existing Expo web
-   project, then move **beatboxd.com** (and www) to this project.
-3. In Clerk's production instance, add `https://app.beatboxd.com` to the
+2. Move the domains: point **app.frontleft.app** at the existing Expo web
+   project and **frontleft.app** (and www) at this project. Keep
+   **beatboxd.com** and **app.beatboxd.com** as redirect domains to them.
+3. In Clerk's production instance, add `https://app.frontleft.app` to the
    allowed origins / redirect URLs if it isn't covered already.
-4. Optionally set `EXPO_PUBLIC_WEB_URL=https://app.beatboxd.com` for app
-   builds and `WEB_URL=https://app.beatboxd.com` on the API, so share-image
-   and report-email links skip the redirect. Leaving them on beatboxd.com
+4. Optionally set `EXPO_PUBLIC_WEB_URL=https://app.frontleft.app` for app
+   builds and `WEB_URL=https://app.frontleft.app` on the API, so share-image
+   and report-email links skip the redirect. Leaving them on frontleft.app
    works too.
-5. App Store Connect's privacy and support URLs can stay on beatboxd.com
-   (they redirect), or be changed to app.beatboxd.com.
+5. App Store Connect's privacy and support URLs can be frontleft.app
+   (they redirect), or app.frontleft.app.
 
 ## Sticker QR codes, link sources and analytics
 
-Each sticker's QR code points at `https://beatboxd.com/?s=<id>`, the id
+Each sticker's QR code points at `https://beatboxd.com/?s=<id>` (the
+first print run; it redirects) or `https://frontleft.app/?s=<id>`, the id
 being 1–32 lowercase letters, digits and dashes (`goodroom-1`,
 `nowadays-bath-2`). Keep a list of which id went where.
 
 Any other link can say where it was posted with `?ref=<id>` (or a standard
-`?utm_source=<id>`), same format: `beatboxd.com/?ref=instagram`,
+`?utm_source=<id>`), same format: `frontleft.app/?ref=instagram`,
 `?ref=reddit-techno`, `?ref=producthunt`.
 
 `components/SiteAnalytics.tsx` sends, to the app's PostHog project and with a
@@ -75,7 +79,7 @@ each:
 - `$pageview`: a visit (a scan, for a sticker);
 - `app_store_clicked`: a tap on any App Store link.
 - `web_app_clicked`: a tap on an "Open web app" button (links marked
-  `data-cta="web"`), for people who use app.beatboxd.com instead.
+  `data-cta="web"`), for people who use app.frontleft.app instead.
 
 In PostHog, a funnel `$pageview` → `app_store_clicked` broken down by
 `source` ranks every link and sticker (`sticker` for the stickers alone). It's cookieless (memory persistence), so the

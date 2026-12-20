@@ -12,10 +12,11 @@ import { isWeb } from "./platform";
 // and tests never send anything. Events carry no text anyone wrote and no
 // location, only what kind of thing happened. On the web it's on only at
 // the real address: every Vercel preview gets opened by headless deploy
-// checks, which would otherwise count as people.
-const WEB_HOST = "app.beatboxd.com";
+// checks, which would otherwise count as people. app.beatboxd.com stays
+// until it redirects to the new name's domain.
+const WEB_HOSTS = ["app.frontleft.app", "app.beatboxd.com"];
 const key = process.env.EXPO_PUBLIC_POSTHOG_KEY;
-const onLiveHost = !isWeb || (typeof window !== "undefined" && window.location.hostname === WEB_HOST);
+const onLiveHost = !isWeb || (typeof window !== "undefined" && WEB_HOSTS.includes(window.location.hostname));
 const client =
   key && !__DEV__ && onLiveHost
     ? new PostHog(key, {
@@ -71,6 +72,11 @@ export type AnalyticsEvent =
   | "review_deleted"
   | "friends_tagged"
   | "comment_posted"
+  | "night_queued_offline"
+  | "log_day_picked"
+  | "dj_opened_from_spotify"
+  | "comment_liked"
+  | "comment_unliked"
   | "id_suggested"
   | "id_accepted"
   | "id_clip_recorded"

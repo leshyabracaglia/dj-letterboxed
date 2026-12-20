@@ -4,12 +4,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { FlatList, Linking, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Path } from "react-native-svg";
 
 import {
+  Button,
   Card,
   CardSeparator,
-  EmptyState,
   FadeInView,
   FitText,
   Icon,
@@ -26,6 +25,7 @@ import {
 } from "@/components/ui";
 import { DetailPage } from "@/components/DetailPage";
 import { NightStamp } from "@/components/NightStamp";
+import { SpotifyMark } from "@/components/SpotifyMark";
 import { ReviewTags } from "@/components/ReviewTags";
 import { TrackRow } from "@/components/TrackRow";
 import { unwrap, useApi } from "@/lib/api/client";
@@ -102,12 +102,6 @@ function DjBio({ bio }: { bio: string }) {
   );
 }
 
-// Spotify's icon (via Simple Icons). Their branding rules require the
-// official mark next to anything shown from their API (the photo and
-// genres), linking back to the artist on Spotify.
-const SPOTIFY_ICON_PATH =
-  "M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z";
-
 function SpotifyLink({ spotifyId }: { spotifyId: string }) {
   return (
     <Pressable
@@ -118,9 +112,7 @@ function SpotifyLink({ spotifyId }: { spotifyId: string }) {
       accessibilityRole="link"
       className="mt-3 flex-row items-center gap-2 self-start active:opacity-70"
     >
-      <Svg width={20} height={20} viewBox="0 0 24 24">
-        <Path d={SPOTIFY_ICON_PATH} fill={colors.paper} />
-      </Svg>
+      <SpotifyMark />
       <Text variant="display" className="text-lg text-paper">
         Listen on Spotify
       </Text>
@@ -150,7 +142,7 @@ function NameBand({ data }: { data: DjDetail }) {
       <View className="absolute -bottom-12" style={{ right: gutter - 8 }}>
         <Stamp
           label={String(data.timesSeen)}
-          rim="SEEN · BEATBOXD · "
+          rim="SEEN · FRONT LEFT · "
           size={124}
           color="purple"
           rotate={-4}
@@ -317,6 +309,26 @@ function DjNightRow({ review, djId, index }: { review: Review; djId: string; ind
   );
 }
 
+// A DJ nobody's logged yet (opened from a Spotify search, say): the page is
+// theirs to start.
+function FirstLog({ dj }: { dj: DjDetail["dj"] }) {
+  return (
+    <Card blank tint="accent" className="items-center gap-3 py-6">
+      <Text variant="display" className="text-center text-2xl leading-7 text-paper">
+        Nobody&apos;s logged {dj.name} yet
+      </Text>
+      <Text className="text-center text-sm text-paper/70">
+        Seen them play? Log the night and this page starts with you.
+      </Text>
+      <Button onPress={() => router.push(ROUTES.REVIEW_WITH_DJ(dj.slug))} className="mt-1 px-5 py-3">
+        <Text variant="display" className="text-xl text-paper">
+          Log a night with {dj.name}
+        </Text>
+      </Button>
+    </Card>
+  );
+}
+
 function DjProfileSkeleton() {
   const contentStyle = usePageContentStyle();
   const gutter = usePageGutter();
@@ -376,7 +388,7 @@ export default function DjProfileScreen() {
       query={query}
       title={(data) => data.dj.name}
       skeleton={<DjProfileSkeleton />}
-      missing="This DJ isn't on Beatboxd."
+      missing="This DJ isn't on Front Left."
     >
       {(data) => <DjProfileList data={data} />}
     </DetailPage>
@@ -414,7 +426,7 @@ function DjProfileList({ data }: { data: DjDetail }) {
       ListFooterComponent={<View style={{ height: contentStyle.paddingBottom }} />}
       ListEmptyComponent={
         <View className="mt-2" style={{ paddingHorizontal: contentStyle.paddingHorizontal }}>
-          <EmptyState message="No logs yet for this DJ." />
+          <FirstLog dj={data.dj} />
         </View>
       }
     />

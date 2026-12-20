@@ -85,7 +85,7 @@ func (h *Handlers) ListComments(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	comments, err := queries.ListComments(r.Context(), h.Pool, review.ID)
+	comments, err := queries.ListComments(r.Context(), h.Pool, review.ID, optionalUserID(r))
 	if err != nil {
 		InternalError(w, err)
 		return
@@ -174,6 +174,89 @@ func (h *Handlers) requireOwnedComment(ctx context.Context, w http.ResponseWrite
 		return nil, false
 	}
 	return comment, true
+}
+
+// LikeComment godoc
+//
+//	@Summary	Like a comment on a night out
+//	@Tags		reviews
+//	@Produce	json
+//	@Param		id	path		string	true	"comment id"
+//	@Success	200	{object}	SuccessResponse
+//	@Failure	401	{object}	errorEnvelope
+//	@Failure	403	{object}	errorEnvelope
+//	@Failure	404	{object}	errorEnvelope
+//	@Security	BearerAuth
+//	@Router		/api/comments/{id}/like [post]
+func (h *Handlers) LikeComment(w http.ResponseWriter, r *http.Request) {
+	user, ok := mustUser(w, r)
+	if !ok {
+		return
+	}
+	id, ok := uuidParam(w, r, "id")
+	if !ok {
+		return
+	}
+	comment, err := queries.GetCommentByID(r.Context(), h.Pool, id)
+	if errors.Is(err, queries.ErrNotFound) {
+		NotFound(w)
+		return
+	}
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	if h.blockedWith(r.Context(), w, user.ID, comment.UserID) {
+		return
+	}
+	// Liking a comment on a night whose poster blocked you (or you them)
+	// is as off-limits as commenting on it.
+	review, err := queries.GetReviewByID(r.Context(), h.Pool, comment.ReviewID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	if h.blockedWith(r.Context(), w, user.ID, review.UserID) {
+		return
+	}
+
+	isNew, err := queries.LikeComment(r.Context(), h.Pool, comment.ID, user.ID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	if isNew {
+		h.notifyCommentLike(user, comment)
+	}
+	WriteJSON(w, http.StatusOK, SuccessResponse{Success: true})
+}
+
+// UnlikeComment godoc
+//
+//	@Summary	Unlike a comment on a night out
+//	@Tags		reviews
+//	@Produce	json
+//	@Param		id	path		string	true	"comment id"
+//	@Success	200	{object}	SuccessResponse
+//	@Failure	401	{object}	errorEnvelope
+//	@Failure	404	{object}	errorEnvelope
+//	@Security	BearerAuth
+//	@Router		/api/comments/{id}/like [delete]
+func (h *Handlers) UnlikeComment(w http.ResponseWriter, r *http.Request) {
+	user, ok := mustUser(w, r)
+	if !ok {
+		return
+	}
+	id, ok := uuidParam(w, r, "id")
+	if !ok {
+		return
+	}
+
+	if err := queries.UnlikeComment(r.Context(), h.Pool, id, user.ID); err != nil {
+		InternalError(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, SuccessResponse{Success: true})
 }
 
 // DeleteComment godoc

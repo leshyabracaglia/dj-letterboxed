@@ -13,7 +13,7 @@ import (
 type CreateNotificationParams struct {
 	UserID    string
 	ActorID   string
-	Type      string // follow, like, comment, tag, id_suggested, id_accepted or here_too
+	Type      string // follow, like, comment, comment_like, tag, id_suggested, id_accepted or here_too
 	ReviewID  *string
 	CommentID *string
 	// The venue a here_too is about.
@@ -27,8 +27,8 @@ const hereTooRepeatWindow = "12 hours"
 
 // CreateNotification records a notification for p.UserID and reports
 // whether it's new: false for one to yourself, one between users who've
-// blocked each other, or a repeat follow/like/tag (see the unique indexes in
-// 0018_notifications), none of which should push again.
+// blocked each other, or a repeat follow/like/tag/comment like (see the unique
+// indexes in 0018_notifications and 0042_comment_likes), none of which should push again.
 func CreateNotification(ctx context.Context, q DBTX, p CreateNotificationParams) (bool, error) {
 	var id string
 	err := q.QueryRow(ctx, `
@@ -52,7 +52,7 @@ func CreateNotification(ctx context.Context, q DBTX, p CreateNotificationParams)
 
 type Notification struct {
 	ID        string    `json:"id"`
-	Type      string    `json:"type" enums:"follow,like,comment,tag,id_suggested,id_accepted,here_too"`
+	Type      string    `json:"type" enums:"follow,like,comment,comment_like,tag,id_suggested,id_accepted,here_too"`
 	CreatedAt time.Time `json:"createdAt"`
 	IsUnread  bool      `json:"isUnread"`
 	Actor     db.User   `json:"actor"`
@@ -60,7 +60,7 @@ type Notification struct {
 	// (see nightTitleSQL) - or, on a here_too, the venue's name.
 	ReviewID *string `json:"reviewId" extensions:"x-nullable"`
 	Subject  *string `json:"subject" extensions:"x-nullable"`
-	// The comment's text, on comments.
+	// The comment's text, on comments and comment likes.
 	CommentBody *string `json:"commentBody" extensions:"x-nullable"`
 	// On tags: whether the recipient has logged the night themselves (see
 	// sameNightLoggedCond), so the app only prompts them to if not.

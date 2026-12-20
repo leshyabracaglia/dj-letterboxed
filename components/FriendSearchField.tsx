@@ -17,7 +17,7 @@ import { useCurrentUser } from "@/lib/auth";
 // Usernames are short; one letter matches half the app.
 const MIN_QUERY_LENGTH = 2;
 
-/** Search for someone on Beatboxd by name or username and pick them from a
+/** Search for someone on Front Left by name or username and pick them from a
  * dropdown. Never offers you yourself, or anyone in `excludeIds` (people
  * already picked). Clears itself after each pick so the next can be typed
  * straight away; `onClose` adds a ✕ that puts it away. */

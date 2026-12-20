@@ -13,15 +13,15 @@ const jersey = Jersey_10({ weight: "400", subsets: ["latin"], variable: "--font-
 const mono = JetBrains_Mono({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-mono", display: "swap" });
 const roboto = Roboto({ weight: ["400", "500", "700"], subsets: ["latin"], variable: "--font-body", display: "swap" });
 
-const TITLE = "BeatBox'd: log DJ sets, collect clubs, get AI weekend picks";
+const TITLE = "Front Left: log DJ sets, collect clubs, get AI weekend picks";
 const DESCRIPTION =
   "Log the nights you go out and write about the DJ sets you saw. Collect a passport stamp for every club, name track IDs, and let AI read your nights and pick where to go this weekend. Free on iPhone, no ads.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: TITLE, template: "%s · BeatBox'd" },
+  title: { default: TITLE, template: "%s · Front Left" },
   description: DESCRIPTION,
-  applicationName: "BeatBox'd",
+  applicationName: "Front Left",
   category: "music",
   keywords: [
     "Letterboxd for DJ sets",
@@ -42,11 +42,11 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: SITE_URL,
-    siteName: "BeatBox'd",
+    siteName: "Front Left",
     locale: "en_US",
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "BeatBox'd: log DJ sets and get AI weekend picks" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Front Left: log DJ sets and get AI weekend picks" }],
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og.png"] },
   itunes: { appId: "6812424146" },
@@ -70,20 +70,20 @@ const STRUCTURED_DATA = {
     {
       "@type": "Organization",
       "@id": `${SITE_URL}/#org`,
-      name: "BeatBox'd",
+      name: "Front Left",
       url: SITE_URL,
       logo: `${SITE_URL}/logo-mark.png`,
     },
     {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#site`,
-      name: "BeatBox'd",
+      name: "Front Left",
       url: SITE_URL,
       publisher: { "@id": `${SITE_URL}/#org` },
     },
     {
       "@type": ["MobileApplication", "WebApplication"],
-      name: "BeatBox'd",
+      name: "Front Left",
       description: DESCRIPTION,
       url: SITE_URL,
       sameAs: [APP_STORE_URL, APP_URL],

@@ -17,9 +17,9 @@ import (
 	"beatboxd/server/internal/httpapi"
 )
 
-// @title						Beatboxd API
+// @title						Front Left API
 // @version					1.0
-// @description				REST API for Beatboxd (Letterboxd for DJ sets). Generated from
+// @description				REST API for Front Left (Letterboxd for DJ sets). Generated from
 // @description				server/internal/httpapi handler annotations via swag - run
 // @description				`make openapi` in server/ to regenerate after changing a handler.
 // @BasePath					/

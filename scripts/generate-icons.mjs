@@ -18,7 +18,7 @@ const font = readFileSync(
 
 // The app's electric violet for the ring and rim text; the star is white.
 const RING = "#5B3DF5";
-const RING_TEXT = "BEATBOXD · LOGGED · BEATBOXD · LOGGED · ";
+const RING_TEXT = "FRONT LEFT · LOGGED · FRONT LEFT · LOGGED · ";
 
 /** The points of a five-pointed star centered on (cx, cy), `r` to its tips,
  * pointing straight up. */

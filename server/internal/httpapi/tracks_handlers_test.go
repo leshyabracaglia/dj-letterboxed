@@ -74,7 +74,7 @@ func TestListRequestValidate(t *testing.T) {
 		{name: "no title", req: listRequest{Title: "   "}, wantErr: "give the list a title"},
 		{name: "title too long", req: listRequest{Title: strings.Repeat("a", 101)}, wantErr: "title too long"},
 		{name: "description too long", req: listRequest{Title: "T", Description: str(strings.Repeat("a", 1001))}, wantErr: "description too long"},
-		{name: "slur", req: listRequest{Title: "kys"}, wantErr: "that includes language that isn't allowed on Beatboxd"},
+		{name: "slur", req: listRequest{Title: "kys"}, wantErr: "that includes language that isn't allowed on Front Left"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -119,6 +119,8 @@ function describe(n: Notification): string {
       return `liked your review${of}`;
     case "comment":
       return `commented on your review${of}`;
+    case "comment_like":
+      return "liked your comment";
     case "tag":
       return n.subject ? `tagged you at ${n.subject}` : "tagged you in their night out";
     case "id_suggested":
@@ -135,6 +137,7 @@ const TYPE_ICONS: Record<Notification["type"], IconName> = {
   follow: "person-add",
   like: "heart",
   comment: "chatbubble",
+  comment_like: "heart",
   tag: "people",
   id_suggested: "musical-notes",
   id_accepted: "checkmark",

@@ -282,7 +282,7 @@ function TicketScreen({ children, footer }: { children: ReactNode; footer?: Reac
           </View>
           <View className="gap-1 pr-20">
             <Text variant="label" size="sm" className="text-ink/60">
-              BeatBox&apos;d presents
+              Front Left presents
             </Text>
             <Text variant="display" className="text-[40px] uppercase text-ink" style={{ fontFamily: HEADLINE_FONT }}>
               Your nights,{"\n"}logged

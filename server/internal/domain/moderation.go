@@ -7,7 +7,7 @@ import (
 )
 
 // ErrObjectionable is returned for text the content filter rejects.
-var ErrObjectionable = errors.New("that includes language that isn't allowed on Beatboxd")
+var ErrObjectionable = errors.New("that includes language that isn't allowed on Front Left")
 
 // The content filter Apple's guideline 1.2 asks of an app with user posts:
 // it stops slurs, hate, sexual content involving minors and "kill yourself"

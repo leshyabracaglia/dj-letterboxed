@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { onlineManager, useMutation, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, View, type ScrollViewInstance, type TextInputInstance } from "react-native";
 
 import {
+  artistPickKey,
   artistPickName,
   draftFromRA,
   draftFromCheckIn,
@@ -28,6 +29,7 @@ import { DraftTrackList, TrackSheet } from "@/components/log/TrackSheet";
 import { TagPicker } from "@/components/log/TagPicker";
 import { useLogForm } from "@/components/log/useLogForm";
 import { useLogNight } from "@/components/log/useLogNight";
+import { queueNight, useQueuedNights } from "@/components/log/outbox";
 import { savePendingLog, usePendingLogResume } from "@/components/log/pendingLog";
 import { usePromptSignIn } from "@/components/SignInPromptModal";
 import { TagFriendsPicker } from "@/components/TagFriendsPicker";
@@ -35,10 +37,12 @@ import { Button, Icon, KeyboardScrollView, Page, Text, usePageContentStyle } fro
 import { track } from "@/lib/analytics";
 import { ApiError, errorMessage, useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
-import type { RAEvent } from "@/lib/api/types";
+import type { Dj, RAEvent } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
 import { ROUTES } from "@/lib/routes";
-import { confirmDestructive } from "@/lib/dialog";
+import { confirmDestructive, showAlert } from "@/lib/dialog";
+import { success } from "@/lib/haptics";
+import { isOfflineError } from "@/lib/offline";
 import { isWeb } from "@/lib/platform";
 import { needsOnboarding } from "@/lib/user";
 
@@ -65,7 +69,9 @@ export default function CreateReviewScreen() {
   const { logNight, pending } = useLogNight();
   const { state, dispatch, caught, editingEntry, editingTrack } = useLogForm();
   const { draft, lineup } = state;
-  const { data: savedDrafts } = useSavedDrafts();
+  // A night waiting for signal (outbox.ts) isn't a draft to finish.
+  const queued = useQueuedNights();
+  const savedDrafts = useSavedDrafts().data?.filter((d) => !queued.some((n) => n.draftId === d.id));
   // Signed in, the form is kept as a draft as it's filled in, to finish
   // later from the top of the search (on any device).
   const autosave = useDraftAutosave({
@@ -97,10 +103,11 @@ export default function CreateReviewScreen() {
       draftId: saved.id,
     });
   };
-  const { fromReview, fromCheckInVenue, fromCheckInAt } = useLocalSearchParams<{
+  const { fromReview, fromCheckInVenue, fromCheckInAt, withDj } = useLocalSearchParams<{
     fromReview?: string;
     fromCheckInVenue?: string;
     fromCheckInAt?: string;
+    withDj?: string;
   }>();
 
   const updateDraft = (changes: Partial<ReviewDraft>) => dispatch({ type: "updateDraft", changes });
@@ -169,7 +176,7 @@ export default function CreateReviewScreen() {
     ).start();
   };
 
-  // Fill the poster from an RA night: its DJs matched to Beatboxd/Spotify
+  // Fill the poster from an RA night: its DJs matched to Front Left/Spotify
   // and its venue to Google Places by the server.
   const matchRAEvent = useMutation({
     mutationFn: (event: RAEvent) =>
@@ -244,6 +251,33 @@ export default function CreateReviewScreen() {
       dispatch({ type: "setError", error: `Couldn't fill in that night (${errorMessage(err, "try again")}).` }),
   });
   const { mutate: prefillFromCheckIn } = prefillCheckIn;
+
+  // From a DJ's page ("Log a night with them"): a blank night with them on
+  // the lineup.
+  const prefillDj = useMutation({
+    mutationFn: (slug: string) =>
+      queryClient.fetchQuery({
+        queryKey: queryKeys.djs.bySlug(slug),
+        queryFn: () => unwrap(api.GET("/api/djs/{slug}", { params: { path: { slug } } })),
+      }),
+    onSuccess: ({ dj }) => {
+      const pick = { type: "existing" as const, dj };
+      dispatch({
+        type: "openForm",
+        draft: emptyDraft(),
+        lineup: [{ key: artistPickKey(pick), pick, reviewText: "", reviewing: false, caught: true }],
+        source: "dj",
+      });
+    },
+    onError: (err) =>
+      dispatch({ type: "setError", error: `Couldn't add that DJ (${errorMessage(err, "try again")}).` }),
+  });
+  const { mutate: prefillWithDj } = prefillDj;
+  useEffect(() => {
+    if (!withDj) return;
+    router.setParams({ withDj: undefined });
+    prefillWithDj(withDj);
+  }, [withDj, prefillWithDj]);
   useEffect(() => {
     if (!fromCheckInVenue || !fromCheckInAt) return;
     router.setParams({ fromCheckInVenue: undefined, fromCheckInAt: undefined });
@@ -285,11 +319,35 @@ export default function CreateReviewScreen() {
       return;
     }
 
+    // No signal: kept on the phone and posted once there is (outbox.ts).
+    // New artists saved before the connection dropped go in as saved.
+    const savedDjs = new Map<string, Dj>();
+    const queue = () => {
+      queueNight(me!.id, {
+        draft,
+        lineup: lineup.map((e) => {
+          const dj = savedDjs.get(e.key);
+          return dj ? { ...e, pick: { type: "existing", dj } } : e;
+        }),
+        sourceReviewId: state.sourceReviewId,
+        filledFrom: state.filledFrom,
+        source: state.source,
+        draftId: state.draftId,
+      });
+      success();
+      dispatch({ type: "reset" });
+      showAlert("No signal", "Your night's saved on your phone. It goes up as soon as you're back online.");
+    };
+    if (!onlineManager.isOnline() && me) return queue();
+
     try {
       const reviewId = await logNight(draft, caught, {
         sourceReviewId: state.sourceReviewId,
         source: state.source,
-        onDjSaved: (key, dj) => updateEntry(key, { pick: { type: "existing", dj } }),
+        onDjSaved: (key, dj) => {
+          savedDjs.set(key, dj);
+          updateEntry(key, { pick: { type: "existing", dj } });
+        },
       });
       // Posted, so its draft goes.
       if (state.draftId) autosave.discard(state.draftId).catch(() => {});
@@ -298,6 +356,7 @@ export default function CreateReviewScreen() {
       dispatch({ type: "reset" });
       router.push(ROUTES.REVIEW_DETAIL(reviewId, { justLogged: true }));
     } catch (err) {
+      if (me && isOfflineError(err)) return queue();
       track("log_failed", { reason: "server", status: err instanceof ApiError ? err.status : 0 });
       dispatch({ type: "setError", error: errorMessage(err, "Could not save your review") });
     }

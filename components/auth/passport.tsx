@@ -74,7 +74,7 @@ export function machineLines(username: string): string[] {
   const pad = (s: string) => (s + "<".repeat(40)).slice(0, 40);
   const now = new Date();
   const joined = now.toLocaleDateString("en-US", { month: "short" }).toUpperCase() + String(now.getFullYear()).slice(2);
-  return [pad(`P<BBX<<${username.toUpperCase()}`), pad(`${joined}<<BEATBOXD`)];
+  return [pad(`P<FTL<<${username.toUpperCase()}`), pad(`${joined}<<FRONT<LEFT`)];
 }
 
 // "NOV" over "2026" for the joined stamp.

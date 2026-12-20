@@ -628,7 +628,7 @@ definitions:
       actor:
         $ref: '#/definitions/User'
       commentBody:
-        description: The comment's text, on comments.
+        description: The comment's text, on comments and comment likes.
         type: string
         x-nullable: true
       createdAt:
@@ -656,6 +656,7 @@ definitions:
         - follow
         - like
         - comment
+        - comment_like
         - tag
         - id_suggested
         - id_accepted
@@ -974,6 +975,11 @@ definitions:
         type: string
       id:
         type: string
+      isLikedByMe:
+        type: boolean
+      likeCount:
+        description: How many people liked it, and whether the caller is one of them.
+        type: integer
       reviewId:
         type: string
       user:
@@ -984,6 +990,8 @@ definitions:
     - body
     - createdAt
     - id
+    - isLikedByMe
+    - likeCount
     - reviewId
     - userId
     type: object
@@ -1984,10 +1992,10 @@ definitions:
 info:
   contact: {}
   description: |-
-    REST API for Beatboxd (Letterboxd for DJ sets). Generated from
+    REST API for Front Left (Letterboxd for DJ sets). Generated from
     server/internal/httpapi handler annotations via swag - run
     `make openapi` in server/ to regenerate after changing a handler.
-  title: Beatboxd API
+  title: Front Left API
   version: "1.0"
 paths:
   /api/app-version:
@@ -2110,6 +2118,65 @@ paths:
       security:
       - BearerAuth: []
       summary: Delete a comment owned by the caller (404, never 403, if not owned/found)
+      tags:
+      - reviews
+  /api/comments/{id}/like:
+    delete:
+      parameters:
+      - description: comment id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Unlike a comment on a night out
+      tags:
+      - reviews
+    post:
+      parameters:
+      - description: comment id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      security:
+      - BearerAuth: []
+      summary: Like a comment on a night out
       tags:
       - reviews
   /api/djs:
@@ -2314,6 +2381,40 @@ paths:
           schema:
             $ref: '#/definitions/errorEnvelope'
       summary: Search Spotify for artists (fails open to [] on Spotify errors)
+      tags:
+      - djs
+  /api/djs/spotify/{spotifyId}:
+    post:
+      description: 'For a Spotify search result someone opens: the DJ already linked
+        to that artist, else one already named the same, else a new DJ made from Spotify''s
+        own name, photo and genres. Open to everyone, signed in or not.'
+      parameters:
+      - description: Spotify artist id
+        in: path
+        name: spotifyId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/Dj'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+        "502":
+          description: Bad Gateway
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: Get the DJ for a Spotify artist, adding them from Spotify if they aren't
+        on Front Left yet
       tags:
       - djs
   /api/events:
@@ -2920,8 +3021,10 @@ paths:
       description: The area is areaId if given, else the RA area of where the caller
         is (city/region, as their device geocoded it, or lat/lng, geocoded here),
         else of the city of their latest night out. area is null, with no events,
-        if none is known. from/to are the caller's local days, within the last two
-        weeks.
+        if none is known. from/to are the caller's local days, at most two weeks apart
+        and within the last year. Without q, the most attended nights; with q, every
+        night listed whose title, venue or lineup has all of its words (case and accents
+        ignored).
       parameters:
       - description: RA area id
         in: query
@@ -2954,6 +3057,10 @@ paths:
         name: to
         required: true
         type: string
+      - description: words to find in a night's title, venue or lineup
+        in: query
+        name: q
+        type: string
       produces:
       - application/json
       responses:
@@ -2975,7 +3082,7 @@ paths:
       - ra
   /api/ra/events/{id}/match:
     get:
-      description: Matches the lineup to Beatboxd DJs or Spotify artists, and the
+      description: Matches the lineup to Front Left DJs or Spotify artists, and the
         venue to a saved venue or a Google place, so the log form can be prefilled.
         Nothing is saved.
       parameters:

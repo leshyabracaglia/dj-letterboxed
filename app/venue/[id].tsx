@@ -270,7 +270,7 @@ export default function VenueScreen() {
       query={query}
       title={(data) => data.venue.name}
       skeleton={<VenueSkeleton />}
-      missing="This venue isn't on Beatboxd."
+      missing="This venue isn't on Front Left."
     >
       {(data) => <VenueDetailList data={data} />}
     </DetailPage>

@@ -48,6 +48,7 @@ import { TrashIcon } from "phosphor-react-native/src/icons/Trash";
 import { UserIcon } from "phosphor-react-native/src/icons/User";
 import { UserPlusIcon } from "phosphor-react-native/src/icons/UserPlus";
 import { UsersIcon } from "phosphor-react-native/src/icons/Users";
+import { WifiSlashIcon } from "phosphor-react-native/src/icons/WifiSlash";
 import { XIcon } from "phosphor-react-native/src/icons/X";
 
 // Phosphor, bold by default so icons hold their own beside Jersey 10. Each
@@ -73,6 +74,7 @@ const ICONS = {
   "chevron-back": [CaretLeftIcon],
   "chevron-down": [CaretDownIcon],
   "chevron-forward": [CaretRightIcon],
+  "cloud-offline-outline": [WifiSlashIcon],
   close: [XIcon],
   "disc-outline": [DiscIcon],
   "document-text-outline": [FileTextIcon],

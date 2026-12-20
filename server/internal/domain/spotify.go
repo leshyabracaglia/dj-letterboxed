@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -103,14 +104,7 @@ func (c *SpotifyClient) SearchArtists(query string) ([]SpotifyArtist, error) {
 
 	var data struct {
 		Artists struct {
-			Items []struct {
-				ID     string `json:"id"`
-				Name   string `json:"name"`
-				Images []struct {
-					URL string `json:"url"`
-				} `json:"images"`
-				Genres []string `json:"genres"`
-			} `json:"items"`
+			Items []spotifyArtist `json:"items"`
 		} `json:"artists"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
@@ -119,24 +113,49 @@ func (c *SpotifyClient) SearchArtists(query string) ([]SpotifyArtist, error) {
 
 	out := make([]SpotifyArtist, 0, len(data.Artists.Items))
 	for _, a := range data.Artists.Items {
-		var imageURL *string
-		if len(a.Images) > 0 {
-			imageURL = &a.Images[0].URL
-		}
-		// Spotify omits genres entirely for newer dev-mode apps; keep this a
-		// JSON [] rather than null since the client reads .length on it.
-		genres := a.Genres
-		if genres == nil {
-			genres = []string{}
-		}
-		out = append(out, SpotifyArtist{
-			SpotifyID: a.ID,
-			Name:      a.Name,
-			ImageURL:  imageURL,
-			Genres:    genres,
-		})
+		out = append(out, a.artist())
 	}
 	return out, nil
+}
+
+// ErrSpotifyNotFound is an artist id Spotify doesn't know.
+var ErrSpotifyNotFound = errors.New("spotify: not found")
+
+// Artist fetches one artist by Spotify id.
+func (c *SpotifyClient) Artist(ctx context.Context, id string) (*SpotifyArtist, error) {
+	var a spotifyArtist
+	if err := c.getJSON(ctx, "/artists/"+url.PathEscape(id), &a); err != nil {
+		if errors.Is(err, ErrTrackNotFound) {
+			return nil, ErrSpotifyNotFound
+		}
+		return nil, err
+	}
+	artist := a.artist()
+	return &artist, nil
+}
+
+// spotifyArtist is an artist as Spotify's API returns it.
+type spotifyArtist struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Images []struct {
+		URL string `json:"url"`
+	} `json:"images"`
+	Genres []string `json:"genres"`
+}
+
+func (a spotifyArtist) artist() SpotifyArtist {
+	var imageURL *string
+	if len(a.Images) > 0 {
+		imageURL = &a.Images[0].URL
+	}
+	// Spotify omits genres entirely for newer dev-mode apps; keep this a
+	// JSON [] rather than null since the client reads .length on it.
+	genres := a.Genres
+	if genres == nil {
+		genres = []string{}
+	}
+	return SpotifyArtist{SpotifyID: a.ID, Name: a.Name, ImageURL: imageURL, Genres: genres}
 }
 
 // spotifyTrack is a track as Spotify's API returns it.

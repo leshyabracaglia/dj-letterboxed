@@ -167,7 +167,7 @@ function ForYouBento({ nights, onOpen }: { nights: DiscoverNight[]; onOpen: (nig
               topRight={
                 <Stamp
                   label={stampDate(night.event.date)}
-                  rim="For you · Beatboxd · "
+                  rim="For you · Front Left · "
                   size={58}
                   color="purple"
                   backed

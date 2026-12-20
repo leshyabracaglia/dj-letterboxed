@@ -27,7 +27,7 @@ func TestUpdateReviewValidate(t *testing.T) {
 	}{
 		{name: "nothing given", body: `{}`},
 		{name: "a note on a DJ not on the night", body: `{"lineup":[{"djId":"` + djB + `","reviewText":"great"}]}`, wantErr: "a DJ isn't on this night's lineup"},
-		{name: "slur in the night's text", body: `{"reviewText":"what a f4ggot"}`, wantErr: "that includes language that isn't allowed on Beatboxd"},
+		{name: "slur in the night's text", body: `{"reviewText":"what a f4ggot"}`, wantErr: "that includes language that isn't allowed on Front Left"},
 		{name: "a track from another night", body: `{"tracks":[{"id":"aaaaaaaa-0000-0000-0000-000000000009"}]}`, wantErr: "a track isn't on this night"},
 		{name: "a track kept twice", body: `{"tracks":[{"id":"` + songTrack + `"},{"id":"` + songTrack + `"}]}`, wantErr: "a track isn't on this night"},
 		{name: "an ID with its note cleared", body: `{"tracks":[{"id":"` + idTrack + `","note":" "}]}`, wantErr: "an ID needs a note about it"},

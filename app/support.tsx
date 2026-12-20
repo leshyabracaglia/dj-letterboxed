@@ -6,7 +6,7 @@ import { ContactEmailLink, InfoPage, type InfoSection } from "@/components/InfoP
 import { ROUTES } from "@/lib/routes";
 
 // The App Store support page (linked from App Store Connect as
-// https://beatboxd.com/support). Keep the answers in step with the app.
+// https://frontleft.app/support). Keep the answers in step with the app.
 const SECTIONS: InfoSection[] = [
   {
     title: "Logging a night",
@@ -37,8 +37,8 @@ const SECTIONS: InfoSection[] = [
   {
     title: "Notifications",
     body: [
-      "Beatboxd can notify you about new followers, likes and comments, and when someone tags you at a night. Turn them on or off in your phone's settings, under Notifications › Beatboxd.",
-      "If you haven't opened Beatboxd in a couple of days, it can also let you know when people you follow log nights. Turn that off in Settings › Notifications.",
+      "Front Left can notify you about new followers, likes and comments, and when someone tags you at a night. Turn them on or off in your phone's settings, under Notifications › Front Left.",
+      "If you haven't opened Front Left in a couple of days, it can also let you know when people you follow log nights. Turn that off in Settings › Notifications.",
     ],
   },
   {
@@ -51,7 +51,7 @@ const SECTIONS: InfoSection[] = [
 
 export default function SupportScreen() {
   return (
-    <InfoPage title="Support" subtitle="Help with Beatboxd" sections={SECTIONS}>
+    <InfoPage title="Support" subtitle="Help with Front Left" sections={SECTIONS}>
       <SectionTitle>Contact us</SectionTitle>
       <Text className="mt-2 text-base leading-6 text-paper/80">
         Something else, a bug, or feedback? Email <ContactEmailLink /> and we&apos;ll get back to you.

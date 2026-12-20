@@ -195,6 +195,100 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/comments/{id}/like": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reviews"
+                ],
+                "summary": "Like a comment on a night out",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "comment id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SuccessResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "reviews"
+                ],
+                "summary": "Unlike a comment on a night out",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "comment id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SuccessResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/djs": {
             "post": {
                 "security": [
@@ -377,6 +471,53 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/djs/spotify/{spotifyId}": {
+            "post": {
+                "description": "For a Spotify search result someone opens: the DJ already linked to that artist, else one already named the same, else a new DJ made from Spotify's own name, photo and genres. Open to everyone, signed in or not.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "djs"
+                ],
+                "summary": "Get the DJ for a Spotify artist, adding them from Spotify if they aren't on Front Left yet",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Spotify artist id",
+                        "name": "spotifyId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/Dj"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
                         "schema": {
                             "$ref": "#/definitions/errorEnvelope"
                         }
@@ -1418,7 +1559,7 @@ const docTemplate = `{
         },
         "/api/ra/events": {
             "get": {
-                "description": "The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, within the last two weeks.",
+                "description": "The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, at most two weeks apart and within the last year. Without q, the most attended nights; with q, every night listed whose title, venue or lineup has all of its words (case and accents ignored).",
                 "produces": [
                     "application/json"
                 ],
@@ -1470,6 +1611,12 @@ const docTemplate = `{
                         "name": "to",
                         "in": "query",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "words to find in a night's title, venue or lineup",
+                        "name": "q",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1496,7 +1643,7 @@ const docTemplate = `{
         },
         "/api/ra/events/{id}/match": {
             "get": {
-                "description": "Matches the lineup to Beatboxd DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.",
+                "description": "Matches the lineup to Front Left DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.",
                 "produces": [
                     "application/json"
                 ],
@@ -4718,7 +4865,7 @@ const docTemplate = `{
                     "$ref": "#/definitions/User"
                 },
                 "commentBody": {
-                    "description": "The comment's text, on comments.",
+                    "description": "The comment's text, on comments and comment likes.",
                     "type": "string",
                     "x-nullable": true
                 },
@@ -4750,6 +4897,7 @@ const docTemplate = `{
                         "follow",
                         "like",
                         "comment",
+                        "comment_like",
                         "tag",
                         "id_suggested",
                         "id_accepted",
@@ -5184,6 +5332,8 @@ const docTemplate = `{
                 "body",
                 "createdAt",
                 "id",
+                "isLikedByMe",
+                "likeCount",
                 "reviewId",
                 "userId"
             ],
@@ -5196,6 +5346,13 @@ const docTemplate = `{
                 },
                 "id": {
                     "type": "string"
+                },
+                "isLikedByMe": {
+                    "type": "boolean"
+                },
+                "likeCount": {
+                    "description": "How many people liked it, and whether the caller is one of them.",
+                    "type": "integer"
                 },
                 "reviewId": {
                     "type": "string"
@@ -6567,8 +6724,8 @@ var SwaggerInfo = &swag.Spec{
 	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},
-	Title:            "Beatboxd API",
-	Description:      "REST API for Beatboxd (Letterboxd for DJ sets). Generated from\nserver/internal/httpapi handler annotations via swag - run\n`make openapi` in server/ to regenerate after changing a handler.",
+	Title:            "Front Left API",
+	Description:      "REST API for Front Left (Letterboxd for DJ sets). Generated from\nserver/internal/httpapi handler annotations via swag - run\n`make openapi` in server/ to regenerate after changing a handler.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

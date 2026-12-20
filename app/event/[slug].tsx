@@ -78,7 +78,7 @@ function EventPoster({ data }: { data: EventDetail }) {
     <Poster>
       <View className="flex-row items-center justify-between px-3 pt-3">
         <Text variant="display" className="text-sm tracking-widest text-paper/80">
-          Beatboxd presents
+          Front Left presents
         </Text>
         <Text variant="display" className="text-sm text-stamp-red">
           Event
@@ -167,7 +167,7 @@ export default function EventDetailScreen() {
       query={query}
       title={(data) => data.event.name}
       skeleton={<EventSkeleton />}
-      missing="This event isn't on Beatboxd."
+      missing="This event isn't on Front Left."
     >
       {(data) => <EventDetailList data={data} />}
     </DetailPage>

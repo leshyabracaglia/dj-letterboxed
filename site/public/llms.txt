@@ -1,6 +1,6 @@
-# BeatBox'd
+# Front Left
 
-> BeatBox'd is Letterboxd for DJ sets: a free iPhone app (also on the web at https://app.beatboxd.com) for logging the nights you go out, writing about the DJ sets you saw, collecting a passport stamp for every club, and getting AI picks for where to go next. No ads and no star ratings.
+> Front Left is Letterboxd for DJ sets: a free iPhone app (also on the web at https://app.frontleft.app) for logging the nights you go out, writing about the DJ sets you saw, collecting a passport stamp for every club, and getting AI picks for where to go next. No ads and no star ratings.
 
 ## What it does
 
@@ -14,7 +14,7 @@
 
 ## Links
 
-- Website: https://beatboxd.com
+- Website: https://frontleft.app
 - App Store: https://apps.apple.com/app/id6812424146
-- Web app: https://app.beatboxd.com
-- Privacy: https://app.beatboxd.com/privacy
+- Web app: https://app.frontleft.app
+- Privacy: https://app.frontleft.app/privacy

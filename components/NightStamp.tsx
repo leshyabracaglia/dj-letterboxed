@@ -18,7 +18,7 @@ export function NightStamp({
   return (
     <Stamp
       label={[month, day]}
-      rim="LOGGED · BEATBOXD · "
+      rim="LOGGED · FRONT LEFT · "
       color={Number(day) % 2 === 0 ? "purple" : "red"}
       size={size}
       rotate={rotate}

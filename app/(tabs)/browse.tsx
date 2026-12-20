@@ -5,6 +5,7 @@ import { FlatList, View } from "react-native";
 import {
   BrowseCardSkeleton,
   DjCard,
+  SpotifyDjCard,
   EventCard,
   EventWall,
   EventWallSkeleton,
@@ -24,9 +25,10 @@ import {
   TextField,
   usePageContentStyle,
 } from "@/components/ui";
-import { useDjSearch, useEventSearch, useUserSearch, useVenueSearch } from "@/lib/api/hooks";
+import { useDjSearch, useEventSearch, useSpotifyArtistSearch, useUserSearch, useVenueSearch } from "@/lib/api/hooks";
 import { useApi, unwrap } from "@/lib/api/client";
 import { queryKeys } from "@/lib/api/queryKeys";
+import type { Dj, SpotifyArtist } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { track, useTabViews } from "@/lib/analytics";
@@ -62,6 +64,25 @@ const BROWSE_TABS_COPY = {
   },
 } as const satisfies Record<BrowseTab, { label: string; title: string; placeholder: string; suggestions: string }>;
 
+type DjSearchRow =
+  | { kind: "dj"; key: string; dj: Dj }
+  | { kind: "label"; key: string }
+  | { kind: "spotify"; key: string; artist: SpotifyArtist };
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// Front Left's DJs first, then the Spotify artists who aren't any of them (by
+// Spotify id, or by name for one typed in by hand), under "On Spotify".
+function djSearchRows(djs: Dj[], artists: SpotifyArtist[]): DjSearchRow[] {
+  const onFrontLeft = (a: SpotifyArtist) => djs.some((dj) => dj.spotifyId === a.spotifyId || sameName(dj.name, a.name));
+  const newArtists = artists.filter((a) => !onFrontLeft(a));
+  return [
+    ...djs.map((dj) => ({ kind: "dj" as const, key: dj.id, dj })),
+    ...(newArtists.length ? [{ kind: "label" as const, key: "spotify-label" }] : []),
+    ...newArtists.map((artist) => ({ kind: "spotify" as const, key: `spotify-${artist.spotifyId}`, artist })),
+  ];
+}
+
 export default function BrowseScreen() {
   const [tab, setTab] = useState<BrowseTab>(BROWSE_TABS.DJS);
   const [query, setQuery] = useState("");
@@ -80,6 +101,13 @@ export default function BrowseScreen() {
   // An empty search shows the top few as suggestions instead of a blank list.
   const api = useApi();
   const { data: djs } = useDjSearch(trimmed, { enabled: tab === BROWSE_TABS.DJS });
+  // Searching DJs reaches past Front Left to everyone on Spotify: the ones
+  // nobody's logged yet follow, under their own label.
+  const { data: spotifyArtists, isFetching: spotifyLoading } = useSpotifyArtistSearch(
+    trimmed,
+    tab === BROWSE_TABS.DJS && searching,
+  );
+  const djRows = djSearchRows(djs ?? [], searching ? (spotifyArtists ?? []) : []);
   // With nothing typed, the DJs tab is a chart of who people saw most.
   const { data: popular, isError: popularFailed } = useQuery({
     queryKey: queryKeys.djs.popular(),
@@ -157,15 +185,25 @@ export default function BrowseScreen() {
           key="search"
           {...KEYBOARD_DISMISS_PROPS}
           contentContainerStyle={contentStyle}
-          data={djs ?? []}
-          keyExtractor={(item) => item.id}
+          data={djRows}
+          keyExtractor={(item) => item.key}
           ItemSeparatorComponent={CardSeparator}
-          renderItem={({ item }) => <DjCard dj={item} />}
+          renderItem={({ item }) =>
+            item.kind === "dj" ? (
+              <DjCard dj={item.dj} />
+            ) : item.kind === "spotify" ? (
+              <SpotifyDjCard artist={item.artist} />
+            ) : (
+              <View className="pt-3">
+                <SuggestionsLabel label="On Spotify" />
+              </View>
+            )
+          }
           ListEmptyComponent={
             <ListEmpty
-              loading={!djs}
+              loading={!djs || (searching && spotifyLoading)}
               skeleton={<BrowseCardSkeleton tint="primary" />}
-              message="No DJs found. Add one when you review a set."
+              message="No DJs found, here or on Spotify."
             />
           }
         />

@@ -15,7 +15,7 @@ function starPoints(r: number): string {
 export function Stamp({
   lines,
   star = false,
-  rim = "LOGGED · BEATBOXD · LOGGED · BEATBOXD · ",
+  rim = "LOGGED · FRONT LEFT · LOGGED · FRONT LEFT · ",
   ring = "var(--paper)",
   size = 96,
   rotate = -8,

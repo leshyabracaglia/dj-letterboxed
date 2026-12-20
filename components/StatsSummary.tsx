@@ -101,7 +101,7 @@ function visitLabel(stamp: Visit): string {
 
 /** The city a stamp's rim names: the first part of "Brooklyn, NY". */
 function stampCity(stamp: Visit): string {
-  return stamp.city?.split(",")[0] ?? "BEATBOXD";
+  return stamp.city?.split(",")[0] ?? "FRONT LEFT";
 }
 
 const MAX_FAVORITE_VENUES = 3;

@@ -22,8 +22,15 @@ import (
 
 var raIDPattern = regexp.MustCompile(`^[0-9]{1,12}$`)
 
-// The log screen looks back at most this far for RA nights to pick from.
-const raMaxLookbackDays = 14
+// The log screen's RA search: a night up to a year back (backfilling one
+// from a while ago), over at most two weeks at a time.
+const (
+	raMaxLookbackDays = 366
+	raMaxSpanDays     = 14
+)
+
+// The longest search ListRAEvents takes.
+const raMaxQueryLen = 100
 
 func writeRAError(w http.ResponseWriter, err error) {
 	slog.Error("resident advisor request failed", "error", err)
@@ -62,7 +69,7 @@ type RAEventsResponse struct {
 // ListRAEvents godoc
 //
 //	@Summary		List Resident Advisor nights in an area over a few days, most attended first
-//	@Description	The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, within the last two weeks.
+//	@Description	The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, at most two weeks apart and within the last year. Without q, the most attended nights; with q, every night listed whose title, venue or lineup has all of its words (case and accents ignored).
 //	@Tags			ra
 //	@Produce		json
 //	@Param			areaId	query		string	false	"RA area id"
@@ -72,6 +79,7 @@ type RAEventsResponse struct {
 //	@Param			lng		query		number	false	"the caller's longitude"
 //	@Param			from	query		string	true	"first day, YYYY-MM-DD"
 //	@Param			to		query		string	true	"last day, YYYY-MM-DD"
+//	@Param			q		query		string	false	"words to find in a night's title, venue or lineup"
 //	@Success		200		{object}	RAEventsResponse
 //	@Failure		400		{object}	errorEnvelope
 //	@Failure		502		{object}	errorEnvelope
@@ -89,7 +97,16 @@ func (h *Handlers) ListRAEvents(w http.ResponseWriter, r *http.Request) {
 	// The caller's days are local, so allow a day either side of the server's.
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 	if fromDay.Before(today.AddDate(0, 0, -raMaxLookbackDays-1)) || toDay.After(today.AddDate(0, 0, 1)) {
-		BadRequest(w, "from and to must be within the last two weeks")
+		BadRequest(w, "from and to must be within the last year")
+		return
+	}
+	if toDay.Sub(fromDay) > raMaxSpanDays*24*time.Hour {
+		BadRequest(w, "from and to must be at most two weeks apart")
+		return
+	}
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if len(q) > raMaxQueryLen {
+		BadRequest(w, "q is too long")
 		return
 	}
 
@@ -113,7 +130,23 @@ func (h *Handlers) ListRAEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	events, err := h.RA.EventListings(ctx, area.ID, from, to)
+	var events []domain.RAEvent
+	var err error
+	if q == "" {
+		events, err = h.RA.EventListings(ctx, area.ID, from, to)
+	} else {
+		// Searching: every night listed, not just the busiest hundred.
+		var all []domain.RAEvent
+		all, err = h.RA.AllEventListings(ctx, area.ID, from, to)
+		for _, e := range all {
+			if domain.RAEventMatches(e, q) {
+				events = append(events, e)
+			}
+		}
+		if area.Name == "" && len(all) > 0 {
+			area.Name = all[0].Venue.Area
+		}
+	}
 	if err != nil {
 		writeRAError(w, err)
 		return
@@ -195,7 +228,7 @@ func (h *Handlers) findRAArea(ctx context.Context, r *http.Request, userID *stri
 	return nil, searchErr
 }
 
-// RAArtistMatch is one name on an RA lineup: the Beatboxd DJ it already
+// RAArtistMatch is one name on an RA lineup: the Front Left DJ it already
 // is, else the Spotify artist of the same name (created as a DJ when the
 // night is saved), else neither (created by name).
 type RAArtistMatch struct {
@@ -230,7 +263,7 @@ type RAEventMatchResponse struct {
 // MatchRAEvent godoc
 //
 //	@Summary		Turn a Resident Advisor night into a log to fill in
-//	@Description	Matches the lineup to Beatboxd DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.
+//	@Description	Matches the lineup to Front Left DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.
 //	@Tags			ra
 //	@Produce		json
 //	@Param			id	path		string	true	"RA event id"

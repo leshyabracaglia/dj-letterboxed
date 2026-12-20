@@ -119,6 +119,30 @@ export function useDjSearch(query: string, { enabled = true, suggest = false }: 
   });
 }
 
+/** Spotify's artists matching `query` (two letters or more): the log form's
+ * lineup and Browse's DJ search. [] when Spotify's down. */
+export function useSpotifyArtistSearch(query: string, enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.djs.spotifySearch(query),
+    queryFn: () => unwrap(api.GET("/api/djs/spotify-search", { params: { query: { q: query } } })),
+    enabled: enabled && query.length > 1,
+  });
+}
+
+/** Opens a Spotify artist as a DJ: the one on Front Left, or one made from
+ * Spotify's own data the first time anyone opens them. Resolves to the DJ. */
+export function useDjFromSpotify() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (spotifyId: string) =>
+      unwrap(api.POST("/api/djs/spotify/{spotifyId}", { params: { path: { spotifyId } } })),
+    // They're in Front Left's own search from now on.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["djs", "search"] }),
+  });
+}
+
 export function useVenueSearch(query: string, { enabled = true, suggest = false }: SearchOptions = {}) {
   const api = useApi();
   return useQuery({

@@ -268,7 +268,7 @@ function newPlacesSessionToken() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
 }
 
-// Venues already on Beatboxd first (with how many nights are logged there),
+// Venues already on Front Left first (with how many nights are logged there),
 // then Google Places results, then adding one by hand, which opens a city
 // field in the sheet.
 export function VenueSheet({
@@ -349,7 +349,7 @@ export function VenueSheet({
     <Sheet title="Where was it?" tag="Required" tagClassName="text-danger-dark" onClose={onClose}>
       <SearchField value={value} onChangeText={setValue} placeholder="Club, warehouse, bar…" />
       <ScrollView className="mt-3 shrink" {...KEYBOARD_DISMISS_PROPS}>
-        {(!!locals.length || isLocalFetching) && <SheetSectionLabel>On Beatboxd</SheetSectionLabel>}
+        {(!!locals.length || isLocalFetching) && <SheetSectionLabel>On Front Left</SheetSectionLabel>}
         {isLocalFetching && !locals.length && <SheetSkeletonRow />}
         {locals.map((venue) => (
           <SheetRow

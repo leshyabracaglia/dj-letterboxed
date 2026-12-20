@@ -239,6 +239,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comments/{id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Like a comment on a night out */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description comment id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        /** Unlike a comment on a night out */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description comment id */
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SuccessResponse"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/djs": {
         parameters: {
             query?: never;
@@ -468,6 +575,75 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/djs/spotify/{spotifyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get the DJ for a Spotify artist, adding them from Spotify if they aren't on Front Left yet
+         * @description For a Spotify search result someone opens: the DJ already linked to that artist, else one already named the same, else a new DJ made from Spotify's own name, photo and genres. Open to everyone, signed in or not.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Spotify artist id */
+                    spotifyId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dj"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1691,7 +1867,7 @@ export interface paths {
         };
         /**
          * List Resident Advisor nights in an area over a few days, most attended first
-         * @description The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, within the last two weeks.
+         * @description The area is areaId if given, else the RA area of where the caller is (city/region, as their device geocoded it, or lat/lng, geocoded here), else of the city of their latest night out. area is null, with no events, if none is known. from/to are the caller's local days, at most two weeks apart and within the last year. Without q, the most attended nights; with q, every night listed whose title, venue or lineup has all of its words (case and accents ignored).
          */
         get: {
             parameters: {
@@ -1710,6 +1886,8 @@ export interface paths {
                     from: string;
                     /** @description last day, YYYY-MM-DD */
                     to: string;
+                    /** @description words to find in a night's title, venue or lineup */
+                    q?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1763,7 +1941,7 @@ export interface paths {
         };
         /**
          * Turn a Resident Advisor night into a log to fill in
-         * @description Matches the lineup to Beatboxd DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.
+         * @description Matches the lineup to Front Left DJs or Spotify artists, and the venue to a saved venue or a Google place, so the log form can be prefilled. Nothing is saved.
          */
         get: {
             parameters: {
@@ -4809,7 +4987,7 @@ export interface components {
         };
         Notification: {
             actor: components["schemas"]["User"];
-            /** @description The comment's text, on comments. */
+            /** @description The comment's text, on comments and comment likes. */
             commentBody: string | null;
             createdAt: string;
             id: string;
@@ -4826,7 +5004,7 @@ export interface components {
             reviewId: string | null;
             subject: string | null;
             /** @enum {string} */
-            type: "follow" | "like" | "comment" | "tag" | "id_suggested" | "id_accepted" | "here_too";
+            type: "follow" | "like" | "comment" | "comment_like" | "tag" | "id_suggested" | "id_accepted" | "here_too";
         };
         NotificationsResponse: {
             items: components["schemas"]["Notification"][];
@@ -4945,6 +5123,9 @@ export interface components {
             body: string;
             createdAt: string;
             id: string;
+            isLikedByMe: boolean;
+            /** @description How many people liked it, and whether the caller is one of them. */
+            likeCount: number;
             reviewId: string;
             user?: components["schemas"]["User"];
             userId: string;

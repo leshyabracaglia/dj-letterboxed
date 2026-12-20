@@ -47,7 +47,7 @@ type AISound struct {
 	Body     string `json:"body"`
 }
 
-const aiDjSummarySystem = `You write a short summary for a DJ's page on Beatboxd, an app where people log the club nights they've been to and write about the DJs' sets.
+const aiDjSummarySystem = `You write a short summary for a DJ's page on Front Left, an app where people log the club nights they've been to and write about the DJs' sets.
 
 You get what people wrote about this DJ's sets, newest first, with the tags they put on those nights and tracks they highlighted from the sets. Summarize how people describe the DJ's sets: the sound, the energy, how the sets move, the moments people keep mentioning, the rooms they play. Write two to three sentences, as a description of what people say ("People describe...", "Sets tend to..."), in plain, specific words taken from what people wrote.
 
@@ -103,7 +103,7 @@ func aiDjSummaryPrompt(djName string, sets []AIDjSet, tracks []string) string {
 	return b.String()
 }
 
-const aiSoundSystem = `You write someone's "sound" for their profile on Beatboxd, an app where people log the club nights they've been to and write about the night and the DJs' sets. It's shown to them and to anyone who visits their profile, and they asked for it, so have fun with it.
+const aiSoundSystem = `You write someone's "sound" for their profile on Front Left, an app where people log the club nights they've been to and write about the night and the DJs' sets. It's shown to them and to anyone who visits their profile, and they asked for it, so have fun with it.
 
 You get the nights they've logged, with what they wrote, and tracks they've posted as ones they love or have on repeat. Sum up their taste and what kind of raver they are in general, from the patterns across all their nights, the way a friend in the smoking area at 4am would: punchy, specific and a little silly. Tease them affectionately about their habits (the DJ they follow from club to club, the club they basically live at, how they only go out in daylight or never leave before close, the one genre they swear they're "branching out" from) and make playful observations about their relationship with the DJs they keep seeing. The joke is always with them, never at them: warm, never mean, nothing about looks, body, money, identity or anything they'd be embarrassed by in front of their friends.
 

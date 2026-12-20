@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { type Ref, useState } from "react";
 import { Pressable, ScrollView, TextInput, View, type TextInputInstance } from "react-native";
 
@@ -14,9 +13,7 @@ import {
   Sheet,
   Text,
 } from "@/components/ui";
-import { useApi, unwrap } from "@/lib/api/client";
-import { useDjSearch } from "@/lib/api/hooks";
-import { queryKeys } from "@/lib/api/queryKeys";
+import { useDjSearch, useSpotifyArtistSearch } from "@/lib/api/hooks";
 import type { CreateDjInput, Dj } from "@/lib/api/types";
 import type { ArtistPick } from "./draft";
 import { CircleIcon, FieldLabel, INPUT_CLASS, NO_WEB_OUTLINE, SheetRow } from "./fields";
@@ -50,19 +47,14 @@ export function ArtistSearchInput({
   onCancel: () => void;
   inputRef: Ref<TextInputInstance>;
 }) {
-  const api = useApi();
   const query = value.trim();
   const enabled = query.length > 1;
 
   const { data: localResults, isFetching: isLocalFetching } = useDjSearch(query, { enabled });
-  const { data: spotifyResults, isFetching: isSpotifyFetching } = useQuery({
-    queryKey: queryKeys.djs.spotifySearch(query),
-    queryFn: () => unwrap(api.GET("/api/djs/spotify-search", { params: { query: { q: query } } })),
-    enabled,
-  });
+  const { data: spotifyResults, isFetching: isSpotifyFetching } = useSpotifyArtistSearch(query, enabled);
 
   // Spotify results lead, in Spotify's relevance order. One someone already
-  // added resolves to its existing Beatboxd DJ (so it isn't listed twice or
+  // added resolves to its existing Front Left DJ (so it isn't listed twice or
   // re-created); community-added DJs with no Spotify match go last.
   const locals = localResults ?? [];
   const localBySpotifyId = new Map(locals.filter((dj) => dj.spotifyId).map((dj) => [dj.spotifyId, dj]));
@@ -175,7 +167,7 @@ export function CreateArtistSheet({
   return (
     <Sheet title="Add an artist" onClose={onClose}>
       <ScrollView className="shrink" contentContainerClassName="gap-3 px-4" {...KEYBOARD_DISMISS_PROPS}>
-        <Text className="text-xs text-paper/60">They&apos;ll be added to Beatboxd when you save your log.</Text>
+        <Text className="text-xs text-paper/60">They&apos;ll be added to Front Left when you save your log.</Text>
         <View className="mt-1 items-center">
           <Avatar uri={trimmedImageUrl || null} name={name || "?"} size={88} />
         </View>

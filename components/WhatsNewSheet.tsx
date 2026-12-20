@@ -1,38 +1,26 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Image, Pressable, View } from "react-native";
 
 import { Button, Icon, Sheet, Text, type IconName } from "@/components/ui";
 
 // Bump with new slides for a later release, along with the default of
-// users.whats_new_seen (its own migration: 0030 for 1, 0036 for 2) so new
-// accounts skip it.
-export const WHATS_NEW_VERSION = 2;
+// users.whats_new_seen (its own migration: 0030 for 1, 0036 for 2, 0043 for
+// 3) so new accounts skip it.
+export const WHATS_NEW_VERSION = 3;
 
-const SLIDES: { icon: IconName; title: string; body: string }[] = [
+// A slide shows its icon, or with `logo` the app's stamp.
+type Slide = { title: string; body: string } & ({ icon: IconName; logo?: never } | { logo: true; icon?: never });
+
+const SLIDES: Slide[] = [
   {
-    icon: "calendar-outline",
-    title: "Discover",
-    body: "A new tab with the next two weeks of nights near you. The top ones are picked from the DJs and clubs you've logged and what your friends saw, each with why.",
+    logo: true,
+    title: "Beatboxd is now Front Left",
+    body: "New name, same app. Your nights, your passport and your friends are all where you left them. Named for the best spot on the floor.",
   },
   {
-    icon: "mic-outline",
-    title: "Say it instead",
-    body: "Tap the mic on any review box and talk. Your phone types it out, DJ names from the lineup included.",
-  },
-  {
-    icon: "document-text-outline",
-    title: "Finish it later",
-    body: "A night you start logging saves as you go. Pick it back up from the log tab, on any device.",
-  },
-  {
-    icon: "people-outline",
-    title: "Friends of friends",
-    body: "Browse > People starts with people your friends follow, so you can find who you were out with.",
-  },
-  {
-    icon: "notifications-outline",
-    title: "Sunday reminder",
-    body: "Went out and didn't log it? You'll get one nudge on Sunday afternoon. Turn it off under Reminders in Settings.",
+    icon: "heart-outline",
+    title: "No more signing in every week",
+    body: "You won't get logged out after 7 days anymore. Keeping you signed in costs me $25 a month, and I'm happy to pay it for you <3 If you like the app, tell a friend about it.",
   },
 ];
 
@@ -44,21 +32,31 @@ export function WhatsNewSheet({ onClose }: { onClose: () => void }) {
   const isLast = index === SLIDES.length - 1;
 
   return (
-    <Sheet title="What's new" tag={`${index + 1}/${SLIDES.length}`} onClose={onClose}>
+    <Sheet title="What's new" tag={SLIDES.length > 1 ? `${index + 1}/${SLIDES.length}` : undefined} onClose={onClose}>
       <View className="gap-4 px-4">
         <View className="min-h-48 items-center justify-center gap-3 px-2">
-          <Icon name={slide.icon} size={44} className="text-accent-text" />
+          {slide.logo ? (
+            <Image
+              source={require("@/assets/logo-mark.png")}
+              accessibilityIgnoresInvertColors
+              style={{ width: 96, height: 96 }}
+            />
+          ) : (
+            <Icon name={slide.icon} size={44} className="text-accent-text" />
+          )}
           <Text variant="display" className="text-center text-3xl text-paper">
             {slide.title}
           </Text>
           <Text className="text-center text-paper/80">{slide.body}</Text>
         </View>
 
-        <View className="flex-row justify-center gap-2">
-          {SLIDES.map((s, i) => (
-            <View key={s.title} className={`h-2 w-2 rounded-full ${i === index ? "bg-paper" : "bg-paper/25"}`} />
-          ))}
-        </View>
+        {SLIDES.length > 1 && (
+          <View className="flex-row justify-center gap-2">
+            {SLIDES.map((s, i) => (
+              <View key={s.title} className={`h-2 w-2 rounded-full ${i === index ? "bg-paper" : "bg-paper/25"}`} />
+            ))}
+          </View>
+        )}
 
         <View className="flex-row gap-3">
           {index > 0 && (

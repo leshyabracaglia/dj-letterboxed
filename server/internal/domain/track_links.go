@@ -205,7 +205,7 @@ func (c *TrackClient) get(ctx context.Context, u string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Beatboxd/1.0 (+https://beatboxd.com)")
+	req.Header.Set("User-Agent", "Front Left/1.0 (+https://frontleft.app)")
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, err

@@ -26,7 +26,7 @@ func NewEmailClient(apiKey, from, to string) *EmailClient {
 		return nil
 	}
 	if from == "" {
-		from = "Beatboxd <onboarding@resend.dev>"
+		from = "Front Left <onboarding@resend.dev>"
 	}
 	return &EmailClient{apiKey: apiKey, from: from, to: to, http: &http.Client{Timeout: 10 * time.Second}}
 }

@@ -147,7 +147,7 @@ func (p *AIPicker) ask(ctx context.Context, system, prompt string, schema json.R
 	return msg.ParseOutput(out)
 }
 
-const aiPicksSystem = `You pick nights out for someone who uses Beatboxd, an app where people log the club nights they've been to and write about the night and the DJs' sets.
+const aiPicksSystem = `You pick nights out for someone who uses Front Left, an app where people log the club nights they've been to and write about the night and the DJs' sets.
 
 You get their logged nights, newest first, with what they wrote, and this weekend's nights near them from Resident Advisor. Each night comes with signals the app already found: DJs they've seen, DJs who play the same nights as ones they've seen, DJs their friends saw, and how often they've been to the club.
 

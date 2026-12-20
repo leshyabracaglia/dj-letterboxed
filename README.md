@@ -1,4 +1,4 @@
-# BeatBox'd
+# Front Left
 
 Letterboxd for DJ sets, and a community-built database of the
 electronic music scene.
@@ -9,7 +9,7 @@ sets, the tracks that stood out and the vibe of the room. Every DJ, venue and
 event gets its own page, and the reviews, tracks and stats pile up there over
 time.
 
-**[beatboxd.com](https://www.beatboxd.com)** · iOS via TestFlight
+**[frontleft.app](https://frontleft.app)** · iOS via TestFlight
 
 ## Features
 

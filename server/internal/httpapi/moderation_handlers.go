@@ -313,7 +313,7 @@ func (h *Handlers) emailReport(reportID string, reporter *db.User, p queries.Cre
 		}
 		fmt.Fprintf(&b, "\nReported text:\n%s\n\nReport id: %s\nApple expects reports to be acted on within 24 hours.\n", content, reportID)
 
-		subject := fmt.Sprintf("Beatboxd report: %s by @%s (%s)", kind, reported.Username, p.Reason)
+		subject := fmt.Sprintf("Front Left report: %s by @%s (%s)", kind, reported.Username, p.Reason)
 		if err := h.Email.Send(ctx, subject, b.String()); err != nil {
 			slog.Error("report email failed", "reportId", reportID, "error", err)
 		}

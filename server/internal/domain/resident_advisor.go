@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // Resident Advisor's listings feed the log screen's search: the nights on
@@ -116,7 +118,7 @@ func (c *RAClient) query(ctx context.Context, query string, variables map[string
 	req.Header.Set("Content-Type", "application/json")
 	// RA turns away requests that don't look like they come from its site.
 	req.Header.Set("Referer", "https://ra.co/events")
-	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; Beatboxd/1.0; +https://beatboxd.com)")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; Front Left/1.0; +https://frontleft.app)")
 
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -238,43 +240,77 @@ func (n raEventNode) toEvent() RAEvent {
 	return e
 }
 
-// EventListings returns the nights listed in an RA area between two days
-// (inclusive, YYYY-MM-DD), most attended first.
+// raListingsPageSize is how many nights RA returns a page, its most.
+const raListingsPageSize = 100
+
+// raMaxListingPages caps how far AllEventListings pages: a big city's
+// fortnight runs to several hundred nights.
+const raMaxListingPages = 6
+
+// listingsPage fetches one page of the nights listed in an RA area between
+// two days (inclusive, YYYY-MM-DD), most attended first, and how many there
+// are in all. Multi-day events are listed once per day; repeats are left in.
+func (c *RAClient) listingsPage(ctx context.Context, areaID, from, to string, page int) ([]RAEvent, int, error) {
+	var data struct {
+		EventListings struct {
+			TotalResults int `json:"totalResults"`
+			Data         []struct {
+				Event raEventNode `json:"event"`
+			} `json:"data"`
+		} `json:"eventListings"`
+	}
+	var area int
+	if _, err := fmt.Sscan(areaID, &area); err != nil {
+		return nil, 0, fmt.Errorf("bad RA area id %q", areaID)
+	}
+	err := c.query(ctx, `query($f: FilterInputDtoInput, $page: Int) {
+		eventListings(filters: $f, pageSize: `+fmt.Sprint(raListingsPageSize)+`, page: $page, sort: { attending: { priority: 1, order: DESCENDING } }) {
+			totalResults
+			data { event { `+raEventFields+` } }
+		}
+	}`, map[string]any{
+		"f": map[string]any{
+			"areas":       map[string]any{"eq": area},
+			"listingDate": map[string]any{"gte": from, "lte": to},
+		},
+		"page": page,
+	}, &data)
+	if err != nil {
+		return nil, 0, err
+	}
+	out := make([]RAEvent, len(data.EventListings.Data))
+	for i, d := range data.EventListings.Data {
+		out[i] = d.Event.toEvent()
+	}
+	return out, data.EventListings.TotalResults, nil
+}
+
+// dedupeRAEvents keeps the first of each event (multi-day events are
+// listed once per day), in order.
+func dedupeRAEvents(events []RAEvent) []RAEvent {
+	out := make([]RAEvent, 0, len(events))
+	seen := map[string]bool{}
+	for _, e := range events {
+		if seen[e.ID] {
+			continue
+		}
+		seen[e.ID] = true
+		out = append(out, e)
+	}
+	return out
+}
+
+// EventListings returns the most attended nights listed in an RA area
+// between two days (inclusive, YYYY-MM-DD), most attended first: RA's
+// first page.
 func (c *RAClient) EventListings(ctx context.Context, areaID, from, to string) ([]RAEvent, error) {
 	key := fmt.Sprintf("listings:%s:%s:%s", areaID, from, to)
 	v, err := c.cached(key, func() (any, error) {
-		var data struct {
-			EventListings struct {
-				Data []struct {
-					Event raEventNode `json:"event"`
-				} `json:"data"`
-			} `json:"eventListings"`
-		}
-		var area int
-		if _, err := fmt.Sscan(areaID, &area); err != nil {
-			return nil, fmt.Errorf("bad RA area id %q", areaID)
-		}
-		err := c.query(ctx, `query($f: FilterInputDtoInput) {
-			eventListings(filters: $f, pageSize: 100, page: 1, sort: { attending: { priority: 1, order: DESCENDING } }) {
-				data { event { `+raEventFields+` } }
-			}
-		}`, map[string]any{"f": map[string]any{
-			"areas":       map[string]any{"eq": area},
-			"listingDate": map[string]any{"gte": from, "lte": to},
-		}}, &data)
+		events, _, err := c.listingsPage(ctx, areaID, from, to, 1)
 		if err != nil {
 			return nil, err
 		}
-		out := make([]RAEvent, 0, len(data.EventListings.Data))
-		seen := map[string]bool{}
-		for _, d := range data.EventListings.Data {
-			// Multi-day events are listed once per day.
-			if seen[d.Event.ID] {
-				continue
-			}
-			seen[d.Event.ID] = true
-			out = append(out, d.Event.toEvent())
-		}
+		out := dedupeRAEvents(events)
 		if c.OnListings != nil {
 			go c.OnListings(out)
 		}
@@ -284,6 +320,76 @@ func (c *RAClient) EventListings(ctx context.Context, areaID, from, to string) (
 		return nil, err
 	}
 	return v.([]RAEvent), nil
+}
+
+// AllEventListings is EventListings past RA's first page: every night
+// listed in the area between the two days (up to raMaxListingPages pages),
+// most attended first, so a search finds the small ones too.
+func (c *RAClient) AllEventListings(ctx context.Context, areaID, from, to string) ([]RAEvent, error) {
+	key := fmt.Sprintf("all-listings:%s:%s:%s", areaID, from, to)
+	v, err := c.cached(key, func() (any, error) {
+		first, total, err := c.listingsPage(ctx, areaID, from, to, 1)
+		if err != nil {
+			return nil, err
+		}
+		pages := min((total+raListingsPageSize-1)/raListingsPageSize, raMaxListingPages)
+		rest := make([][]RAEvent, max(pages-1, 0))
+		errs := make([]error, len(rest))
+		var wg sync.WaitGroup
+		for i := range rest {
+			wg.Add(1)
+			go func(i int) {
+				defer wg.Done()
+				rest[i], _, errs[i] = c.listingsPage(ctx, areaID, from, to, i+2)
+			}(i)
+		}
+		wg.Wait()
+		all := first
+		for i, page := range rest {
+			// A page that failed is left out: most of the nights beat none.
+			if errs[i] == nil {
+				all = append(all, page...)
+			}
+		}
+		out := dedupeRAEvents(all)
+		if c.OnListings != nil {
+			go c.OnListings(out)
+		}
+		return out, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return v.([]RAEvent), nil
+}
+
+// RAEventMatches reports whether every word of q is in the night's title,
+// venue or lineup, ignoring case and accents: "ben ufo nowadays" finds Ben
+// UFO's night at Nowadays, "dixon" finds a night billed "DIXÔN".
+func RAEventMatches(e RAEvent, q string) bool {
+	parts := []string{e.Title, e.Venue.Name}
+	for _, a := range e.Artists {
+		parts = append(parts, a.Name)
+	}
+	haystack := foldText(strings.Join(parts, " "))
+	words := strings.Fields(foldText(q))
+	for _, w := range words {
+		if !strings.Contains(haystack, w) {
+			return false
+		}
+	}
+	return len(words) > 0
+}
+
+// foldText lowercases s and strips its accents.
+func foldText(s string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(strings.ToLower(s)) {
+		if !unicode.Is(unicode.Mn, r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // Event fetches one RA event by id.

@@ -104,7 +104,7 @@ export default function FeedScreen() {
   const tabs = showTabs && <SegmentedTabs tabs={FEED_TAB_OPTIONS} value={effectiveTab} onChange={setTab} />;
 
   return (
-    // Desktop web already shows the BeatBox'd wordmark in its top navbar;
+    // Desktop web already shows the Front Left wordmark in its top navbar;
     // phone widths have no navbar, so the wordmark heads the feed instead
     // (the bottom tab bar already says "Feed").
     <Page title={isDesktopWeb ? "Feed" : undefined} channel="CH 01 · Feed" header={tabs}>

@@ -27,7 +27,7 @@ const (
 )
 
 // NearbyVenue is a venue the caller could check in at: a saved venue (id
-// set), or a Google place not on Beatboxd yet (only placeId set; checking
+// set), or a Google place not on Front Left yet (only placeId set; checking
 // in there saves it).
 type NearbyVenue struct {
 	ID        *string `json:"id" extensions:"x-nullable"`

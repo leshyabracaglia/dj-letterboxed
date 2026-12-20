@@ -25,12 +25,12 @@ func TestCreateReviewValidate(t *testing.T) {
 		{
 			name:    "slur in a DJ's review",
 			body:    `{"seenAt":"2026-10-04T12:00:00Z","lineup":[{"djId":"` + djA + `","reviewText":"what a f4ggot"}]}`,
-			wantErr: "that includes language that isn't allowed on Beatboxd",
+			wantErr: "that includes language that isn't allowed on Front Left",
 		},
 		{
 			name:    "slur in a tag",
 			body:    `{"seenAt":"2026-10-04T12:00:00Z","tags":["packed","kys"]}`,
-			wantErr: "that includes language that isn't allowed on Beatboxd",
+			wantErr: "that includes language that isn't allowed on Front Left",
 		},
 		{
 			name:       "nothing written, lineup kept",
@@ -144,7 +144,7 @@ func TestCreateReviewValidateTracks(t *testing.T) {
 		{name: "artwork from anywhere else", body: night(`{` + spotify + `,"artworkUrl":"https://tracker.example/pixel.gif"}`), wantErr: "a track's artworkUrl isn't its cover art"},
 		{name: "unknown source", body: night(`{"source":"tidal","externalId":"1","title":"Track"}`), wantErr: "unknown track source"},
 		{name: "note too long", body: night(`{"source":"manual","note":"` + strings.Repeat("a", 501) + `"}`), wantErr: "a track's note is too long"},
-		{name: "slur in a note", body: night(`{"source":"manual","title":"Track","note":"what a f4ggot"}`), wantErr: "that includes language that isn't allowed on Beatboxd"},
+		{name: "slur in a note", body: night(`{"source":"manual","title":"Track","note":"what a f4ggot"}`), wantErr: "that includes language that isn't allowed on Front Left"},
 		{name: "too many", body: night(strings.TrimSuffix(strings.Repeat(`{"source":"manual","title":"T"},`, maxTracks+1), ",")), wantErr: "too many tracks"},
 	}
 	for _, tc := range cases {

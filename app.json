@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "BeatBox'd",
+    "name": "Front Left",
     "slug": "beatboxd",
     "scheme": "beatboxd",
     "version": "1.2.2",
@@ -37,7 +37,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Beatboxd uses your location to show the nights on near you when you log one, to fill in your city when you set up your profile, and to check you in at a venue when you ask it to. Your friends can see where you checked in."
+          "locationWhenInUsePermission": "Front Left uses your location to show the nights on near you when you log one, to fill in your city when you set up your profile, and to check you in at a venue when you ask it to. Your friends can see where you checked in."
         }
       ],
       [
@@ -78,7 +78,7 @@
         "expo-audio",
         {
           "enableBackgroundPlayback": false,
-          "microphonePermission": "Beatboxd uses the microphone when you dictate a review instead of typing it, and when you record a short clip of a track you couldn't name so others can help identify it."
+          "microphonePermission": "Front Left uses the microphone when you dictate a review instead of typing it, and when you record a short clip of a track you couldn't name so others can help identify it."
         }
       ],
       "expo-localization",
@@ -94,8 +94,8 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Beatboxd uses the microphone when you dictate a review instead of typing it, and when you record a short clip of a track you couldn't name so others can help identify it.",
-          "speechRecognitionPermission": "Beatboxd uses speech recognition to turn what you say into text when you dictate a review."
+          "microphonePermission": "Front Left uses the microphone when you dictate a review instead of typing it, and when you record a short clip of a track you couldn't name so others can help identify it.",
+          "speechRecognitionPermission": "Front Left uses speech recognition to turn what you say into text when you dictate a review."
         }
       ]
     ],

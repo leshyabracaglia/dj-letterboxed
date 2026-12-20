@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, router } from "expo-router";
-import { Image, Pressable, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, View } from "react-native";
 
 import { FollowButton } from "@/components/FollowButton";
+import { SpotifyMark } from "@/components/SpotifyMark";
 import { PassportMark } from "@/components/PassportMark";
 import {
   BentoTitle,
@@ -20,7 +21,12 @@ import {
   Stamp,
   Text,
 } from "@/components/ui";
-import type { Dj, EventSummary, User, VenueSummary } from "@/lib/api/types";
+import { track } from "@/lib/analytics";
+import { errorMessage } from "@/lib/api/client";
+import { useDjFromSpotify } from "@/lib/api/hooks";
+import type { Dj, EventSummary, SpotifyArtist, User, VenueSummary } from "@/lib/api/types";
+import { colors } from "@/lib/colors";
+import { showAlert } from "@/lib/dialog";
 import { plural } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
@@ -43,6 +49,51 @@ export function DjCard({ dj }: { dj: Dj }) {
         </View>
       </View>
     </Card>
+  );
+}
+
+// A Spotify artist who isn't on Front Left yet, in the same frame as a DJ:
+// opening them adds them (from Spotify's own data) and goes to their page.
+export function SpotifyDjCard({ artist }: { artist: SpotifyArtist }) {
+  const fromSpotify = useDjFromSpotify();
+  const open = () =>
+    fromSpotify.mutate(artist.spotifyId, {
+      onSuccess: (dj) => {
+        track("dj_opened_from_spotify");
+        router.push(ROUTES.DJ(dj.slug));
+      },
+      onError: (err) => showAlert("Couldn't open this artist", errorMessage(err, "Try again in a moment.")),
+    });
+  return (
+    <PressScale
+      onPress={open}
+      disabled={fromSpotify.isPending}
+      accessibilityRole="link"
+      accessibilityLabel={`${artist.name}, on Spotify`}
+    >
+      <Card tint="primary">
+        <View className="flex-row items-center gap-4">
+          <Photo uri={artist.imageUrl} width={64} height={72} framed rotate={-2} />
+          <View className="flex-1">
+            <Text variant="display" className="text-3xl leading-8 text-paper" numberOfLines={2}>
+              {artist.name}
+            </Text>
+            {!!artist.genres.length && (
+              <View className="mt-1.5">
+                <GenreTags genres={artist.genres} limit={3} />
+              </View>
+            )}
+            <View className="mt-2 flex-row items-center gap-1.5">
+              <SpotifyMark size={14} />
+              <Text variant="label" size="sm" className="text-paper/70">
+                On Spotify · not logged yet
+              </Text>
+            </View>
+          </View>
+          {fromSpotify.isPending && <ActivityIndicator color={colors.paper} />}
+        </View>
+      </Card>
+    </PressScale>
   );
 }
 

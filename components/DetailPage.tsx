@@ -47,7 +47,7 @@ export function DetailPage<T>({
   title?: (data: T) => string;
   screenOptions?: StackOptions;
   skeleton: ReactNode;
-  // What to say when it doesn't exist: "This DJ isn't on Beatboxd."
+  // What to say when it doesn't exist: "This DJ isn't on Front Left."
   missing: string;
   children: (data: T) => ReactNode;
 } & Omit<ComponentProps<typeof Page>, "children" | "title">) {

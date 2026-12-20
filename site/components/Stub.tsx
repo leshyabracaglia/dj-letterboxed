@@ -60,7 +60,7 @@ export function Stub({
       {stamp && (
         <Stamp
           lines={stamp}
-          rim="LOGGED · BEATBOXD · LOGGED · BEATBOXD · "
+          rim="LOGGED · FRONT LEFT · LOGGED · FRONT LEFT · "
           label=""
           size={84}
           rotate={-10}

@@ -53,7 +53,7 @@ export default function ListScreen() {
       query={query}
       title={(data) => data.title}
       skeleton={<ListSkeleton />}
-      missing="This list isn't on Beatboxd."
+      missing="This list isn't on Front Left."
     >
       {(data) => <ListBody list={data} />}
     </DetailPage>

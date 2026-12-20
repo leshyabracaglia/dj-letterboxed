@@ -77,6 +77,10 @@ func NewRouter(cfg RouterConfig) http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(a.OptionalAuth)
 			r.Get("/djs/{slug}", h.GetDjBySlug)
+			// Opening a Spotify search result: adds the artist (from
+			// Spotify's own data) on first open, so a shared record, made
+			// signed in or out.
+			r.With(limitByIP(60, time.Hour)).Post("/djs/spotify/{spotifyId}", h.DjFromSpotify)
 			// Can start a Claude call (at most one per DJ a day, capped
 			// app-wide), so a tighter limit than the rest of the reads.
 			r.With(limitByIP(60, time.Minute)).Get("/djs/{slug}/summary", h.GetDjSummary)
@@ -159,6 +163,8 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Delete("/reviews/{id}/like", h.UnlikeReview)
 			r.With(limitByUser(100, time.Hour)).Post("/reviews/{id}/comments", h.AddComment)
 			r.Delete("/comments/{id}", h.DeleteComment)
+			r.Post("/comments/{id}/like", h.LikeComment)
+			r.Delete("/comments/{id}/like", h.UnlikeComment)
 
 			r.Get("/users/me", h.Me)
 			r.Get("/feed/check-ins", h.ListFeedCheckIns)
