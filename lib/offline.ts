@@ -28,9 +28,15 @@ if (!isWeb) {
   );
 }
 
+const subscribeOnline = (onChange: () => void) => onlineManager.subscribe(onChange);
+const getOnline = () => onlineManager.isOnline();
+// The web build renders pages on the server, which has no connection to
+// speak of: it counts as online, so no offline banner is baked into a page.
+const getServerOnline = () => true;
+
 /** Whether the device has a connection, as React Query sees it. */
 export function useIsOnline() {
-  return useSyncExternalStore(onlineManager.subscribe.bind(onlineManager), () => onlineManager.isOnline());
+  return useSyncExternalStore(subscribeOnline, getOnline, getServerOnline);
 }
 
 /** Requests can't reach the API right now: no connection, or a request

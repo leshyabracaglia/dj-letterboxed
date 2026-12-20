@@ -6,7 +6,7 @@ import { ContactEmailLink, InfoPage, type InfoSection } from "@/components/InfoP
 import { ROUTES } from "@/lib/routes";
 
 // The App Store support page (linked from App Store Connect as
-// https://frontleft.app/support). Keep the answers in step with the app.
+// https://beatboxd.com/support). Keep the answers in step with the app.
 const SECTIONS: InfoSection[] = [
   {
     title: "Logging a night",

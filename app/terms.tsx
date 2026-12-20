@@ -8,7 +8,7 @@ import { ROUTES } from "@/lib/routes";
 const EFFECTIVE_DATE = "December 20, 2026";
 
 // The terms everyone agrees to when they sign up (app/(auth)/sign-up.tsx),
-// served at https://frontleft.app/terms. The community rules are what Apple's
+// served at https://beatboxd.com/terms. The community rules are what Apple's
 // guideline 1.2 asks of an app with user-generated content.
 const SECTIONS: InfoSection[] = [
   {

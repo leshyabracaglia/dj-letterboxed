@@ -12,8 +12,8 @@ import { isWeb } from "./platform";
 // and tests never send anything. Events carry no text anyone wrote and no
 // location, only what kind of thing happened. On the web it's on only at
 // the real address: every Vercel preview gets opened by headless deploy
-// checks, which would otherwise count as people. app.beatboxd.com stays
-// until it redirects to the new name's domain.
+// checks, which would otherwise count as people. The web app stays at
+// app.beatboxd.com until it can move to app.frontleft.app (see site/README.md).
 const WEB_HOSTS = ["app.frontleft.app", "app.beatboxd.com"];
 const key = process.env.EXPO_PUBLIC_POSTHOG_KEY;
 const onLiveHost = !isWeb || (typeof window !== "undefined" && WEB_HOSTS.includes(window.location.hostname));

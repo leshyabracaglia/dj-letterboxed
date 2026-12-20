@@ -485,7 +485,7 @@ export default function Home() {
               Open in your browser
             </a>
           </div>
-          <p className="fine">No download needed on Android or a computer: it all works at app.frontleft.app.</p>
+          <p className="fine">No download needed on Android or a computer: it all works at app.beatboxd.com.</p>
         </section>
       </main>
 

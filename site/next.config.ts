@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.frontleft.app";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "https://app.beatboxd.com";
 
-// Every path the app's web version serves. beatboxd.com used to be the app
-// (and now redirects here), so links to these are out there (App Store
+// Every path the app's web version serves. The site's domain used to be the
+// app (beatboxd.com, which now redirects here), so links to these are out there (App Store
 // Connect's privacy and support links, the review links on shared story
 // images): send them to the app.
 const APP_PATHS = [

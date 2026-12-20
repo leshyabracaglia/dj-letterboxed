@@ -40,6 +40,6 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Is it on Android?",
-    a: "It's on iPhone, and on the web at app.frontleft.app for any phone or computer.",
+    a: "It's on iPhone, and on the web at app.beatboxd.com for any phone or computer.",
   },
 ];

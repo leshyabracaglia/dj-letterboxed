@@ -1,10 +1,14 @@
 # frontleft.app — the marketing site
 
 A single static, SEO-first landing page (Next.js App Router), separate from
-the Expo app. It lives at **frontleft.app**; the app's web version lives at
-**app.frontleft.app**. The app was called Beatboxd until December 2026:
-beatboxd.com and app.beatboxd.com redirect to the new domains, path and
-query kept, since printed sticker QR codes and old shared links point there.
+the Expo app. It lives at **beatboxd.com** until frontleft.app (bought, not yet pointed
+anywhere) is set up; the app's web version stays at **app.beatboxd.com**. The app was called Beatboxd until December
+2026. Moving the web app to app.frontleft.app would mean changing the Clerk
+production instance's domain (or paying for a satellite domain), which
+changes the publishable key and token issuer that shipped iOS builds and the
+API rely on, so it waits. When frontleft.app goes live, beatboxd.com should
+redirect to it with path and query kept, since printed sticker QR codes and
+old shared links point there.
 
 ```
 npm --prefix site install
@@ -38,27 +42,27 @@ It's its own npm project (own `node_modules`, its own React): the root
   assistants; keep it in step with the page.
 - `app/sitemap.ts`, `app/robots.ts`, `app/icon.png`, `app/apple-icon.png`.
 - `next.config.ts` — redirects every path the app serves (`/feed`, `/dj/…`,
-  `/review/…`, `/privacy`, `/support`, …) to app.frontleft.app, since
+  `/review/…`, `/privacy`, `/support`, …) to the web app, since
   the site's domain used to be the app and those links are out there (App Store
   Connect's privacy and support URLs, links on shared story images).
 - `public/` — the concrete wall, the night photos, the logo and `og.png`
   (copied from the app's `assets/`; re-copy them if those change).
 
-## Deploying (one time)
+## Moving to frontleft.app (not done yet)
 
-1. In Vercel, create a new project from this repo with **Root Directory
-   `site`** (framework: Next.js).
-2. Move the domains: point **app.frontleft.app** at the existing Expo web
-   project and **frontleft.app** (and www) at this project. Keep
-   **beatboxd.com** and **app.beatboxd.com** as redirect domains to them.
-3. In Clerk's production instance, add `https://app.frontleft.app` to the
-   allowed origins / redirect URLs if it isn't covered already.
-4. Optionally set `EXPO_PUBLIC_WEB_URL=https://app.frontleft.app` for app
-   builds and `WEB_URL=https://app.frontleft.app` on the API, so share-image
-   and report-email links skip the redirect. Leaving them on frontleft.app
-   works too.
-5. App Store Connect's privacy and support URLs can be frontleft.app
-   (they redirect), or app.frontleft.app.
+1. In Vercel, the project with **Root Directory `site`** (framework:
+   Next.js) already serves beatboxd.com. Add **frontleft.app** and
+   **www.frontleft.app** to it, and set the DNS records Vercel shows at
+   GoDaddy (frontleft.app's registrar).
+2. Once frontleft.app works, set frontleft.app as the primary domain and
+   beatboxd.com (and www) to redirect to it (Vercel: Domains → Edit →
+   Redirect to). Leave **app.beatboxd.com** on the Expo web project.
+3. Switch `SITE_URL` (`lib/links.ts`), `EXPO_PUBLIC_WEB_URL`'s default
+   (`lib/shareStory.ts`) and the API's `WEB_URL` default
+   (`server/internal/config/config.go`) from beatboxd.com to frontleft.app.
+   Nothing changes in Clerk or the API's domain.
+4. App Store Connect's privacy and support URLs can be frontleft.app/privacy
+   and /support (they redirect), or stay as they are.
 
 ## Sticker QR codes, link sources and analytics
 

@@ -60,7 +60,7 @@ func Load() (*Config, error) {
 		ResendAPIKey:              os.Getenv("RESEND_API_KEY"),
 		ReportsEmail:              os.Getenv("REPORTS_EMAIL"),
 		ReportsEmailFrom:          os.Getenv("REPORTS_EMAIL_FROM"),
-		WebURL:                    getEnv("WEB_URL", "https://frontleft.app"),
+		WebURL:                    getEnv("WEB_URL", "https://beatboxd.com"),
 	}
 	// Terraform stores "unset" when no key was given (Secrets Manager
 	// rejects empty strings); treat it as not configured.

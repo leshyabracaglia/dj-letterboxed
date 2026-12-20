@@ -65,9 +65,15 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+const getNights = () => current.nights;
+// The web build renders pages on the server, where nothing's queued (the
+// same array every time, as React needs).
+const NO_NIGHTS: QueuedNight[] = [];
+const getServerNights = () => NO_NIGHTS;
+
 /** The nights waiting for a connection, for the signed-in account. */
 export function useQueuedNights() {
-  return useSyncExternalStore(subscribe, () => current.nights);
+  return useSyncExternalStore(subscribe, getNights, getServerNights);
 }
 
 /** Keeps a night to post once there's a connection. */
