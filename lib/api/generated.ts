@@ -1587,6 +1587,8 @@ export interface paths {
                     cursor?: string;
                     /** @description page size, 1-50, default 30 */
                     limit?: number;
+                    /** @description comma-separated notification types the app can show; left out, only those every released build knows */
+                    types?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1677,7 +1679,10 @@ export interface paths {
         /** How many of the caller's notifications came in since they last marked them seen */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description comma-separated notification types the app can show; left out, only those every released build knows */
+                    types?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;

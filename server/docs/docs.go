@@ -1324,6 +1324,12 @@ const docTemplate = `{
                         "description": "page size, 1-50, default 30",
                         "name": "limit",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "comma-separated notification types the app can show; left out, only those every released build knows",
+                        "name": "types",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1386,6 +1392,14 @@ const docTemplate = `{
                     "notifications"
                 ],
                 "summary": "How many of the caller's notifications came in since they last marked them seen",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "comma-separated notification types the app can show; left out, only those every released build knows",
+                        "name": "types",
+                        "in": "query"
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "OK",

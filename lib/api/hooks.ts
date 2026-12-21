@@ -13,7 +13,7 @@ import { useDebouncedValue } from "@/lib/useDebouncedValue";
 
 import { apiUrl, toApiError, useApi, unwrap } from "./client";
 import { queryKeys } from "./queryKeys";
-import type { UpdateSettingsInput, Review } from "./types";
+import type { Notification, UpdateSettingsInput, Review } from "./types";
 import { track } from "@/lib/analytics";
 
 // The review tab writes a freshly created review into this same cache entry
@@ -267,6 +267,22 @@ export function usePopularFeed(enabled: boolean) {
   });
 }
 
+// Every notification type this build can show, sent with the list and the
+// unread count so the server leaves out any it can't: builds up to 1.2.2
+// crashed on a type they didn't know. A Record, so a type added to the API
+// fails to compile here until the notifications screen shows it.
+const SHOWN_NOTIFICATION_TYPES: Record<Notification["type"], true> = {
+  follow: true,
+  like: true,
+  comment: true,
+  comment_like: true,
+  tag: true,
+  id_suggested: true,
+  id_accepted: true,
+  here_too: true,
+};
+export const NOTIFICATION_TYPES = Object.keys(SHOWN_NOTIFICATION_TYPES).join(",");
+
 // The unread badge on the notifications bell (feed header on phones, the
 // web navbar on desktop). Polled, and refreshed when a push arrives
 // (lib/push.ts) or the list is opened.
@@ -275,7 +291,8 @@ export function useUnreadNotificationCount() {
   const { isSignedIn } = useCurrentUser();
   const { data } = useQuery({
     queryKey: queryKeys.notifications.unreadCount(),
-    queryFn: () => unwrap(api.GET("/api/notifications/unread-count")),
+    queryFn: () =>
+      unwrap(api.GET("/api/notifications/unread-count", { params: { query: { types: NOTIFICATION_TYPES } } })),
     enabled: !!isSignedIn,
     refetchInterval: 60_000,
   });

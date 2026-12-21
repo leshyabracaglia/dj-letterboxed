@@ -2863,6 +2863,11 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: comma-separated notification types the app can show; left out,
+          only those every released build knows
+        in: query
+        name: types
+        type: string
       produces:
       - application/json
       responses:
@@ -2900,6 +2905,12 @@ paths:
       - notifications
   /api/notifications/unread-count:
     get:
+      parameters:
+      - description: comma-separated notification types the app can show; left out,
+          only those every released build knows
+        in: query
+        name: types
+        type: string
       produces:
       - application/json
       responses:

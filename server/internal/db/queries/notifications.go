@@ -85,10 +85,10 @@ func HasLoggedSameNight(ctx context.Context, q DBTX, userID, reviewID string) (b
 	return logged, err
 }
 
-// ListNotifications returns userID's notifications created before `before`
-// (nil = from the newest), newest first, leaving out anyone blocked either
-// way.
-func ListNotifications(ctx context.Context, q DBTX, userID string, before *time.Time, limit int) ([]Notification, error) {
+// ListNotifications returns userID's notifications of the given types
+// created before `before` (nil = from the newest), newest first, leaving out
+// anyone blocked either way.
+func ListNotifications(ctx context.Context, q DBTX, userID string, types []string, before *time.Time, limit int) ([]Notification, error) {
 	rows, err := q.Query(ctx, `
 		SELECT n.id, n.type, n.created_at, n.created_at > me.notifications_seen_at,
 			`+qualifiedUserCols+`,
@@ -103,12 +103,13 @@ func ListNotifications(ctx context.Context, q DBTX, userID string, before *time.
 		LEFT JOIN venues v ON v.id = n.venue_id
 		WHERE n.user_id = $1
 			AND ($2::timestamptz IS NULL OR n.created_at < $2)
+			AND n.type = ANY($4::text[])
 			AND NOT EXISTS (
 				SELECT 1 FROM blocks
 				WHERE (blocker_id = $1 AND blocked_id = n.actor_id) OR (blocker_id = n.actor_id AND blocked_id = $1)
 			)
 		ORDER BY n.created_at DESC
-		LIMIT $3`, userID, before, limit)
+		LIMIT $3`, userID, before, limit, types)
 	if err != nil {
 		return nil, err
 	}
@@ -130,18 +131,19 @@ func ListNotifications(ctx context.Context, q DBTX, userID string, before *time.
 	return out, rows.Err()
 }
 
-// CountUnreadNotifications counts userID's notifications since they last
-// opened the list, leaving out anyone blocked either way.
-func CountUnreadNotifications(ctx context.Context, q DBTX, userID string) (int, error) {
+// CountUnreadNotifications counts userID's notifications of the given types
+// since they last opened the list, leaving out anyone blocked either way.
+func CountUnreadNotifications(ctx context.Context, q DBTX, userID string, types []string) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `
 		SELECT count(*) FROM notifications n
 		JOIN users me ON me.id = n.user_id
 		WHERE n.user_id = $1 AND n.created_at > me.notifications_seen_at
+			AND n.type = ANY($2::text[])
 			AND NOT EXISTS (
 				SELECT 1 FROM blocks
 				WHERE (blocker_id = $1 AND blocked_id = n.actor_id) OR (blocker_id = n.actor_id AND blocked_id = $1)
-			)`, userID).Scan(&n)
+			)`, userID, types).Scan(&n)
 	return n, err
 }
 

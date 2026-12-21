@@ -5,6 +5,7 @@ import { FlatList, Pressable, View } from "react-native";
 
 import { Avatar, EmptyState, Icon, type IconName, Page, Skeleton, Text, usePageContentStyle } from "@/components/ui";
 import { useApi, unwrap } from "@/lib/api/client";
+import { NOTIFICATION_TYPES } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import type { Notification, UnreadNotificationsResponse } from "@/lib/api/types";
 import { useCurrentUser } from "@/lib/auth";
@@ -21,7 +22,11 @@ export default function NotificationsScreen() {
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery({
     queryKey: queryKeys.notifications.list(),
     queryFn: ({ pageParam }: { pageParam?: string }) =>
-      unwrap(api.GET("/api/notifications", { params: { query: { cursor: pageParam, limit: 30 } } })),
+      unwrap(
+        api.GET("/api/notifications", {
+          params: { query: { cursor: pageParam, limit: 30, types: NOTIFICATION_TYPES } },
+        }),
+      ),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: !!isSignedIn,
