@@ -51,9 +51,10 @@ export function isOfflineError(err: unknown) {
 // loading screens rather than week-old nights.
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** How long an unused query stays in memory (and so in the kept copy):
- * long enough that a night opened this evening is still there offline. */
-export const QUERY_GC_TIME_MS = 24 * 60 * 60 * 1000;
+/** How long an unused query stays in memory (and so in the kept copy) on a
+ * phone: a night out, so what was opened earlier is still there offline.
+ * Web has no offline mode and keeps React Query's default. */
+export const QUERY_GC_TIME_MS = isWeb ? undefined : 6 * 60 * 60 * 1000;
 
 // Bump when a response's shape changes in a way an older kept copy would
 // break a screen on (a field the app now relies on being there). A new
@@ -98,26 +99,50 @@ function isInfiniteData(data: unknown): data is InfiniteData {
   );
 }
 
-// The kept copy is one value in AsyncStorage, which Android can't read back
-// past about 2MB: a scrolled-down feed keeps only its first page.
-export const serializeClient = (client: PersistedClient) =>
-  JSON.stringify({
-    ...client,
-    clientState: {
-      ...client.clientState,
-      queries: client.clientState.queries.map((q) =>
-        isInfiniteData(q.state.data)
-          ? {
-              ...q,
-              state: {
-                ...q.state,
-                data: { pages: q.state.data.pages.slice(0, 1), pageParams: q.state.data.pageParams.slice(0, 1) },
-              },
-            }
-          : q,
-      ),
-    },
-  });
+// The kept copy is one value in AsyncStorage, rewritten whenever the cache
+// changes, and Android can't read it back past about 2MB (the write still
+// succeeds, so it fails silently on the next launch). So it's kept small:
+// the most recently loaded queries, at most MAX_KEPT_QUERIES and about
+// MAX_KEPT_CHARS of JSON, with the feed, your own profile and your
+// notifications first since they're what the app opens on, and a
+// scrolled-down list keeps only its first page.
+export const MAX_KEPT_QUERIES = 60;
+export const MAX_KEPT_CHARS = 1_000_000;
+
+type PersistedQuery = PersistedClient["clientState"]["queries"][number];
+
+const opensOn = ({ queryKey: [root, sub] }: PersistedQuery) =>
+  root === "feed" || root === "notifications" || (root === "users" && sub === "me");
+
+const firstPageOnly = (q: PersistedQuery): PersistedQuery =>
+  isInfiniteData(q.state.data)
+    ? {
+        ...q,
+        state: {
+          ...q.state,
+          data: { pages: q.state.data.pages.slice(0, 1), pageParams: q.state.data.pageParams.slice(0, 1) },
+        },
+      }
+    : q;
+
+export const serializeClient = (client: PersistedClient) => {
+  const ranked = [...client.clientState.queries].sort(
+    (a, b) => Number(opensOn(b)) - Number(opensOn(a)) || b.state.dataUpdatedAt - a.state.dataUpdatedAt,
+  );
+  const queries: string[] = [];
+  let chars = 0;
+  for (const q of ranked) {
+    if (queries.length >= MAX_KEPT_QUERIES) break;
+    const json = JSON.stringify(firstPageOnly(q));
+    if (chars + json.length > MAX_KEPT_CHARS) continue;
+    queries.push(json);
+    chars += json.length + 1;
+  }
+  const rest = JSON.stringify({ ...client, clientState: { ...client.clientState, queries: [] } });
+  // Spliced in as already-serialized JSON, so no query is stringified twice
+  // (a function, so a "$" in someone's text isn't read as a pattern).
+  return rest.replace('"queries":[]', () => `"queries":[${queries.join(",")}]`);
+};
 
 const persister = createAsyncStoragePersister({
   storage: AsyncStorage,

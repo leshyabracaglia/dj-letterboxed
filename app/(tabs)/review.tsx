@@ -338,7 +338,8 @@ export default function CreateReviewScreen() {
       dispatch({ type: "reset" });
       showAlert("No signal", "Your night's saved on your phone. It goes up as soon as you're back online.");
     };
-    if (!onlineManager.isOnline() && me) return queue();
+    // Only the app queues: a browser has no offline mode, so it says it failed.
+    if (!isWeb && !onlineManager.isOnline() && me) return queue();
 
     try {
       const reviewId = await logNight(draft, caught, {
@@ -356,7 +357,7 @@ export default function CreateReviewScreen() {
       dispatch({ type: "reset" });
       router.push(ROUTES.REVIEW_DETAIL(reviewId, { justLogged: true }));
     } catch (err) {
-      if (me && isOfflineError(err)) return queue();
+      if (!isWeb && me && isOfflineError(err)) return queue();
       track("log_failed", { reason: "server", status: err instanceof ApiError ? err.status : 0 });
       dispatch({ type: "setError", error: errorMessage(err, "Could not save your review") });
     }

@@ -5,7 +5,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 );
 jest.mock("@react-native-community/netinfo", () => ({ addEventListener: jest.fn(() => jest.fn()) }));
 
-import { serializeClient, shouldKeep } from "./offline";
+import { MAX_KEPT_CHARS, MAX_KEPT_QUERIES, serializeClient, shouldKeep } from "./offline";
 
 const query = (queryKey: unknown[], status: "success" | "error" | "pending" = "success") =>
   ({ queryKey, state: { status } }) as unknown as Parameters<typeof shouldKeep>[0];
@@ -53,5 +53,55 @@ describe("serializeClient", () => {
     const saved = JSON.parse(serializeClient(client) as string) as PersistedClient;
     expect(saved.clientState.queries[0].state.data).toEqual({ pages: [1], pageParams: [null] });
     expect(saved.clientState.queries[1].state.data).toEqual({ id: "u" });
+  });
+
+  const persisted = (queries: { queryKey: unknown[]; data: unknown; at: number }[]) =>
+    ({
+      timestamp: 1,
+      buster: "b",
+      clientState: {
+        mutations: [],
+        queries: queries.map(({ queryKey, data, at }) => ({
+          queryKey,
+          queryHash: JSON.stringify(queryKey),
+          state: { data, dataUpdatedAt: at },
+        })),
+      },
+    }) as unknown as PersistedClient;
+  const keptKeys = (client: PersistedClient) =>
+    (JSON.parse(serializeClient(client) as string) as PersistedClient).clientState.queries.map((q) => q.queryKey);
+
+  it("keeps the most recent queries, with what the app opens on first", () => {
+    const old = Array.from({ length: MAX_KEPT_QUERIES + 10 }, (_, i) => ({
+      queryKey: ["reviews", `r${i}`],
+      data: { i },
+      at: 1000 + i,
+    }));
+    const kept = keptKeys(
+      persisted([
+        { queryKey: ["feed"], data: { pages: [], pageParams: [] }, at: 1 },
+        ...old,
+        { queryKey: ["users", "me"], data: {}, at: 2 },
+      ]),
+    );
+    expect(kept).toHaveLength(MAX_KEPT_QUERIES);
+    expect(kept.slice(0, 2)).toEqual([["users", "me"], ["feed"]]);
+    expect(kept[2]).toEqual(["reviews", `r${MAX_KEPT_QUERIES + 9}`]);
+    expect(kept).not.toContainEqual(["reviews", "r0"]);
+  });
+
+  it("stays under the size cap, skipping what doesn't fit", () => {
+    const big = "x".repeat(MAX_KEPT_CHARS / 2);
+    const kept = keptKeys(
+      persisted([
+        { queryKey: ["djs", "a"], data: big, at: 3 },
+        { queryKey: ["djs", "b"], data: big, at: 2 },
+        { queryKey: ["djs", "c"], data: "small $& text", at: 1 },
+      ]),
+    );
+    expect(kept).toEqual([
+      ["djs", "a"],
+      ["djs", "c"],
+    ]);
   });
 });
