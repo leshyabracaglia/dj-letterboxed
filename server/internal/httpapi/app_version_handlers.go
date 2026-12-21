@@ -5,13 +5,14 @@ import "net/http"
 // minIOSBuild is the oldest iOS build number (CFBundleVersion, EAS's
 // auto-incremented buildNumber) still allowed to use the app. Anything older
 // gets a blocking "update required" screen. To force an update: once the new
-// build is live in TestFlight, set this to its build number and push - the
-// server deploy picks it up. 0 disables the check.
-const minIOSBuild = 33
+// build is released on the App Store (approved isn't enough: App Store users
+// would be told to update with nothing to update to), set this to its build
+// number and push - the server deploy picks it up. 0 disables the check.
+// 47 is 1.2.2.
+const minIOSBuild = 47
 
-// iosUpdateURL opens the app's page in the TestFlight app (ascAppId from
-// eas.json). Swap for the App Store URL once the app is publicly released.
-const iosUpdateURL = "itms-beta://beta.itunes.apple.com/v1/app/6812424146"
+// iosUpdateURL opens the app's App Store page (ascAppId from eas.json).
+const iosUpdateURL = "itms-apps://apps.apple.com/app/id6812424146"
 
 type AppVersionResponse struct {
 	MinIOSBuild  int    `json:"minIosBuild"`

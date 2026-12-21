@@ -123,7 +123,7 @@ function ForceUpdateGate({ children }: { children: ReactNode }) {
       <View className="flex-1 items-center justify-center gap-4 px-8">
         <Text className="text-center text-2xl font-bold">Update required</Text>
         <Text className="text-center text-muted">
-          A new version of Front Left is available. Update in TestFlight to keep using the app.
+          A new version of Front Left is available. Update it from the App Store to keep using the app.
         </Text>
         <Button onPress={() => Linking.openURL(data.iosUpdateUrl)} className="mt-4 w-full max-w-sm py-3">
           <Text className="text-center font-semibold text-paper">Open TestFlight</Text>
