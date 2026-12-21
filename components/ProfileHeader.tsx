@@ -152,8 +152,8 @@ function AvatarViewer({ uri, visible, onClose }: { uri: string; visible: boolean
   );
 }
 
-// One printed count: the number in white, the word dimmed.
-function FollowCount({ count, word }: { count: number; word: string }) {
+/** One printed count: the number in white, the word dimmed. */
+export function FollowCount({ count, word }: { count: number; word: string }) {
   return (
     <Text variant="label" size="md" className="text-paper/50">
       <Text variant="label" size="md" className="text-paper">

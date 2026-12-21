@@ -15,7 +15,7 @@ import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
 import { track } from "@/lib/analytics";
 
-const DJ_RANKING_TYPES = {
+export const DJ_RANKING_TYPES = {
   RECENT: "recent",
   MOST: "most",
 };
@@ -32,8 +32,10 @@ function shortDate(iso: string) {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-function SeenDjs({ stats }: { stats: UserStats }) {
-  const [selectedRankingType, setSelectedRankingType] = useState<DjRankingType>(DJ_RANKING_TYPES.RECENT);
+/** Recently or most seen DJs, four to a row, under tabs. Also the sign-up
+ * sheet's sample profile (`initial` "most" there). */
+export function SeenDjs({ stats, initial = DJ_RANKING_TYPES.RECENT }: { stats: UserStats; initial?: DjRankingType }) {
+  const [selectedRankingType, setSelectedRankingType] = useState<DjRankingType>(initial);
 
   return (
     <View>
@@ -510,10 +512,10 @@ function PassportPage({
   );
 }
 
-// Every club they've been to (logged a night at or checked in at), as
-// passport entry stamps, newest first: the two newest on the profile, all of
-// them in a sheet.
-function Passport({ stamps }: { stamps: UserStats["passport"] }) {
+/** Every club they've been to (logged a night at or checked in at), as
+ * passport entry stamps, newest first: the newest few on the profile, all
+ * of them in a sheet (none with `seeAll` off, for a sample profile). */
+export function Passport({ stamps, seeAll = true }: { stamps: UserStats["passport"]; seeAll?: boolean }) {
   const [open, setOpen] = useState(false);
   const newestFirst = [...stamps].reverse();
   const cities = new Set(stamps.map((stamp) => stamp.city?.split(",")[0].trim().toLowerCase()).filter(Boolean));
@@ -527,7 +529,9 @@ function Passport({ stamps }: { stamps: UserStats["passport"] }) {
         meta={[plural(stamps.length, "club"), cities.size && plural(cities.size, "city", "cities")]
           .filter(Boolean)
           .join(" · ")}
-        action={stamps.length > PASSPORT_SHOWN ? { label: "See all", onPress: () => setOpen(true) } : undefined}
+        action={
+          seeAll && stamps.length > PASSPORT_SHOWN ? { label: "See all", onPress: () => setOpen(true) } : undefined
+        }
       >
         Passport
       </SectionTitle>
