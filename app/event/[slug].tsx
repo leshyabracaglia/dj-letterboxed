@@ -20,7 +20,6 @@ import { useEventDetail } from "@/lib/api/hooks";
 import type { Dj, EventDetail } from "@/lib/api/types";
 import { plural, pluralWord } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
-import { ReactNode } from "react";
 
 // How many of the most-logged DJs the poster lists as its lineup.
 const POSTER_LINEUP = 6;
@@ -32,7 +31,7 @@ function EventSkeleton() {
   return (
     <View style={contentStyle}>
       <Skeleton className="h-80 w-full" />
-      {/* Who people saw: a row of DJ photos with captions. */}
+      {/* Who people saw: a row of DJ photos with names. */}
       <View className="mt-6 gap-2">
         <Skeleton className="h-5 w-36" />
         <View className="flex-row gap-3">
@@ -50,16 +49,15 @@ function EventSkeleton() {
   );
 }
 
-function DjAvatarRow({ items }: { items: { dj: Dj; caption?: ReactNode }[] }) {
+function DjAvatarRow({ djs }: { djs: Dj[] }) {
   return (
     <View className="flex-row flex-wrap gap-3">
-      {items.map(({ dj, caption }) => (
+      {djs.map((dj) => (
         <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-20 items-center">
           <Avatar uri={dj.imageUrl} name={dj.name} size={56} />
           <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
             {dj.name}
           </Text>
-          {caption}
         </Pressable>
       ))}
     </View>
@@ -192,16 +190,7 @@ function EventDetailList({ data }: { data: EventDetail }) {
           {!!data.djs.length && (
             <View className="mt-6 gap-2">
               <SectionTitle>Who people saw</SectionTitle>
-              <DjAvatarRow
-                items={data.djs.map(({ dj, reviewCount }) => ({
-                  dj,
-                  caption: (
-                    <Text variant="display" className="text-sm text-paper/60">
-                      {plural(reviewCount, "night")}
-                    </Text>
-                  ),
-                }))}
-              />
+              <DjAvatarRow djs={data.djs.map(({ dj }) => dj)} />
             </View>
           )}
 

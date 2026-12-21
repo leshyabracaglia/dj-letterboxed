@@ -445,7 +445,9 @@ function SetReviews({
 function NightReviewCard({ review, paper, expanded, trackExtra }: CardProps) {
   const sets = reviewedSets(review);
   const lineup = review.lineup.map((entry) => entry.dj);
-  const unreviewed = review.lineup.filter((entry) => !entry.reviewText).map((entry) => entry.dj);
+  // Everyone without a section of their own: a set with only a track from it
+  // still has one, so it isn't "also saw" too.
+  const unreviewed = review.lineup.filter((entry) => !sets.includes(entry)).map((entry) => entry.dj);
   // The review's own page shows the whole lineup, LINEUP_SHOWN to a row.
   const shown = !sets.length ? (expanded ? lineup : lineup.slice(0, LINEUP_SHOWN)) : [];
   const hidden = sets.length ? 0 : lineup.length - shown.length;
