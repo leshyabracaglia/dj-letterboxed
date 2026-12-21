@@ -31,8 +31,27 @@ const client =
         errorTracking: {
           autocapture: { uncaughtExceptions: true, unhandledRejections: true, nativeCrashes: true, console: [] },
         },
+        before_send: (event) => (isWeb && isRouteChunkProbe(event) ? null : event),
       })
     : undefined;
+
+/** On the web, Expo Router opens a route whose chunk hasn't loaded yet by
+ * requiring it once to see if it's there, catching the miss, then loading the
+ * chunk and requiring it again. Metro reports that first miss to the global
+ * error handler as a fatal "Requiring unknown module" before Expo's catch runs,
+ * so PostHog records a crash on every web visit that lands on a tab (the home
+ * page redirects to the feed) even though the route then loads fine. A real
+ * failure to load a chunk reports as "Loading module … failed" instead, so
+ * dropping exactly this message loses nothing. */
+export function isRouteChunkProbe(event: { event: string; properties?: Record<string, unknown> }): boolean {
+  if (event.event !== "$exception") return false;
+  const list = event.properties?.$exception_list;
+  return (
+    Array.isArray(list) &&
+    list.length > 0 &&
+    list.every((e) => typeof e?.value === "string" && /^Requiring unknown module "\d+"\.$/.test(e.value))
+  );
+}
 
 const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
 
