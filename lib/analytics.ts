@@ -84,7 +84,6 @@ export type AnalyticsEvent =
   | "sound_requested"
   | "sound_removed"
   | "discover_night_opened"
-  | "discover_friend_dj_opened"
   | "ai_picks_shown"
   | "ai_pick_opened"
   | "user_followed"

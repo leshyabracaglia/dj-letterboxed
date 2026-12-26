@@ -18,8 +18,6 @@ import {
   bentoRows,
   FitText,
   Page,
-  Photo,
-  PressScale,
   PromptCard,
   SectionTitle,
   Skeleton,
@@ -46,53 +44,6 @@ function dayLabel(day: string) {
   if (day === toDateInputValue(addDays(tonight, 1))) return "Tomorrow";
   const date = parseDateInputValue(day);
   return date ? shortDayLabel(date) : day;
-}
-
-// "@amy saw them", "@amy and @bo saw them", "@amy and 3 friends saw them".
-function friendsLine(friends: string[], count: number) {
-  const [first, second] = friends;
-  if (count === 1) return `@${first} saw them`;
-  if (count === 2 && second) return `@${first} and @${second} saw them`;
-  return `@${first} and ${count - 1} friends saw them`;
-}
-
-// DJs your friends saw in the last year that you haven't, most friends
-// first, as a row of photos to swipe through. Signed in only; left out when
-// none of your friends has seen anyone new to you.
-function FriendsDjs() {
-  const api = useApi();
-  const { isSignedIn } = useCurrentUser();
-  const { data } = useQuery({
-    queryKey: queryKeys.djs.fromFriends(),
-    queryFn: isSignedIn ? () => unwrap(api.GET("/api/djs/from-friends")) : skipToken,
-  });
-  if (!data?.length) return null;
-  return (
-    <View className="mt-6 gap-2">
-      <SectionTitle>Your friends have seen</SectionTitle>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3">
-        {data.map(({ dj, friends, friendCount }) => (
-          <PressScale
-            key={dj.id}
-            onPress={() => {
-              track("discover_friend_dj_opened", { djSlug: dj.slug });
-              router.push(ROUTES.DJ(dj.slug));
-            }}
-            accessibilityRole="link"
-            className="w-24 gap-1.5"
-          >
-            <Photo uri={dj.imageUrl} width={96} height={96} framed />
-            <Text variant="display" className="text-lg leading-5 text-paper" numberOfLines={2}>
-              {dj.name}
-            </Text>
-            <Text variant="label" size="xs" className="leading-[13px] text-primary-dark" numberOfLines={2}>
-              {friendsLine(friends, friendCount)}
-            </Text>
-          </PressScale>
-        ))}
-      </ScrollView>
-    </View>
-  );
 }
 
 // Nothing logged to rank by yet: what logging does to this page.
@@ -370,11 +321,7 @@ export default function DiscoverScreen() {
   const loading = isLoading || locating;
   const queryClient = useQueryClient();
   const pullToRefresh = usePullToRefresh(() =>
-    Promise.all([
-      refetch(),
-      queryClient.refetchQueries({ queryKey: queryKeys.djs.fromFriends() }),
-      queryClient.refetchQueries({ queryKey: queryKeys.ra.aiPicksAll() }),
-    ]),
+    Promise.all([refetch(), queryClient.refetchQueries({ queryKey: queryKeys.ra.aiPicksAll() })]),
   );
 
   const open = (night: DiscoverNight) => {
@@ -440,8 +387,6 @@ export default function DiscoverScreen() {
                 <ForYouBento nights={forYou} onOpen={open} />
               </View>
             )}
-
-            <FriendsDjs />
 
             {!nights.length && (
               <Text className="mt-4 text-paper/60">
