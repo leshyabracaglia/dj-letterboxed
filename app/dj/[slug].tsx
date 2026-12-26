@@ -75,7 +75,9 @@ const BIO_LINE_HEIGHT = 24; // leading-6
 // The bio clamped to a few lines, with a "Read more" toggle when it runs
 // longer. Overflow is found by measuring an invisible unclamped copy, since
 // onTextLayout doesn't fire on web.
-function DjBio({ bio }: { bio: string }) {
+// `source` credits where it's from when it isn't the DJ's own (RA's
+// description of them), linking to their page there.
+function DjBio({ bio, source }: { bio: string; source?: { name: string; url: string | null } }) {
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   return (
@@ -99,8 +101,36 @@ function DjBio({ bio }: { bio: string }) {
           </Text>
         </Pressable>
       )}
+      {!!source && (
+        <Pressable
+          onPress={() => {
+            if (!source.url) return;
+            track("link_opened", { to: "ra_artist" });
+            void Linking.openURL(source.url);
+          }}
+          disabled={!source.url}
+          accessibilityRole={source.url ? "link" : undefined}
+          hitSlop={8}
+          className="mt-1.5 self-start active:opacity-70"
+        >
+          <Text variant="label" size="sm" className="text-paper/60">
+            From {source.name}
+          </Text>
+        </Pressable>
+      )}
     </View>
   );
+}
+
+// A DJ's Resident Advisor gigs and RA's short description of them: one
+// request, shared by the name band and the Gigs card.
+function useDjGigs(slug: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.djs.gigs(slug),
+    queryFn: () => unwrap(api.GET("/api/djs/{slug}/gigs", { params: { path: { slug } } })),
+    staleTime: 30 * 60 * 1000,
+  });
 }
 
 function SpotifyLink({ spotifyId }: { spotifyId: string }) {
@@ -123,6 +153,7 @@ function SpotifyLink({ spotifyId }: { spotifyId: string }) {
 
 function NameBand({ data }: { data: DjDetail }) {
   const gutter = usePageGutter();
+  const { data: ra } = useDjGigs(data.dj.slug);
   return (
     <View className="z-10 bg-zine-red pb-8 pt-4" style={{ paddingHorizontal: gutter }}>
       <FitText fontSize={72} numberOfLines={3} className="text-paper">
@@ -133,11 +164,18 @@ function NameBand({ data }: { data: DjDetail }) {
           {data.dj.genres.slice(0, 3).join(" · ")}
         </Text>
       )}
-      {!!data.dj.bio && (
+      {data.dj.bio ? (
         <>
           <View className="mt-2" />
           <DjBio bio={data.dj.bio} />
         </>
+      ) : (
+        !!ra?.about && (
+          <>
+            <View className="mt-2" />
+            <DjBio bio={ra.about} source={{ name: "Resident Advisor", url: ra.artistUrl }} />
+          </>
+        )
       )}
       {!!data.dj.spotifyId && <SpotifyLink spotifyId={data.dj.spotifyId} />}
       <View className="absolute -bottom-12" style={{ right: gutter - 8 }}>
@@ -240,12 +278,7 @@ const GIGS_SHOWN = 5;
 // from Resident Advisor (found by their name). Nothing shows when RA has no
 // gigs for them.
 function Gigs({ slug }: { slug: string }) {
-  const api = useApi();
-  const { data } = useQuery({
-    queryKey: queryKeys.djs.gigs(slug),
-    queryFn: () => unwrap(api.GET("/api/djs/{slug}/gigs", { params: { path: { slug } } })),
-    staleTime: 30 * 60 * 1000,
-  });
+  const { data } = useDjGigs(slug);
   if (!data?.gigs.length) return null;
   const today = toDateInputValue(new Date());
   const upcoming = data.gigs.filter((gig) => gig.date >= today).slice(0, GIGS_SHOWN);

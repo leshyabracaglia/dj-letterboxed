@@ -592,6 +592,60 @@ func (c *RAClient) ArtistByName(ctx context.Context, name string) (*RAArtistPage
 	return v.(*RAArtistPage), nil
 }
 
+// raBlurbMax is about two sentences: a DJ page's description stays short.
+const raBlurbMax = 240
+
+// ArtistBlurb is the short description on an artist's RA page ("Few artists
+// walk the line between past and future as well as Dixon."), trimmed to a
+// sentence or two; "" when they have none.
+func (c *RAClient) ArtistBlurb(ctx context.Context, artistID string) (string, error) {
+	var id int
+	if _, err := fmt.Sscan(artistID, &id); err != nil {
+		return "", fmt.Errorf("bad RA artist id %q", artistID)
+	}
+	v, err := c.cached("artist-blurb:"+artistID, func() (any, error) {
+		var data struct {
+			Artist *struct {
+				Biography *struct {
+					Blurb string `json:"blurb"`
+				} `json:"biography"`
+			} `json:"artist"`
+		}
+		err := c.query(ctx, `query($id: ID!) { artist(id: $id) { biography { blurb } } }`,
+			map[string]any{"id": id}, &data)
+		if err != nil {
+			return nil, err
+		}
+		if data.Artist == nil || data.Artist.Biography == nil {
+			return "", nil
+		}
+		return ShortBlurb(data.Artist.Biography.Blurb, raBlurbMax), nil
+	})
+	if err != nil {
+		return "", err
+	}
+	return v.(string), nil
+}
+
+// ShortBlurb tidies a bio into at most max characters: whitespace and line
+// breaks collapsed, RA's ".." cut-off dropped, and cut after the last whole
+// sentence that fits, or else at a word with an ellipsis.
+func ShortBlurb(text string, max int) string {
+	text = strings.Join(strings.Fields(text), " ")
+	text = strings.TrimRight(strings.TrimSuffix(text, ".."), " ")
+	if len([]rune(text)) <= max {
+		return text
+	}
+	cut := string([]rune(text)[:max])
+	if i := strings.LastIndexAny(cut, ".!?"); i >= max/3 {
+		return cut[:i+1]
+	}
+	if i := strings.LastIndex(cut, " "); i > 0 {
+		cut = cut[:i]
+	}
+	return strings.TrimRight(cut, ",;:-– ") + "…"
+}
+
 // ArtistGigs lists the RA nights an artist plays between two days
 // (inclusive, YYYY-MM-DD), in date order.
 func (c *RAClient) ArtistGigs(ctx context.Context, artistID, from, to string) ([]RAEvent, error) {

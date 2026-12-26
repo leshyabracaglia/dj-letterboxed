@@ -759,7 +759,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * A DJ's gigs on Resident Advisor, a month back to a month ahead
+         * A DJ's gigs on Resident Advisor, a month back to a month ahead, and RA's short description of them
          * @description Found on RA by the DJ's name. Empty when RA has nobody by that name or can't be reached: it's extra, never an error on the DJ page.
          */
         get: {
@@ -4889,6 +4889,8 @@ export interface components {
             topTracks: components["schemas"]["TopTrack"][];
         };
         DjGigsResponse: {
+            /** @description About is the short description on their RA page, a sentence or two. */
+            about: string | null;
             artistUrl: string | null;
             gigs: components["schemas"]["RAEvent"][];
         };

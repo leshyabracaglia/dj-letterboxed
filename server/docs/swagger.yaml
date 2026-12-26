@@ -205,6 +205,11 @@ definitions:
     type: object
   DjGigsResponse:
     properties:
+      about:
+        description: About is the short description on their RA page, a sentence or
+          two.
+        type: string
+        x-nullable: true
       artistUrl:
         type: string
         x-nullable: true
@@ -213,6 +218,7 @@ definitions:
           $ref: '#/definitions/RAEvent'
         type: array
     required:
+    - about
     - artistUrl
     - gigs
     type: object
@@ -2299,7 +2305,8 @@ paths:
           description: Not Found
           schema:
             $ref: '#/definitions/errorEnvelope'
-      summary: A DJ's gigs on Resident Advisor, a month back to a month ahead
+      summary: A DJ's gigs on Resident Advisor, a month back to a month ahead, and
+        RA's short description of them
       tags:
       - djs
   /api/djs/{slug}/summary:

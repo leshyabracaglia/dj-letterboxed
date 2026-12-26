@@ -614,7 +614,7 @@ const docTemplate = `{
                 "tags": [
                     "djs"
                 ],
-                "summary": "A DJ's gigs on Resident Advisor, a month back to a month ahead",
+                "summary": "A DJ's gigs on Resident Advisor, a month back to a month ahead, and RA's short description of them",
                 "parameters": [
                     {
                         "type": "string",
@@ -4315,10 +4315,16 @@ const docTemplate = `{
         "DjGigsResponse": {
             "type": "object",
             "required": [
+                "about",
                 "artistUrl",
                 "gigs"
             ],
             "properties": {
+                "about": {
+                    "description": "About is the short description on their RA page, a sentence or two.",
+                    "type": "string",
+                    "x-nullable": true
+                },
                 "artistUrl": {
                     "type": "string",
                     "x-nullable": true

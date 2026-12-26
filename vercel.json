@@ -3,10 +3,23 @@
   "outputDirectory": "dist",
   "framework": null,
   "devCommand": "node -e \"require('http').createServer((_, res) => res.end()).listen(process.env.PORT)\"",
+  "cleanUrls": true,
   "rewrites": [
+    { "source": "/dj/:slug", "destination": "/dj/[slug].html" },
+    { "source": "/event/:slug", "destination": "/event/[slug].html" },
+    { "source": "/list/:id", "destination": "/list/[id].html" },
+    { "source": "/review/:id/edit", "destination": "/review/[id]/edit.html" },
+    { "source": "/review/:id", "destination": "/review/[id].html" },
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+      "source": "/user/:username/followers",
+      "destination": "/user/[username]/followers.html"
+    },
+    {
+      "source": "/user/:username/following",
+      "destination": "/user/[username]/following.html"
+    },
+    { "source": "/user/:username", "destination": "/user/[username].html" },
+    { "source": "/venue/:id", "destination": "/venue/[id].html" },
+    { "source": "/(.*)", "destination": "/+not-found.html" }
   ]
 }
