@@ -322,8 +322,10 @@ function WhatsNew() {
   const { me, isSignedIn } = useCurrentUser();
   const settings = useSettings(isSignedIn && !!me && !needsOnboarding(me.username));
   const update = useUpdateSettings();
-  const [closed, setClosed] = useState(false);
-  const whatsNewDue = !closed && !!settings.data && settings.data.whatsNewSeen < WHATS_NEW_VERSION;
+  const [, setClosed] = useState(false);
+  // What's new is switched off for now; swap the line back in to show it again.
+  // const whatsNewDue = !closed && !!settings.data && settings.data.whatsNewSeen < WHATS_NEW_VERSION;
+  const whatsNewDue = false as boolean;
   const nudge = usePushPermissionNudge(!!settings.data && !whatsNewDue);
 
   if (!whatsNewDue) return nudge.show && <TurnOnNotificationsSheet onClose={nudge.dismiss} onTurnOn={nudge.turnOn} />;
