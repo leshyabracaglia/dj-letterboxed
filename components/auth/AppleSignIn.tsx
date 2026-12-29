@@ -9,6 +9,7 @@ import { View } from "react-native";
 import { FormMessage, Text } from "@/components/ui";
 import { captureError, track } from "@/lib/analytics";
 import { authErrorCode, clerkErrorMessage } from "@/lib/clerk";
+import { useInstallSource } from "@/lib/installSource";
 import { isIos } from "@/lib/platform";
 import { ROUTES } from "@/lib/routes";
 
@@ -48,7 +49,15 @@ function appleErrorMessage(err: unknown): string {
 }
 
 export function AppleSignIn({ buttonStyle, onDone }: { buttonStyle: "white" | "black"; onDone?: () => void }) {
+  const install = useInstallSource();
   if (!isIos) return null;
+  // Sign in with Apple has never worked from a TestFlight install (App
+  // Review's phones count as one too): Apple's sheet fails at once with its
+  // "unknown reason" error, while App Store installs sign in fine. So testers
+  // and App Review get email only, which Apple allows since there's no other
+  // company's sign-in on offer. Hidden until the source is read, so it
+  // doesn't flash up and vanish.
+  if (!install.loaded || install.source === "testflight") return null;
   return <AppleSignInButton buttonStyle={buttonStyle} onDone={onDone} />;
 }
 

@@ -1,4 +1,3 @@
-import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { useGlobalSearchParams, useSegments } from "expo-router";
 import PostHog from "posthog-react-native";
@@ -6,7 +5,8 @@ import { useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
 import { useCurrentUser } from "./auth";
-import { isIos, isWeb } from "./platform";
+import { type InstallSource, installSourceReady } from "./installSource";
+import { isWeb } from "./platform";
 
 // Product analytics in PostHog: daily actives, retention, funnels. Off in
 // development and wherever EXPO_PUBLIC_POSTHOG_KEY isn't set, so local runs
@@ -37,22 +37,18 @@ const client =
 
 const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
 
-// Where an iPhone's copy came from: TestFlight ("sandbox") or the App Store
-// ("production"). The build number can't tell once a build is approved,
-// since testers and App Store users then run the same one. Sent as
-// install_source on every event and on the person; reset() clears
-// registered properties, so it's registered again after sign-out.
-let installSource: "testflight" | "app_store" | undefined;
+// Sent as install_source on every event and on the person (see
+// lib/installSource.ts); reset() clears registered properties, so it's
+// registered again after sign-out.
+let installSource: InstallSource | undefined;
 const registerInstallSource = () => {
   if (installSource) void client?.register({ install_source: installSource });
 };
-if (client && isIos) {
-  void Application.getAppleStoreEnvironmentAsync()
-    .then((env) => {
-      installSource = env === "sandbox" ? "testflight" : env === "production" ? "app_store" : undefined;
-      registerInstallSource();
-    })
-    .catch(() => {});
+if (client) {
+  void installSourceReady.then((source) => {
+    installSource = source;
+    registerInstallSource();
+  });
 }
 
 /** What someone did, as `object_verb`. Add new ones here so the names stay
