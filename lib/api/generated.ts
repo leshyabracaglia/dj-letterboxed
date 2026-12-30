@@ -4250,6 +4250,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/{username}/djs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List every DJ a user has seen, most recently seen first (the stats carry only the first few) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description username */
+                    username: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SeenDjsResponse"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["errorEnvelope"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{username}/favorites": {
         parameters: {
             query?: never;
@@ -5272,6 +5320,15 @@ export interface components {
             suggestions?: components["schemas"]["TrackSuggestion"][];
             title: string | null;
             url: string | null;
+        };
+        SeenDj: {
+            dj: components["schemas"]["Dj"];
+            lastSeenAt: string;
+            timesSeen: number;
+        };
+        SeenDjsResponse: {
+            /** @description Items is every DJ they've seen, most recently seen first. */
+            items: components["schemas"]["SeenDj"][];
         };
         Sound: {
             body: string;

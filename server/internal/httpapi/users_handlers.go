@@ -163,6 +163,29 @@ func (h *Handlers) GetUserStats(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// GetUserSeenDjs godoc
+//
+//	@Summary	List every DJ a user has seen, most recently seen first (the stats carry only the first few)
+//	@Tags		users
+//	@Produce	json
+//	@Param		username	path		string	true	"username"
+//	@Success	200			{object}	SeenDjsResponse
+//	@Failure	404			{object}	errorEnvelope
+//	@Router		/api/users/{username}/djs [get]
+func (h *Handlers) GetUserSeenDjs(w http.ResponseWriter, r *http.Request) {
+	u, err := queries.GetUserByUsername(r.Context(), h.Pool, chi.URLParam(r, "username"))
+	user, ok := fetchOr404(w, u, err)
+	if !ok {
+		return
+	}
+	djs, err := queries.GetSeenDjsForUser(r.Context(), h.Pool, user.ID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, SeenDjsResponse{Items: orEmpty(djs)})
+}
+
 type updateProfileRequest struct {
 	Username    *string `json:"username,omitempty"`
 	DisplayName *string `json:"displayName,omitempty"`

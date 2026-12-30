@@ -105,9 +105,22 @@ test("a profile's passport stamps every club they've logged a night at", async (
   // (Her pinned favorite clubs aren't shown: SHOW_FAVORITE_VENUES is off.)
   // The passport shows her newest two clubs; See all has the rest.
   await expect(shown(page.getByRole("link", { name: "Good Room: 1 night" }))).toBeVisible();
-  await shown(page.getByRole("button", { name: "See all" })).click();
+  await shown(page.getByRole("button", { name: "See all", exact: true })).click();
   await expect(shown(page.getByRole("link", { name: "Nowadays: 1 night" }))).toBeVisible();
   await expect(shown(page.getByRole("link", { name: "fabric: checked in" }))).toBeVisible();
+});
+
+test("a profile's See all lists every DJ they've seen", async ({ page }) => {
+  await page.goto("/user/carla");
+
+  // Six DJs: the profile shows the four most recent, the sheet all of them.
+  const seeAll = shown(page.getByRole("button", { name: "See all DJs" }));
+  await expect(seeAll).toBeVisible();
+  await expect(shown(page.getByRole("link", { name: /^Peggy Gou/ }))).toHaveCount(0);
+  await seeAll.click();
+  await expect(text(page, "6 DJs")).toBeVisible();
+  await shown(page.getByRole("link", { name: /^Peggy Gou/ })).click();
+  await expect(page).toHaveURL(/\/dj\/peggy-gou$/);
 });
 
 test("a DJ page collects the tracks people loved from their sets", async ({ page }) => {
