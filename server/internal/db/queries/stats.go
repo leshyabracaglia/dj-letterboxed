@@ -66,7 +66,7 @@ func GetTopDjsForUser(ctx context.Context, q DBTX, userID string) ([]TopDj, erro
 		JOIN djs d ON d.id = rl.dj_id
 		WHERE r.user_id = $1
 		GROUP BY d.id
-		ORDER BY times_seen DESC, MAX(r.seen_at) DESC, d.name
+		ORDER BY times_seen DESC, MAX(r.seen_at) DESC, MAX(r.created_at) DESC, d.name
 		LIMIT 4`, userID)
 	return collect(rows, err, func(row pgx.CollectableRow) (TopDj, error) {
 		var t TopDj
@@ -95,6 +95,32 @@ func GetRecentDjsForUser(ctx context.Context, q DBTX, userID string) ([]RecentDj
 	return collect(rows, err, func(row pgx.CollectableRow) (RecentDj, error) {
 		var t RecentDj
 		err := row.Scan(&t.Dj.ID, &t.Dj.Name, &t.Dj.Slug, &t.Dj.Bio, &t.Dj.Genres, &t.Dj.ImageURL, &t.Dj.SpotifyID, &t.Dj.CreatedByUserID, &t.Dj.CreatedAt, &t.Dj.UpdatedAt, &t.LastSeenAt)
+		return t, err
+	})
+}
+
+// SeenDj is a DJ someone has seen: on how many of their nights, and when last.
+type SeenDj struct {
+	Dj         db.Dj     `json:"dj"`
+	TimesSeen  int64     `json:"timesSeen"`
+	LastSeenAt time.Time `json:"lastSeenAt"`
+}
+
+// GetSeenDjsForUser returns every DJ on the lineup of any of userID's
+// nights, in GetRecentDjsForUser's order.
+func GetSeenDjsForUser(ctx context.Context, q DBTX, userID string) ([]SeenDj, error) {
+	rows, err := q.Query(ctx, `
+		SELECT d.id, d.name, d.slug, d.bio, d.genres, d.image_url, d.spotify_id, d.created_by_user_id, d.created_at, d.updated_at,
+			COUNT(*) AS times_seen, MAX(r.seen_at) AS last_seen_at
+		FROM reviews r
+		JOIN review_lineup rl ON rl.review_id = r.id
+		JOIN djs d ON d.id = rl.dj_id
+		WHERE r.user_id = $1
+		GROUP BY d.id
+		ORDER BY last_seen_at DESC, MAX(r.created_at) DESC, d.name`, userID)
+	return collect(rows, err, func(row pgx.CollectableRow) (SeenDj, error) {
+		var t SeenDj
+		err := row.Scan(&t.Dj.ID, &t.Dj.Name, &t.Dj.Slug, &t.Dj.Bio, &t.Dj.Genres, &t.Dj.ImageURL, &t.Dj.SpotifyID, &t.Dj.CreatedByUserID, &t.Dj.CreatedAt, &t.Dj.UpdatedAt, &t.TimesSeen, &t.LastSeenAt)
 		return t, err
 	})
 }

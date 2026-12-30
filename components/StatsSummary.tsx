@@ -1,6 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { ListFormSheet } from "./ListFormSheet";
 import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, SectionTitle, Sheet, Skeleton, Stamp, Text } from "./ui";
 import { router } from "expo-router";
@@ -10,7 +10,7 @@ import { useUserLists, useUserStats } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useCurrentUser } from "@/lib/auth";
 import { plural } from "@/lib/format";
-import type { UserStats } from "@/lib/api/types";
+import type { Dj, UserStats } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
 import { track } from "@/lib/analytics";
@@ -27,19 +27,64 @@ const DJ_RANKING_TYPE_OPTIONS: { value: DjRankingType; label: string }[] = [
   { value: DJ_RANKING_TYPES.MOST, label: "Most seen" },
 ];
 
-// "Sep 14", in the device's locale.
+// The stats carry one row of DJs for each tab; the rest open in a sheet.
+const DJS_PER_ROW = 4;
+
+// "Sep 14", in the device's locale; "Sep 2024" for an earlier year.
 function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const date = new Date(iso);
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString(
+    undefined,
+    thisYear ? { day: "numeric", month: "short" } : { month: "short", year: "numeric" },
+  );
 }
 
-/** Recently or most seen DJs, four to a row, under tabs. Also the sign-up
- * sheet's sample profile (`initial` "most" there). */
-export function SeenDjs({ stats, initial = DJ_RANKING_TYPES.RECENT }: { stats: UserStats; initial?: DjRankingType }) {
+// A DJ's photo and name over a small label (`children`), a quarter of the
+// row wide.
+function DjTile({ dj, onPress, children }: { dj: Dj; onPress: () => void; children: ReactNode }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="link" className="w-1/4 items-center px-1">
+      <Avatar uri={dj.imageUrl} name={dj.name} size={56} />
+      <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
+        {dj.name}
+      </Text>
+      <Text variant="label" size="sm" className="mt-0.5 text-paper/50">
+        {children}
+      </Text>
+    </Pressable>
+  );
+}
+
+function TimesSeen({ count }: { count: number }) {
+  return (
+    <>
+      Seen{" "}
+      <Text variant="label" size="sm" className="text-paper">
+        {count}
+      </Text>
+    </>
+  );
+}
+
+/** Recently or most seen DJs, four to a row, under tabs, with all of them
+ * in a sheet. Also the sign-up sheet's sample profile (`initial` "most"
+ * there, and no `username`, so no See all). */
+export function SeenDjs({
+  stats,
+  username,
+  initial = DJ_RANKING_TYPES.RECENT,
+}: {
+  stats: UserStats;
+  username?: string;
+  initial?: DjRankingType;
+}) {
+  const [open, setOpen] = useState(false);
   const [selectedRankingType, setSelectedRankingType] = useState<DjRankingType>(initial);
 
   return (
     <View>
-      <View className="flex-row gap-4">
+      <View className="flex-row items-center gap-4">
         {DJ_RANKING_TYPE_OPTIONS.map((rankOption) => {
           const isSelected = rankOption.value === selectedRankingType;
           return (
@@ -56,38 +101,104 @@ export function SeenDjs({ stats, initial = DJ_RANKING_TYPES.RECENT }: { stats: U
             </Pressable>
           );
         })}
+        {!!username && stats.uniqueDjs > DJS_PER_ROW && (
+          <Pressable
+            onPress={() => setOpen(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="See all DJs"
+            className="ml-auto"
+          >
+            <Text variant="label" size="md" className="text-paper/70 underline">
+              See all
+            </Text>
+          </Pressable>
+        )}
       </View>
-      {/* Four to a row, each a quarter of the width. */}
       <View className="mt-2 flex-row">
         {selectedRankingType === DJ_RANKING_TYPES.RECENT &&
           stats.recentDjs.map(({ dj, lastSeenAt }) => (
-            <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-1/4 items-center px-1">
-              <Avatar uri={dj.imageUrl} name={dj.name} size={56} />
-              <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
-                {dj.name}
-              </Text>
-              <Text variant="label" size="sm" className="mt-0.5 text-paper/50">
-                {shortDate(lastSeenAt)}
-              </Text>
-            </Pressable>
+            <DjTile key={dj.id} dj={dj} onPress={() => router.push(ROUTES.DJ(dj.slug))}>
+              {shortDate(lastSeenAt)}
+            </DjTile>
           ))}
         {selectedRankingType === DJ_RANKING_TYPES.MOST &&
           stats.topDjs.map(({ dj, timesSeen }) => (
-            <Pressable key={dj.id} onPress={() => router.push(ROUTES.DJ(dj.slug))} className="w-1/4 items-center px-1">
-              <Avatar uri={dj.imageUrl} name={dj.name} size={56} />
-              <Text variant="display" className="mt-1 text-center text-base leading-5 text-paper" numberOfLines={1}>
-                {dj.name}
-              </Text>
-              <Text variant="label" size="sm" className="mt-0.5 text-paper/50">
-                Seen{" "}
-                <Text variant="label" size="sm" className="text-paper">
-                  {timesSeen}
-                </Text>
-              </Text>
-            </Pressable>
+            <DjTile key={dj.id} dj={dj} onPress={() => router.push(ROUTES.DJ(dj.slug))}>
+              <TimesSeen count={timesSeen} />
+            </DjTile>
           ))}
       </View>
+      {open && !!username && (
+        <SeenDjsSheet
+          username={username}
+          total={stats.uniqueDjs}
+          rankingType={selectedRankingType}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </View>
+  );
+}
+
+// Every DJ they've seen, in the order of the tab it was opened from.
+function SeenDjsSheet({
+  username,
+  total,
+  rankingType,
+  onClose,
+}: {
+  username: string;
+  total: number;
+  rankingType: DjRankingType;
+  onClose: () => void;
+}) {
+  const api = useApi();
+  const { data, error } = useQuery({
+    queryKey: queryKeys.users.seenDjs(username),
+    queryFn: () => unwrap(api.GET("/api/users/{username}/djs", { params: { path: { username } } })),
+  });
+  const isMost = rankingType === DJ_RANKING_TYPES.MOST;
+  // They come most recent first, which also settles ties for most seen.
+  const djs = isMost ? [...(data?.items ?? [])].sort((a, b) => b.timesSeen - a.timesSeen) : data?.items;
+  const title = DJ_RANKING_TYPE_OPTIONS.find((option) => option.value === rankingType)?.label ?? "";
+
+  return (
+    <Sheet title={title} tag={plural(data?.items.length ?? total, "DJ")} onClose={onClose}>
+      <FlatList
+        className="shrink"
+        contentContainerClassName="px-3 pb-4"
+        columnWrapperClassName="mb-4"
+        numColumns={DJS_PER_ROW}
+        data={djs}
+        keyExtractor={({ dj }) => dj.id}
+        renderItem={({ item: { dj, timesSeen, lastSeenAt } }) => (
+          <DjTile
+            dj={dj}
+            onPress={() => {
+              onClose();
+              router.push(ROUTES.DJ(dj.slug));
+            }}
+          >
+            {isMost ? <TimesSeen count={timesSeen} /> : shortDate(lastSeenAt)}
+          </DjTile>
+        )}
+        ListEmptyComponent={
+          error ? (
+            <Text className="px-1 text-danger-dark">{errorMessage(error, "Couldn't load their DJs")}</Text>
+          ) : (
+            <View className="flex-row flex-wrap gap-y-4">
+              {Array.from({ length: Math.min(total, DJS_PER_ROW * 3) }).map((_, i) => (
+                <View key={i} className="w-1/4 items-center gap-2">
+                  <Skeleton className="h-14 w-14" />
+                  <Skeleton className="h-4 w-16" />
+                </View>
+              ))}
+            </View>
+          )
+        }
+      />
+    </Sheet>
   );
 }
 
@@ -591,7 +702,7 @@ export function StatsSummary({ username, favorites }: { username: string; favori
 
       {hasDjs && (
         <View className={favorites ? "mt-3" : ""}>
-          <SeenDjs stats={stats} />
+          <SeenDjs stats={stats} username={username} />
         </View>
       )}
 

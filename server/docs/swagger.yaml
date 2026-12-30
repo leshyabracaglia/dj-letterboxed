@@ -1200,6 +1200,29 @@ definitions:
     - title
     - url
     type: object
+  SeenDj:
+    properties:
+      dj:
+        $ref: '#/definitions/Dj'
+      lastSeenAt:
+        type: string
+      timesSeen:
+        type: integer
+    required:
+    - dj
+    - lastSeenAt
+    - timesSeen
+    type: object
+  SeenDjsResponse:
+    properties:
+      items:
+        description: Items is every DJ they've seen, most recently seen first.
+        items:
+          $ref: '#/definitions/SeenDj'
+        type: array
+    required:
+    - items
+    type: object
   Sound:
     properties:
       body:
@@ -4009,6 +4032,29 @@ paths:
         their profile; empty unless the caller is them or their friend (mutual follows)
       tags:
       - check-ins
+  /api/users/{username}/djs:
+    get:
+      parameters:
+      - description: username
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/SeenDjsResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: List every DJ a user has seen, most recently seen first (the stats
+        carry only the first few)
+      tags:
+      - users
   /api/users/{username}/favorites:
     get:
       parameters:

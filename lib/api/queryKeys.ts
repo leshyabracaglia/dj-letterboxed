@@ -61,6 +61,7 @@ export const queryKeys = {
     suggested: () => ["users", "me", "suggested"] as const,
     byUsername: (username: string) => ["users", username] as const,
     stats: (username: string) => ["users", username, "stats"] as const,
+    seenDjs: (username: string) => ["users", username, "djs"] as const,
     followers: (userId: string) => ["users", userId, "followers"] as const,
     following: (userId: string) => ["users", userId, "following"] as const,
     favorites: (username: string) => ["users", username, "favorites"] as const,

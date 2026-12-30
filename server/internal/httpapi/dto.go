@@ -99,6 +99,11 @@ type UserStatsResponse struct {
 	FavoriteVenues []queries.PassportStamp `json:"favoriteVenues"`
 }
 
+type SeenDjsResponse struct {
+	// Items is every DJ they've seen, most recently seen first.
+	Items []queries.SeenDj `json:"items"`
+}
+
 type FavoriteVenuesResponse struct {
 	Items []queries.PassportStamp `json:"items"`
 }

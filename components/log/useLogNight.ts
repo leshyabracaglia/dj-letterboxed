@@ -155,6 +155,7 @@ export function useLogNight() {
     const stale = [
       reviewsKey,
       queryKeys.users.stats(me.username),
+      queryKeys.users.seenDjs(me.username),
       // How many more nights their sound needs.
       queryKeys.users.sound(me.username),
       ...post.lineup.map(({ dj }) => queryKeys.djs.bySlug(dj.slug)),

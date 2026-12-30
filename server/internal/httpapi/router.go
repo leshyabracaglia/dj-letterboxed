@@ -68,6 +68,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Get("/users/search", h.SearchUsers)
 			r.Get("/users/{username}", h.GetUserByUsername)
 			r.Get("/users/{username}/stats", h.GetUserStats)
+			r.Get("/users/{username}/djs", h.GetUserSeenDjs)
 			r.Get("/users/{userId}/followers", h.GetFollowers)
 			r.Get("/users/{userId}/following", h.GetFollowing)
 		})

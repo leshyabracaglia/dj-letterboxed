@@ -3626,6 +3626,40 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/users/{username}/djs": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "users"
+                ],
+                "summary": "List every DJ a user has seen, most recently seen first (the stats carry only the first few)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "username",
+                        "name": "username",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/SeenDjsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/errorEnvelope"
+                        }
+                    }
+                }
+            }
+        },
         "/api/users/{username}/favorites": {
             "get": {
                 "produces": [
@@ -5668,6 +5702,40 @@ const docTemplate = `{
                 "url": {
                     "type": "string",
                     "x-nullable": true
+                }
+            }
+        },
+        "SeenDj": {
+            "type": "object",
+            "required": [
+                "dj",
+                "lastSeenAt",
+                "timesSeen"
+            ],
+            "properties": {
+                "dj": {
+                    "$ref": "#/definitions/Dj"
+                },
+                "lastSeenAt": {
+                    "type": "string"
+                },
+                "timesSeen": {
+                    "type": "integer"
+                }
+            }
+        },
+        "SeenDjsResponse": {
+            "type": "object",
+            "required": [
+                "items"
+            ],
+            "properties": {
+                "items": {
+                    "description": "Items is every DJ they've seen, most recently seen first.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/SeenDj"
+                    }
                 }
             }
         },
