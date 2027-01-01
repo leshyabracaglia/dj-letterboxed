@@ -19,7 +19,7 @@ export { Checkbox } from "./Checkbox";
 export { DashedButton } from "./DashedButton";
 export { EmptyState } from "./EmptyState";
 export { FadeInView } from "./FadeInView";
-export { FitText, HEADLINE_FONT } from "./FitText";
+export { FitText, HEADLINE_FONT, headlineWidth } from "./FitText";
 export { FormMessage } from "./FormMessage";
 export { Chip, GenreTags } from "./GenreTags";
 export { GlowBar } from "./GlowBar";

@@ -24,6 +24,11 @@ function emWidth(word: string, widths: (typeof WIDTHS)[keyof typeof WIDTHS]): nu
   return w;
 }
 
+/** About how wide a line set in the headline face is, in ems. */
+export function headlineWidth(text: string): number {
+  return emWidth(text, WIDTHS.anton);
+}
+
 /** A big uppercase display heading that keeps its size, unless its longest
  * single word wouldn't fit on one line at that size (a long one-word DJ
  * name) - then it steps down just enough for that word to fit, instead of

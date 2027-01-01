@@ -108,6 +108,10 @@ test("a profile's passport stamps every club they've logged a night at", async (
   await shown(page.getByRole("button", { name: "See all", exact: true })).click();
   await expect(shown(page.getByRole("link", { name: "Nowadays: 1 night" }))).toBeVisible();
   await expect(shown(page.getByRole("link", { name: "fabric: checked in" }))).toBeVisible();
+  // By city: a page of stamps for each.
+  await shown(page.getByRole("tab", { name: "By city" })).click();
+  await expect(text(page, "London")).toBeVisible();
+  await expect(shown(page.getByRole("link", { name: "fabric: checked in" }))).toBeVisible();
 });
 
 test("a profile's See all lists every DJ they've seen", async ({ page }) => {

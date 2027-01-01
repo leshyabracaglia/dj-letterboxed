@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { FlatList, Pressable, ScrollView, View } from "react-native";
 import { ListFormSheet } from "./ListFormSheet";
+import { PassportSheet } from "./passport/PassportSheet";
 import { Avatar, Button, Icon, KEYBOARD_DISMISS_PROPS, SectionTitle, Sheet, Skeleton, Stamp, Text } from "./ui";
 import { router } from "expo-router";
 
@@ -10,6 +11,7 @@ import { useUserLists, useUserStats } from "@/lib/api/hooks";
 import { queryKeys } from "@/lib/api/queryKeys";
 import { useCurrentUser } from "@/lib/auth";
 import { plural } from "@/lib/format";
+import { groupByCity, stampDate, type Visit, visitCity, visitLabel } from "@/lib/passport";
 import type { Dj, UserStats } from "@/lib/api/types";
 import { ROUTES } from "@/lib/routes";
 import { colors } from "@/lib/colors";
@@ -205,16 +207,9 @@ function SeenDjsSheet({
 // Stamps land a little crooked, each its own way.
 const PASSPORT_TILTS = [-8, 5, -3, 9, -6, 3];
 
-type Visit = UserStats["passport"][number];
-
-/** A passport stamp's accessible description: the venue and how they've been. */
-function visitLabel(stamp: Visit): string {
-  return `${stamp.name}: ${stamp.nights ? plural(stamp.nights, "night") : "checked in"}`;
-}
-
 /** The city a stamp's rim names: the first part of "Brooklyn, NY". */
 function stampCity(stamp: Visit): string {
-  return stamp.city?.split(",")[0] ?? "FRONT LEFT";
+  return visitCity(stamp) ?? "FRONT LEFT";
 }
 
 const MAX_FAVORITE_VENUES = 3;
@@ -437,14 +432,6 @@ function Lists({ username, isSelf }: { username: string; isSelf: boolean }) {
 // in a sheet.
 const PASSPORT_SHOWN = 3;
 
-// "08 NOV 26", the date inked on a passport stamp.
-function stampDate(iso: string) {
-  const date = new Date(iso);
-  const month = date.toLocaleDateString(undefined, { month: "short" });
-  const year = String(date.getFullYear() % 100).padStart(2, "0");
-  return `${String(date.getDate()).padStart(2, "0")} ${month} ${year}`.toUpperCase();
-}
-
 // The inks a passport takes turns through, like a real one stamped at
 // different borders: an outlined double ring, a violet box, a white seal, a
 // dashed box and a violet seal, each landing at its own angle.
@@ -472,17 +459,7 @@ function stampInk(index: number) {
 }
 
 // `scale` shrinks it (and its type) to fit a narrow row.
-function PassportStamp({
-  stamp,
-  index,
-  onPress,
-  scale = 1,
-}: {
-  stamp: Visit;
-  index: number;
-  onPress: () => void;
-  scale?: number;
-}) {
+function PassportStamp({ stamp, index, scale }: { stamp: Visit; index: number; scale: number }) {
   const { shape, tilt, round, width: fullWidth } = stampInk(index);
   const width = fullWidth * scale;
   const height = (round ? ROUND_STAMP_SIZE : BOX_STAMP_HEIGHT) * scale;
@@ -495,15 +472,9 @@ function PassportStamp({
   const textWidth = width * (round ? 0.68 : 0.84);
   const longestWord = Math.max(1, ...stamp.name.split(/\s+/).map((word) => word.length));
   const nameSize = Math.max(11 * scale, Math.min(18 * scale, textWidth / (longestWord * 0.5)));
-  const city = stamp.city ? stampCity(stamp) : null;
+  const city = visitCity(stamp);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="link"
-      accessibilityLabel={visitLabel(stamp)}
-      className="active:opacity-80"
-      style={{ transform: [{ rotate: `${tilt}deg` }] }}
-    >
+    <View style={{ transform: [{ rotate: `${tilt}deg` }] }}>
       <View
         style={{
           width,
@@ -562,62 +533,45 @@ function PassportStamp({
           {stampDate(stamp.firstVisitAt)}
         </Text>
       </View>
-    </Pressable>
+    </View>
   );
 }
 
-// Narrowest gap between stamps in a spread row.
-const SPREAD_MIN_GAP = 8;
+// Narrowest gap between stamps in the profile's row.
+const ROW_MIN_GAP = 8;
 
-// A page of the passport: the stamps inked across the wall,
-// newest first. `total` is how many stamps the whole passport has, so each
-// keeps the ink of its place in it. `spread` sets them in one row across the
-// full width with equal gaps (the profile's newest few), shrunk to fit a
-// narrow phone, or from the left when there are only one or two; the full
-// passport's rows line up from the left, so a short last row doesn't fly
-// apart.
-function PassportPage({
+// The profile's newest few stamps, in one row across the full width with
+// equal gaps, shrunk to fit a narrow phone, or from the left when there are
+// only one or two. `indexOf` is a stamp's place in the whole passport, which
+// decides its ink.
+function PassportRow({
   stamps,
-  total,
+  indexOf,
   onPress,
-  spread = false,
 }: {
   stamps: Visit[];
-  total: number;
+  indexOf: (stamp: Visit) => number;
   onPress: (stamp: Visit) => void;
-  spread?: boolean;
 }) {
   const [rowWidth, setRowWidth] = useState(0);
-  const index = (i: number) => total - 1 - i;
-
-  if (spread) {
-    const natural =
-      stamps.reduce((sum, _, i) => sum + stampInk(index(i)).width, 0) + SPREAD_MIN_GAP * (stamps.length - 1);
-    const scale = rowWidth ? Math.min(1, rowWidth / natural) : 1;
-    return (
-      <View
-        onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
-        // A full row spreads to the edges; one or two stamps line up from
-        // the left like the full passport's rows.
-        className={`flex-row items-center py-3 ${stamps.length > 2 ? "justify-between" : "gap-4"}`}
-      >
-        {stamps.map((stamp, i) => (
-          <PassportStamp
-            key={stamp.venueId}
-            stamp={stamp}
-            index={index(i)}
-            scale={scale}
-            onPress={() => onPress(stamp)}
-          />
-        ))}
-      </View>
-    );
-  }
-
+  const natural =
+    stamps.reduce((sum, stamp) => sum + stampInk(indexOf(stamp)).width, 0) + ROW_MIN_GAP * (stamps.length - 1);
+  const scale = rowWidth ? Math.min(1, rowWidth / natural) : 1;
   return (
-    <View className="flex-row flex-wrap items-center gap-x-4 gap-y-5 py-3">
-      {stamps.map((stamp, i) => (
-        <PassportStamp key={stamp.venueId} stamp={stamp} index={index(i)} onPress={() => onPress(stamp)} />
+    <View
+      onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+      className={`flex-row items-center py-3 ${stamps.length > 2 ? "justify-between" : "gap-4"}`}
+    >
+      {stamps.map((stamp) => (
+        <Pressable
+          key={stamp.venueId}
+          onPress={() => onPress(stamp)}
+          accessibilityRole="link"
+          accessibilityLabel={visitLabel(stamp)}
+          className="active:opacity-80"
+        >
+          <PassportStamp stamp={stamp} index={indexOf(stamp)} scale={scale} />
+        </Pressable>
       ))}
     </View>
   );
@@ -629,7 +583,9 @@ function PassportPage({
 export function Passport({ stamps, seeAll = true }: { stamps: UserStats["passport"]; seeAll?: boolean }) {
   const [open, setOpen] = useState(false);
   const newestFirst = [...stamps].reverse();
-  const cities = new Set(stamps.map((stamp) => stamp.city?.split(",")[0].trim().toLowerCase()).filter(Boolean));
+  const cityCount = groupByCity(stamps).filter((group) => group.city).length;
+  const places = new Map(stamps.map((stamp, i) => [stamp.venueId, i]));
+  const indexOf = (stamp: Visit) => places.get(stamp.venueId) ?? 0;
   const visit = (stamp: Visit) => {
     setOpen(false);
     router.push(ROUTES.VENUE(stamp.venueId));
@@ -637,7 +593,7 @@ export function Passport({ stamps, seeAll = true }: { stamps: UserStats["passpor
   return (
     <View>
       <SectionTitle
-        meta={[plural(stamps.length, "club"), cities.size && plural(cities.size, "city", "cities")]
+        meta={[plural(stamps.length, "club"), cityCount && plural(cityCount, "city", "cities")]
           .filter(Boolean)
           .join(" · ")}
         action={
@@ -647,15 +603,9 @@ export function Passport({ stamps, seeAll = true }: { stamps: UserStats["passpor
         Passport
       </SectionTitle>
       <View className="mt-3">
-        <PassportPage spread stamps={newestFirst.slice(0, PASSPORT_SHOWN)} total={stamps.length} onPress={visit} />
+        <PassportRow stamps={newestFirst.slice(0, PASSPORT_SHOWN)} indexOf={indexOf} onPress={visit} />
       </View>
-      {open && (
-        <Sheet title="Passport" tag={plural(stamps.length, "club")} onClose={() => setOpen(false)}>
-          <ScrollView className="mt-3 shrink" contentContainerClassName="px-4 pb-4 pt-2">
-            <PassportPage stamps={newestFirst} total={stamps.length} onPress={visit} />
-          </ScrollView>
-        </Sheet>
-      )}
+      {open && <PassportSheet stamps={newestFirst} indexOf={indexOf} onPress={visit} onClose={() => setOpen(false)} />}
     </View>
   );
 }
