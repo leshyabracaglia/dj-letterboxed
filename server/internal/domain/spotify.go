@@ -158,6 +158,21 @@ func (a spotifyArtist) artist() SpotifyArtist {
 	return SpotifyArtist{SpotifyID: a.ID, Name: a.Name, ImageURL: imageURL, Genres: genres}
 }
 
+// ArtistImage finds a photo for a DJ known only by name among the artists a
+// search for it returned: the first with that name (see SameNameLoosely) that
+// has one, or failing that one whose name only differs by its accents
+// ("Sven Vath" typed for Sven Väth). Nil if there's none.
+func ArtistImage(name string, artists []SpotifyArtist) *string {
+	for _, fold := range []func(string) string{func(s string) string { return s }, foldText} {
+		for _, a := range artists {
+			if a.ImageURL != nil && SameNameLoosely(fold(a.Name), fold(name)) {
+				return a.ImageURL
+			}
+		}
+	}
+	return nil
+}
+
 // spotifyTrack is a track as Spotify's API returns it.
 type spotifyTrack struct {
 	ID      string `json:"id"`

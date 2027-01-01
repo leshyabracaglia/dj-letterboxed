@@ -188,6 +188,7 @@ func (h *Handlers) CreateDj(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if existing != nil {
+			h.findDjImageSoon(r.Context(), existing)
 			WriteJSON(w, http.StatusOK, existing)
 			return
 		}
@@ -200,6 +201,7 @@ func (h *Handlers) CreateDj(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if existing != nil {
+		h.findDjImageSoon(r.Context(), existing)
 		WriteJSON(w, http.StatusOK, existing)
 		return
 	}
@@ -209,6 +211,7 @@ func (h *Handlers) CreateDj(w http.ResponseWriter, r *http.Request) {
 		InternalError(w, err)
 		return
 	}
+	h.findDjImageSoon(r.Context(), dj)
 	WriteJSON(w, http.StatusOK, dj)
 }
 

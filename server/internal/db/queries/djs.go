@@ -137,6 +137,19 @@ func CreateDj(ctx context.Context, q DBTX, name, slug string, bio *string, genre
 		RETURNING `+djCols, name, slug, bio, genres, imageURL, spotifyID, createdByUserID))
 }
 
+// SetDjImageIfUnset gives a DJ a photo unless they already have one.
+func SetDjImageIfUnset(ctx context.Context, q DBTX, id, imageURL string) error {
+	_, err := q.Exec(ctx, "UPDATE djs SET image_url = $2, updated_at = now() WHERE id = $1 AND COALESCE(image_url, '') = ''", id, imageURL)
+	return err
+}
+
+// ListDjsWithoutImage returns up to limit DJs with no photo, in random order
+// so ones Spotify doesn't know can't keep the rest from being tried.
+func ListDjsWithoutImage(ctx context.Context, q DBTX, limit int) ([]db.Dj, error) {
+	rows, err := q.Query(ctx, "SELECT "+djCols+" FROM djs WHERE COALESCE(image_url, '') = '' ORDER BY random() LIMIT $1", limit)
+	return collect(rows, err, rowsOf(scanDj))
+}
+
 // GetDjsByIDs batch-fetches djs for hydrating relations, keyed by id.
 func GetDjsByIDs(ctx context.Context, q DBTX, ids []string) (map[string]db.Dj, error) {
 	if len(ids) == 0 {
