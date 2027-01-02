@@ -3563,6 +3563,30 @@ paths:
       summary: Like a night out
       tags:
       - reviews
+  /api/reviews/{id}/likes:
+    get:
+      parameters:
+      - description: review id
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/User'
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/errorEnvelope'
+      summary: List the users who liked a night out, latest first
+      tags:
+      - reviews
   /api/tags:
     get:
       parameters:

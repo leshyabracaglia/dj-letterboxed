@@ -50,6 +50,15 @@ test("a new user signs up by email, keeps the suggested username and lands on th
         .first(),
     ).toBeVisible();
     await expect(page.getByText("Issue your passport")).toHaveCount(0);
+
+    // Signed in, a night's comment button starts a comment.
+    await page.goto("/event/dixon-all-night-long");
+    await page.getByRole("link").filter({ hasText: "Seven hours of Dixon at Nowadays", visible: true }).first().click();
+    await page
+      .getByRole("button", { name: /^Write a comment/ })
+      .filter({ visible: true })
+      .click();
+    await expect(page.getByLabel("Comment", { exact: true })).toBeFocused();
   } finally {
     await deleteClerkUser(email);
   }

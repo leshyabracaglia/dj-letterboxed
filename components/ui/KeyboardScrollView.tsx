@@ -9,7 +9,7 @@ import {
   type ScrollViewInstance,
   type ViewInstance,
 } from "react-native";
-import { isIos } from "@/lib/platform";
+import { isIos, isWeb } from "@/lib/platform";
 
 // Keyboard dismissal for any scrollable list: with "handled", a tap on empty
 // space (anything that isn't a button/input) drops the keyboard, while taps
@@ -112,6 +112,9 @@ export function KeyboardScrollView({
   return (
     <ScrollView
       {...KEYBOARD_DISMISS_PROPS}
+      // React Native Web's "on-drag" is any scroll, including the browser's
+      // own to a field that was just focused, which would lose its focus.
+      {...(isWeb && { keyboardDismissMode: "none" as const })}
       {...props}
       ref={scrollRef}
       innerViewRef={innerRef as React.RefObject<ViewInstance>}

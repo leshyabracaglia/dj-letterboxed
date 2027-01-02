@@ -92,6 +92,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 			r.Get("/events/{slug}", h.GetEventBySlug)
 			r.Get("/reviews/{id}", h.GetReviewByID)
 			r.Get("/reviews/{id}/comments", h.ListComments)
+			r.Get("/reviews/{id}/likes", h.ListReviewLikes)
 			r.Get("/users/{username}/reviews", h.ListReviewsByUser)
 			r.Get("/users/{username}/check-ins", h.ListUserCheckIns)
 			r.Get("/users/{username}/track-posts", h.ListUserTrackPosts)

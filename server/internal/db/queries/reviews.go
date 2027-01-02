@@ -298,6 +298,16 @@ func UnlikeReview(ctx context.Context, q DBTX, reviewID, userID string) error {
 	return err
 }
 
+// GetReviewLikers returns who liked a night, latest first.
+func GetReviewLikers(ctx context.Context, q DBTX, reviewID string) ([]db.User, error) {
+	rows, err := q.Query(ctx, `
+		SELECT `+qualifiedUserCols+` FROM review_likes l
+		JOIN users u ON u.id = l.user_id
+		WHERE l.review_id = $1
+		ORDER BY l.created_at DESC, u.id`, reviewID)
+	return scanUserRows(rows, err)
+}
+
 // ListComments returns a night's comments, oldest first, each with its like
 // count and whether viewerID (nil when signed out) liked it.
 func ListComments(ctx context.Context, q DBTX, reviewID string, viewerID *string) ([]db.ReviewComment, error) {

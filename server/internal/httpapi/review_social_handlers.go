@@ -71,6 +71,39 @@ func (h *Handlers) UnlikeReview(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, SuccessResponse{Success: true})
 }
 
+// ListReviewLikes godoc
+//
+//	@Summary	List the users who liked a night out, latest first
+//	@Tags		reviews
+//	@Produce	json
+//	@Param		id	path	string	true	"review id"
+//	@Success	200	{array}	db.User
+//	@Failure	404	{object}	errorEnvelope
+//	@Router		/api/reviews/{id}/likes [get]
+func (h *Handlers) ListReviewLikes(w http.ResponseWriter, r *http.Request) {
+	review, ok := h.reviewParam(w, r)
+	if !ok {
+		return
+	}
+	likers, err := queries.GetReviewLikers(r.Context(), h.Pool, review.ID)
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	hidden, err := h.hiddenUsers(r.Context(), optionalUserID(r))
+	if err != nil {
+		InternalError(w, err)
+		return
+	}
+	visible := make([]db.User, 0, len(likers))
+	for _, u := range likers {
+		if !hidden[u.ID] {
+			visible = append(visible, u)
+		}
+	}
+	WriteJSON(w, http.StatusOK, visible)
+}
+
 // ListComments godoc
 //
 //	@Summary	List the comments on a night out, oldest first

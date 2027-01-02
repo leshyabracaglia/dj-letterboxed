@@ -1,9 +1,11 @@
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { router, useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { Link, router, useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
+import { Pressable, type TextInputInstance, View } from "react-native";
 
 import {
   Button,
+  Icon,
   KeyboardScrollView,
   paperFor,
   type Paper,
@@ -15,7 +17,7 @@ import { DetailPage } from "@/components/DetailPage";
 import { ModerationButton } from "@/components/ModerationSheet";
 import { ReviewCard, ReviewCardSkeleton } from "@/components/ReviewCard";
 import { AddToListButton } from "@/components/review/AddToListButton";
-import { CommentCount, CommentSection } from "@/components/review/Comments";
+import { CommentButton, CommentSection } from "@/components/review/Comments";
 import { LikeButton } from "@/components/review/LikeButton";
 import { DeleteReviewButton, EditReviewButton } from "@/components/review/OwnerActions";
 import { ShareStoryButton } from "@/components/review/ShareStoryButton";
@@ -41,6 +43,21 @@ function LogItTooPrompt({ review }: { review: ReviewDetail }) {
         <Text className="text-sm font-semibold text-paper">Log this night</Text>
       </Button>
     </View>
+  );
+}
+
+// Opens the list of who liked it. Its own line, since the heart above likes it.
+function LikedBy({ review }: { review: ReviewDetail }) {
+  const { id, likeCount } = review;
+  return (
+    <Link href={ROUTES.REVIEW_LIKES(id)} asChild>
+      <Pressable hitSlop={8} className="flex-row items-center gap-1 self-start hover:opacity-80 active:opacity-60">
+        <Text variant="label" size="md" className="text-paper/70">
+          Liked by {likeCount} {likeCount === 1 ? "person" : "people"}
+        </Text>
+        <Icon name="chevron-forward" size={12} className="text-paper/50" />
+      </Pressable>
+    </Link>
   );
 }
 
@@ -117,6 +134,7 @@ function ReviewDetailBody({
   const contentStyle = usePageContentStyle("roomy");
   const wide = useIsDesktopWeb();
   const { me } = useCurrentUser();
+  const commentInput = useRef<TextInputInstance>(null);
   // A list's copy of the review shows at once, but what you can do with it
   // waits for the real one.
   const loaded = !isPlaceholderData;
@@ -144,9 +162,10 @@ function ReviewDetailBody({
           isLiked={review.isLikedByMe}
           disabled={isPlaceholderData}
         />
-        <CommentCount reviewId={review.id} fallback={review.commentCount} />
+        <CommentButton reviewId={review.id} fallback={review.commentCount} inputRef={commentInput} />
         {loaded && !!me && <AddToListButton review={review} labelled={wide} />}
       </View>
+      {!!review.likeCount && <LikedBy review={review} />}
 
       {loaded && review.viewerLoggedNight === false && <LogItTooPrompt review={review} />}
       {isAuthor && <EditReviewButton reviewId={review.id} />}
@@ -155,7 +174,7 @@ function ReviewDetailBody({
           which only works well from the native iOS app. */}
       {isIos && isAuthor && <ShareStoryButton review={review} paper={paper} justLogged={justLogged} />}
 
-      <CommentSection reviewId={review.id} />
+      <CommentSection reviewId={review.id} inputRef={commentInput} />
       {isAuthor && <DeleteReviewButton reviewId={review.id} />}
       {isSomeoneElses && (
         <ModerationButton user={review.user} target={{ reviewId: review.id }} label="Report or block" />

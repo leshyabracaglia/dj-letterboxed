@@ -142,6 +142,21 @@ test("a DJ page collects the tracks people loved from their sets", async ({ page
   await expect(shown(page.getByText("Anyone?", { exact: false }))).toHaveCount(0);
 });
 
+test("a night shows who liked it, and its comment button asks you to sign in", async ({ page }) => {
+  await page.goto("/event/floating-points-all-night-long-twelve-hour-marathon-edition");
+  await shown(page.getByRole("link").filter({ hasText: "Got there at two in the afternoon" })).click();
+
+  await shown(page.getByRole("button", { name: /^Write a comment/ })).click();
+  await expect(text(page, "The passport")).toBeVisible();
+  await page.goto(page.url());
+
+  await shown(page.getByRole("link", { name: /^Liked by \d+ people$/ })).click();
+  await expect(page).toHaveURL(/\/review\/[^/]+\/likes$/);
+  for (const username of ["alice", "carla", "deep_house_dev_420"]) {
+    await expect(shown(page.getByRole("link").filter({ hasText: `@${username}` }))).toBeVisible();
+  }
+});
+
 test("an ID on a night shows who named it, and what people think an open one is", async ({ page }) => {
   // bob's marathon night: dev named the acid track he closed on.
   await page.goto("/event/floating-points-all-night-long-twelve-hour-marathon-edition");

@@ -81,6 +81,7 @@ export const queryKeys = {
     byId: (id: string) => ["reviews", id] as const,
     byUser: (username: string) => ["reviews", "user", username] as const,
     comments: (reviewId: string) => ["reviews", reviewId, "comments"] as const,
+    likes: (reviewId: string) => ["reviews", reviewId, "likes"] as const,
   },
   feed: {
     activity: () => ["feed"] as const,

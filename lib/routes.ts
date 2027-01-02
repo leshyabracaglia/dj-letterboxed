@@ -46,6 +46,8 @@ export const ROUTES = {
   },
   // Editing your own night: what you said, day or night, tracks, tags, friends.
   REVIEW_EDIT: (id: string): Href => `/review/${id}/edit` as Href,
+  // Who liked a night.
+  REVIEW_LIKES: (id: string): Href => `/review/${id}/likes` as Href,
   USER: (username: string): Href => `/user/${username}` as Href,
   // A curated list of nights and sets.
   LIST: (id: string): Href => `/list/${id}` as Href,

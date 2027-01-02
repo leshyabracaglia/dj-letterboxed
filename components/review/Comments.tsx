@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { type RefObject, useState } from "react";
+import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
 
 import { Avatar, Icon, SectionTitle, Skeleton, Text } from "@/components/ui";
 import { ModerationButton } from "@/components/ModerationSheet";
@@ -17,13 +17,21 @@ import { useCurrentUser } from "@/lib/auth";
 import { colors } from "@/lib/colors";
 import { confirmDestructive } from "@/lib/dialog";
 import { formatTimeAgo } from "@/lib/format";
+import { isWeb } from "@/lib/platform";
 import { ROUTES } from "@/lib/routes";
 import { ACTION_BOX } from "./actionBox";
 
 // Comments go up before the server confirms them, under a temporary id.
 const TEMP_ID_PREFIX = "temp-";
 
-export function CommentSection({ reviewId }: { reviewId: string }) {
+export function CommentSection({
+  reviewId,
+  inputRef,
+}: {
+  reviewId: string;
+  // The box you write in, for CommentButton to open.
+  inputRef: RefObject<TextInputInstance | null>;
+}) {
   const { isSignedIn, me } = useCurrentUser();
   const promptSignIn = usePromptSignIn();
   const api = useApi();
@@ -167,6 +175,7 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
           className={`flex-row items-end gap-2 border bg-ink/60 py-1 pl-3 pr-1 ${focused ? "border-primary" : "border-white/15"}`}
         >
           <TextInput
+            ref={inputRef}
             value={body}
             onChangeText={setBody}
             placeholder="Add a comment"
@@ -177,6 +186,8 @@ export function CommentSection({ reviewId }: { reviewId: string }) {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             className="max-h-32 flex-1 py-2 font-sans text-[15px] text-paper"
+            // The bar around it shows focus.
+            style={isWeb ? ({ outlineStyle: "none" } as object) : undefined}
           />
           <Pressable
             onPress={post}
@@ -288,15 +299,32 @@ function CommentRow({
   );
 }
 
-// The comment count beside the like button: the loaded comments' once
-// they're in, the review's own count until then.
-export function CommentCount({ reviewId, fallback }: { reviewId: string; fallback: number }) {
+// The comment button beside the like button: how many there are (the loaded
+// comments' once they're in, the review's own count until then), and a tap
+// starts writing one. Focusing the box brings it into view: the page's
+// KeyboardScrollView does on a phone, the browser on web.
+export function CommentButton({
+  reviewId,
+  fallback,
+  inputRef,
+}: {
+  reviewId: string;
+  fallback: number;
+  inputRef: RefObject<TextInputInstance | null>;
+}) {
+  const { isSignedIn } = useCurrentUser();
+  const promptSignIn = usePromptSignIn();
   const { data: comments } = useReviewComments(reviewId);
   const count = comments?.length ?? fallback;
   return (
-    <View accessibilityLabel={`${count} comments`} className={`flex-1 ${ACTION_BOX}`}>
+    <Pressable
+      onPress={() => (isSignedIn ? inputRef.current?.focus() : promptSignIn({ trigger: "comment" }))}
+      accessibilityRole="button"
+      accessibilityLabel={`Write a comment, ${count} so far`}
+      className={`flex-1 ${ACTION_BOX}`}
+    >
       <Icon name="chatbubble-outline" size={15} className="text-paper" />
       <Text className="font-numeric text-lg leading-5 text-paper">{count}</Text>
-    </View>
+    </Pressable>
   );
 }
