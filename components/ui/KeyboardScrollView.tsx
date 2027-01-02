@@ -58,10 +58,12 @@ export function KeyboardScrollView({
   // `onlyIfCovered` just when its end is under it.
   const reveal = useCallback((onlyIfCovered = false) => {
     const top = keyboardTop.current;
+    // Always the case on web, whose TextInput.State can't say what's focused.
+    if (top === null) return;
     const scroll = scrollRef.current?.getNativeScrollRef();
     const inner = innerRef.current;
     const input = TextInput.State.currentlyFocusedInput();
-    if (top === null || !scroll || !inner || !input) return;
+    if (!scroll || !inner || !input) return;
     scroll.measureInWindow((_x, scrollY, _w, scrollHeight) => {
       const visible = Math.min(scrollHeight, top - scrollY);
       const center = () =>
